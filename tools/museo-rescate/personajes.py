@@ -48,6 +48,28 @@ def k_pelo():
     tubo([(-.0085, -.1, .008), (.0085, -.1, .008)], [.003, .003], mat('#e0b24a', .3, .8), 6)
 nuevo('k_pelo', k_pelo)
 
+# ── los vecinos de la sala 5: cuerpo sin cabeza (la cara va aparte, dibujada) y peinado. Tonos de piel y ropa sin relación con el ingreso
+def peinado(tipo, pelo, piel, col=None):
+    c = mat(pelo, .75); P = mat(piel, .6); [esfera(.02, P, (s * .081, .008, -.006), (.4, .8, 1.15), seg=10) for s in (-1, 1)]
+    esfera(.1, c, (0, .014, .03), (.91, 1.03, 1.02), (-.42, 0, 0), seg=26, def_=lambda v: v if v.z > .005 else Vector((v.x * .92, v.y * .92, v.z * .4 + .002)))
+    if tipo in ('mono', 'largo'):
+        for s in (-1, 1): miembro([(s * .03, -.07, .088), (s * .075, -.048, .05), (s * .09, -.012, -.02)], [.022, .02, .012], c, 4, 10); esfera(.011, mat('#e0b24a', .3, .8), (s * .085, .006, -.036), (1, 1, 1.2), seg=10)
+    if tipo == 'mono': esfera(.058, c, (0, .05, .13), (1.1, 1, .85), seg=18)
+    if tipo == 'largo': anillos([(0, .05, -.19, .062, .03), (0, .058, -.14, .09, .042), (0, .058, -.05, .1, .056), (0, .05, .04, .098, .07)], c, 22)
+    if tipo == 'gorra': G = mat(col, .6); esfera(.106, G, (0, .012, .052), (.95, 1.04, .82), (-.12, 0, 0), seg=24, def_=lambda v: v if v.z > 0 else Vector((v.x, v.y, v.z * .3))); esfera(.09, G, (0, -.075, .058), (.85, .85, .12), (.12, 0, 0), seg=18); esfera(.02, mat('#e6b64c', .3, .8), (0, -.093, .095), (1, .4, 1), seg=10)
+    if tipo == 'casco': G = mat(col, .25); esfera(.135, G, (0, .012, .035), (.95, 1.04, .98), seg=26, def_=lambda v: v if v.z > -.02 or v.y > -.02 else Vector((v.x, v.y, max(v.z, -.02)))); tubo([(.118 * math.cos(a), .012 - .13 * math.sin(a), .03) for a in [math.pi * k / 16 for k in range(17)]], [.011] * 17, mat('#1b1c20', .5), 8)
+    if tipo == 'gafas':
+        for s in (-1, 1): tubo([(s * (.0325 + .023 * math.cos(a)), -.1 + .012 * math.cos(a) ** 2, .004 + .018 * math.sin(a)) for a in [2 * math.pi * k / 18 for k in range(19)]], [.003] * 19, mat('#17181b', .4), 6); tubo([(s * .0555, -.088, .008), (s * .082, -.01, .006)], [.003, .003], mat('#17181b', .4), 6)
+        tubo([(-.0085, -.1, .008), (.0085, -.1, .008)], [.003, .003], mat('#17181b', .4), 6)
+VEC = [(dict(sup='#c8553d', inf='#3d4a63', zap='#e8e8e8', piel='#c08a64', pelo='#1c120d', delantal='#f0ede6', ancho=1.05), 'mono', '#1c120d', None),
+       (dict(sup='#2b3a63', inf='#1c2233', zap='#141519', piel='#8a5639', pelo='#17100c', ancho=1.06), 'gorra', '#17100c', '#1c2745'),
+       (dict(sup='#7b5a94', inf='#565c68', zap='#33302d', piel='#dfb090', pelo='#d6d4cf', falda=True, baston=True, brazo=1), 'mono', '#d9d7d2', None),
+       (dict(sup='#e2a01f', inf='#2d3038', zap='#1c1c1e', piel='#6b432d', pelo='#120c09'), 'casco', '#120c09', '#e2571f'),
+       (dict(sup='#2f9a8f', inf='#2f9a8f', zap='#f0f0f0', piel='#a06c48', pelo='#3a2417', bolso='#8d5a35'), 'largo', '#3a2417', None),
+       (dict(sup='#d7dde6', inf='#34507a', zap='#4a3a2c', piel='#75492f', pelo='#15100d'), 'gafas', '#15100d', None)]
+for i, (d, t_, c_, k_) in enumerate(VEC): nuevo(f'v{i}_cuerpo', lambda d=d: persona(cab=False, **d)); nuevo(f'v{i}_pelo', lambda d=d, t_=t_, c_=c_, k_=k_: peinado(t_, c_, d['piel'], k_))
+nuevo('q_cuerpo', lambda: g_cuerpo('#cf9a74', '#b5533c', False, '#4a3b57')); nuevo('q_sup', lambda: g_sup('#b5533c')); nuevo('q_ant', lambda: g_ant('#cf9a74', '#b5533c')); nuevo('q_pelo', lambda: peinado('mono', '#8f8a86', '#cf9a74'))
+
 # ── el comodín de la taquilla: traje a dos colores, cuello de picos y gorro con cascabeles
 MOR, VDE, ORO_ = '#5a2a8c', '#1f8a5b', '#e6b64c'
 def j_cuerpo():

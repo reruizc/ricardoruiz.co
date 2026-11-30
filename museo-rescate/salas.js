@@ -1,8 +1,9 @@
 /* Las diez salas del museo de la Ley de Rescate. Cada pieza lleva su fuente.
    Lo que cambia a diario (etapas, votos, voces, cambios anunciados) se lee de ley-rescate-data/estado.json;
    las cifras de la exposición de motivos y del CARF vienen de estado.json o van escritas con su página. */
-import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=65';
-import { guia, gloton, archivista, comodin } from './personajes.js?v=65';
+import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=69';
+import { barrio } from './hogares.js?v=69';
+import { guia, gloton, archivista, comodin } from './personajes.js?v=69';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const n1 = n => Number(n).toLocaleString('es-CO', { minimumFractionDigits: n % 1 ? 1 : 0, maximumFractionDigits: 1 }), n2 = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 const pct = n => n1(n) + '%', pct2 = n => n2(n) + '%', sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + n1(Math.abs(n)) + '%';
@@ -326,43 +327,8 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 5 · LOS HOGARES ───────────────── */
-  { n: 'Los hogares', x0: 7.4, z0: -57.8, luz: 'hogares', asc: ['izq', -3.6], focos: [[-5.5,1.2,-8.6,-5.5,6.1,-5.4,420,54],[-2.5,1.2,-8.6,-2.5,6.1,-5.4,420,54],[0.5,1.2,-8.6,0.5,6.1,-5.4,420,54],[3.5,1.2,-8.6,3.5,6.1,-5.4,420,54],[6.4,1.2,-8.6,6.4,6.1,-5.4,420,54]], w: 20, d: 17, h: 6.4, pared: '#dfe8e6', mira: [0, -8], rio: [[-5, -2.6], [-7.6, -8.4], [-4, -13.2], [3.4, -14.2]],
-    arma(S) {
-      const m = S.m.mat, K = .27, BASE = 1.15, z = -8.6, X = i => -6.3 + i * 1.5;
-      const MODOS = [
-        { id: 'factura', n: 'Solo con factura', s: PR.neto, u: '% del gasto del hogar', d: 'La devolución del IVA llega solo por lo que se compra con factura electrónica, como dice el artículo 38.', f: PR.fuente },
-        { id: 'plena', n: 'Devolución completa', s: PR.neto_plena, u: '% del gasto del hogar', d: 'Si la devolución llegara por todo lo que compra el hogar, con o sin factura.', f: PR.fuente },
-        { id: 'gob', n: 'Cuenta del Gobierno', s: A.gobierno.ingreso, u: '% del ingreso del hogar', d: A.gobierno.nota_ingreso, f: A.gobierno.fuente }];
-      let modo = 0; const piel = ['#8d5a3c', '#c98f6a', '#6f4530', '#e0b08c', '#a76f4c'], rop = ['#c8553d', '#3d6eb8', '#d9a441', '#1c8046', '#6b2d8b', '#0c9c8f', '#b3552f', '#4d5462', '#2f6fd0', '#14161c'];
-      titulo(S, 'der', -3.2, 'Sala 5', 'Quién sube y quién baja', 'Diez grupos de hogares, del más pobre al más rico. La línea de luz es donde están hoy. Toque un botón y mire cómo cambian.', 4, 2.9);
-      S.caja(15.4, .1, 2.6, X(4.5), .05, z, m.liso('#c8cfcd')); S.choque(X(0) - .75, X(9) + .75, z - .8, z + .8);
-      for (const dz of [.62, -.62]) S.caja(15.2, .022, .022, X(4.5), BASE, z + dz, m.luz(COL.cauce), { sombra: false, golpe: false });
-      const plano = S.caja(15.2, .006, 1.24, X(4.5), BASE, z, m.vidrio(COL.cauce, .1), { sombra: false, golpe: false }); plano.renderOrder = 2;
-      const torres = [];
-      for (let i = 0; i < 10; i++) {
-        const t = new THREE.Group(); t.position.set(X(i), 0, z); S.add(t); const mat = m.liso('#9aa1ac', .7), col = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1, 1.05), mat); col.castShadow = col.receiveShadow = true; t.add(col); S.golpe.push(col);
-        const p = new THREE.Group(), ro = m.liso(rop[i], .8), pi = m.liso(piel[i % 5], .7); const cu = new THREE.Mesh(new THREE.CapsuleGeometry(.17, .42, 6, 14), ro); cu.position.y = .52; const ca = new THREE.Mesh(new THREE.SphereGeometry(.135, 20, 16), pi); ca.position.y = 1.06; for (const dx of [-.23, .23]) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .36, 4, 8), ro); b.position.set(dx, .56, 0); b.rotation.z = dx > 0 ? .16 : -.16; p.add(b); } p.add(cu, ca); const fig = objeto('p' + i, { movil: true }); if (fig) { while (p.children.length) p.remove(p.children[0]); fig.scale.setScalar(.76); p.add(fig); } p.traverse(q => { if (q.isMesh) { q.castShadow = true; S.golpe.push(q); } }); t.add(p);
-        const et = S.panel({ x: X(i), y: .42, z: z + .54, w: 1.02, h: .62, fondo: null, plano: true, osc: true, sinObra: true, centro: true, medio: true, margen: .02, bloques: () => { const v = MODOS[modo].s[i]; return [{ t: 'b', s: 'Grupo ' + (i + 1), s2: .115, c: '#fff' }, { t: 'n', s: v == null ? 'sin dato' : sg(v), s2: v == null ? .15 : .24, c: '#fff' }]; } });
-        const dg = PR.deciles_gasto.d[i], ob = S.obra(col, { titulo: '', k: '', texto: '', centro: S.mundo(X(i), 1.5, z), dist: 2.6, parada: false, oculta: true });
-        const vista = o => { const M = MODOS[modo], v = M.s[i]; o.titulo = `Grupo ${i + 1} de 10: ${v == null ? 'sin dato publicado' : sg(v)}`; o.k = M.n; o.texto = `${M.d} Cifra en ${M.u}. En este grupo se gastan unos $${Math.round(dg[3] / 1000).toLocaleString('es-CO')} mil por persona al mes.`; o.fuente = M.f; o.url = 'ley-de-rescate-analisis.html'; };
-        ob.antes = vista; vista(ob); p.traverse(q => { if (q.isMesh) q.userData.obra = ob; });
-        torres.push({ col, p, mat, et, alto: BASE, meta: BASE });
-      }
-      const pon = t => { t.col.scale.y = t.alto; t.col.position.y = t.alto / 2; t.p.position.y = t.alto; t.et.position.y = Math.min(t.alto - .34, .62); };
-      const aplica = k => { modo = k; torres.forEach((t, i) => { const v = MODOS[k].s[i]; t.meta = v == null ? BASE : BASE + v * K; t.mat.color.set(v == null ? '#9aa1ac' : v < -.05 ? COL.rojo : v > .05 ? '#0c9c8f' : '#6b6f78'); t.et.pintar(); t.p.visible = true; }); bot.forEach((b, i) => { b.material.color.set(i === k ? COL.cauce : '#ffffff'); }); cart.pintar(); };
-      const bot = [];
-      S.m.lazos.push(dt => { for (const t of torres) if (Math.abs(t.alto - t.meta) > .001) { t.alto += (t.meta - t.alto) * Math.min(1, dt * 2.6); pon(t); } });
-      const cart = S.panel({ ...S.muro('fondo', -4.6, 4.5), w: 8.6, h: 2.5, titulo: 'Tres maneras de hacer la cuenta', k: 'Método', dist: 4.6, texto: 'Las dos primeras son cálculo propio con la encuesta de gasto de los hogares del DANE (ENPH 2016-17) y el proyecto radicado, con IVA a la comida: se rehace cuando haya ponencia. La tercera es la del Ministerio de Hacienda, que ordena los hogares por ingreso y no publicó los grupos 5, 7, 8 y 9. ' + PR.supuesto, fuente: 'Análisis propio y exposición de motivos, pp. 194-197', url: 'ley-de-rescate-analisis.html', enlace: 'Ver el análisis completo', parada: true,
-        bloques: () => [{ t: 'k', s: 'Ahora se muestra' }, { t: 'h', s: MODOS[modo].n, s2: .5 }, { t: 'p', s: MODOS[modo].d, s2: .22 }, { t: 'f', s: `${MODOS[modo].u[0].toUpperCase() + MODOS[modo].u.slice(1)}. Calculado con el texto radicado, que todavía tenía IVA a la comida.`, s2: .15 }] });
-      MODOS.forEach((M, k) => {
-        const x = -2.7 + k * 2.7, zb = -4.4; S.caja(.5, .7, .5, x, .35, zb, m.liso('#2b2d31', .6), { choque: true }); const b = new THREE.Mesh(new THREE.CylinderGeometry(.15, .17, .07, 28), new THREE.MeshBasicMaterial({ toneMapped: false })); b.position.set(x, .735, zb); S.add(b, true); bot.push(b);
-        const ob = S.obra(b, { titulo: M.n, k: 'Botón ' + (k + 1) + ' de 3', texto: M.d, fuente: M.f, url: 'ley-de-rescate-analisis.html', quieto: true, accion: () => aplica(k), centro: S.mundo(x, .95, zb), dist: 1.9, parada: k < 2, alParar: () => aplica(k) });
-        const q = S.panel({ x, y: .44, z: zb + .256, w: .98, h: .34, osc: true, fondo: '#2b2d31', plano: true, sinObra: true, centro: true, medio: true, margen: .02, bloques: [{ t: 'b', s: M.n, s2: .1, c: '#fff' }] }); q.userData.obra = ob; S.golpe.push(q);
-      });
-      torres.forEach(pon); aplica(0);
-      S.panel({ ...S.muro('izq', -9.5, 1.9), w: 4.4, h: 2.5, titulo: 'La pobreza, según el Gobierno', k: 'Exposición de motivos', parada: true, texto: 'El Gobierno calcula que la ley, con la devolución del IVA, saca de la pobreza a 651.000 personas y de la pobreza extrema a 910.000.', fuente: 'Exposición de motivos, pp. 195-196', url: PDF,
-        bloques: [{ t: 'k', s: 'Cálculo del Gobierno' }, { t: 'n', s: '651.000', s2: .62 }, { t: 'p', s: 'personas saldrían de la pobreza', s2: .15 }, { t: 'n', s: '910.000', s2: .42 }, { t: 'p', s: 'de la pobreza extrema, contando la devolución del IVA', s2: .13 }] });
-    } },
+  { n: 'Los hogares', x0: 7.4, z0: -57.8, luz: 'hogares', asc: ['izq', -3.6], focos: [-5.2, -2.8, -.4, 3.4, 5.8, 8.2].map(x => [x, 1.1, -8.8, x, 6.1, -5.2, 300, 56]).concat([[8.2, 1.2, -4.1, 4.6, 6.1, -4.1, 320, 56], [-2.5, 1, -3.5, -2.5, 6.1, -1.4, 220, 56]]), w: 20, d: 17, h: 6.4, pared: '#dfe8e6', mira: innerHeight > innerWidth * 1.25 ? [-3, -6] : [-.4, -8], rio: [[-5, -2.6], [-7.6, -8.4], [-4, -13.2], [3.4, -14.2]],
+    arma(S) { barrio(S, E, PDF); } },
 
   /* ───────────────── 6 · LOS 106 ARTÍCULOS ───────────────── */
   { n: 'Los 106 artículos', x0: -15.5, z0: -57.8, luz: 'articulos', asc: ['izq', -12], focos: [[-3.3,1,-4.6,-2,5.7,-3,240,42],[-3.5,1,-7.5,-2.2,5.7,-5.9,240,42],[-3.7,1,-10.4,-2.4,5.7,-8.8,240,42]], w: 17, d: 15, h: 6, pared: '#f1f1ef', mira: innerHeight > innerWidth * 1.25 ? [7.6, -3.1] : [4, -7], rio: [[3.4, -3], [1.4, -8], [4, -12]],
@@ -485,7 +451,7 @@ export function salas(E, LR) {
     } },
   ];
 }
-import { maqueta as maq } from './motor.js?v=65';
+import { maqueta as maq } from './motor.js?v=69';
 function fusion(gs) {                  // une geometrías con índice en una sola
   const pos = [], nor = [], uv = [], ind = []; let b = 0;
   for (const g of gs) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const i of g.index.array) ind.push(i + b); b += g.attributes.position.count; }

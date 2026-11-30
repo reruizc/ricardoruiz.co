@@ -82,7 +82,7 @@ def silla():
 nuevo('c_silla', silla)
 
 # ── Hogares: diez personas de pie
-def persona(sup, inf, zap, piel, pelo, est=1.0, falda=False, largo=False, gorro=None, baston=False, canas=False, delantal=None, bolso=None, ancho=1.0, brazo=0):
+def persona(sup, inf, zap, piel, pelo, est=1.0, falda=False, largo=False, gorro=None, baston=False, canas=False, delantal=None, bolso=None, ancho=1.0, brazo=0, cab=True):
     e = est; A = ancho; P = mat(piel, .6); S = mat(sup, .8); I = mat(inf, .8)
     for s in (-1, 1):
         caja(.085 * e, .23 * e, .075 * e, mat(zap, .5), (s * .09 * e, -.03 * e, 0), bis=.025 * e)
@@ -93,16 +93,17 @@ def persona(sup, inf, zap, piel, pelo, est=1.0, falda=False, largo=False, gorro=
     else: anillos([(0, .015 * e, .82 * e, .15 * e * A, .115 * e), (0, .015 * e, .93 * e, .165 * e * A, .12 * e), (0, .015 * e, .99 * e, .16 * e * A, .115 * e)], I, 20)
     anillos([(0, .015 * e, .93 * e, .165 * e * A, .122 * e), (0, .01 * e, 1.08 * e, .155 * e * A, .115 * e), (0, .005 * e, 1.22 * e, .18 * e * A, .125 * e), (0, .01 * e, 1.34 * e, .19 * e * A, .115 * e), (0, .015 * e, 1.41 * e, .155 * e * A, .09 * e), (0, .02 * e, 1.45 * e, .075 * e, .07 * e)], S, 22)
     if delantal: caja(.24 * e, .02 * e, .5 * e, mat(delantal, .85), (0, -.125 * e * max(1, A), .72 * e), bis=.008)
-    anillos([(0, .02 * e, 1.42 * e, .056 * e, .055 * e), (0, .012 * e, 1.53 * e, .054 * e, .056 * e)], P, 14); esfera(.112 * e, P, (0, 0, 1.63 * e), (.82, .95, 1.12), seg=20, def_=lambda v: Vector((v.x * (1 - .22 * max(0, -v.z / .112)), v.y, v.z))); esfera(.02 * e, P, (0, -.108 * e, 1.615 * e), (.75, 1, 1.1), seg=8); [esfera(.026 * e, P, (s * .094 * e, .012 * e, 1.62 * e), (.4, .8, 1.1), seg=8) for s in (-1, 1)]
-    c = mat('#c9c9c6' if canas else pelo, .7); esfera(.121 * e, c, (0, .02 * e, 1.652 * e), (.84, .97, 1.03), (-.5, 0, 0), seg=20, def_=lambda v: v if v.z > .012 else Vector((v.x * .9, v.y * .9, v.z * .55 + .004)))
-    if largo: anillos([(0, .075 * e, 1.36 * e, .085 * e, .035 * e), (0, .07 * e, 1.5 * e, .098 * e, .05 * e), (0, .05 * e, 1.62 * e, .1 * e, .07 * e)], c, 16)
-    if gorro: esfera(.13 * e, mat(gorro, .4), (0, .0, 1.665 * e), (.92, 1.05, .9), seg=18, def_=lambda v: Vector((v.x, v.y, max(v.z, 0)))); torno([(.0, 0), (.145 * e, 0), (.148 * e, .012 * e), (.1 * e, .02 * e)], mat(gorro, .4), (0, -.012 * e, 1.665 * e))
+    anillos([(0, .02 * e, 1.42 * e, .056 * e, .055 * e), (0, .012 * e, 1.53 * e, .054 * e, .056 * e)], P, 14)
+    if cab: esfera(.112 * e, P, (0, 0, 1.63 * e), (.82, .95, 1.12), seg=20, def_=lambda v: Vector((v.x * (1 - .22 * max(0, -v.z / .112)), v.y, v.z))); esfera(.02 * e, P, (0, -.108 * e, 1.615 * e), (.75, 1, 1.1), seg=8); [esfera(.026 * e, P, (s * .094 * e, .012 * e, 1.62 * e), (.4, .8, 1.1), seg=8) for s in (-1, 1)]
+    if cab: c = mat('#c9c9c6' if canas else pelo, .7); esfera(.121 * e, c, (0, .02 * e, 1.652 * e), (.84, .97, 1.03), (-.5, 0, 0), seg=20, def_=lambda v: v if v.z > .012 else Vector((v.x * .9, v.y * .9, v.z * .55 + .004)))
+    if largo and cab: anillos([(0, .075 * e, 1.36 * e, .085 * e, .035 * e), (0, .07 * e, 1.5 * e, .098 * e, .05 * e), (0, .05 * e, 1.62 * e, .1 * e, .07 * e)], c, 16)
+    if gorro and cab: esfera(.13 * e, mat(gorro, .4), (0, .0, 1.665 * e), (.92, 1.05, .9), seg=18, def_=lambda v: Vector((v.x, v.y, max(v.z, 0)))); torno([(.0, 0), (.145 * e, 0), (.148 * e, .012 * e), (.1 * e, .02 * e)], mat(gorro, .4), (0, -.012 * e, 1.665 * e))
     if baston: tubo([(.27 * e, -.3 * e, 0), (.262 * e, -.3 * e, 1.02 * e), (.262 * e, -.27 * e, 1.07 * e), (.262 * e, -.2 * e, 1.06 * e)], [.012, .012, .013, .012], mat('#5b3c22', .5), 8)
     if bolso: caja(.06 * e, .2 * e, .17 * e, mat(bolso, .6), (-.29 * e * A, .0, .74 * e), bis=.02)
 # Tonos de piel, ropa y accesorios repartidos a propósito sin relación con el grupo de ingreso (1 a 10).
 PERS = [dict(sup='#3d6eb8', inf='#3a3f4b', zap='#2b2b2d', piel='#c48e68', pelo='#33241a', est=1.0), dict(sup='#b5533c', inf='#34507a', zap='#e8e8e8', piel='#6b432d', pelo='#15100d', largo=True, est=.97, brazo=1), dict(sup='#8d949e', inf='#2a2d33', zap='#1c1c1e', piel='#e0b08c', pelo='#4a321f', canas=True, baston=True, est=.97, brazo=1), dict(sup='#f0ede6', inf='#2f5fa3', zap='#3b2a20', piel='#5d3826', pelo='#130e0b', falda=True, est=.96, bolso='#26272b'), dict(sup='#c99a3c', inf='#5b5347', zap='#4a3a2c', piel='#b98260', pelo='#20160f', delantal='#e9e1cf', ancho=1.05),
         dict(sup='#23272f', inf='#23272f', zap='#141416', piel='#8a5639', pelo='#1b130e', ancho=1.05), dict(sup='#7b5a94', inf='#4a4f57', zap='#26272b', piel='#d3a079', pelo='#6b4526', falda=True, largo=True, est=.96, bolso='#8d5a35'), dict(sup='#4f7a4a', inf='#2d3038', zap='#33302d', piel='#7d4d33', pelo='#17100c', gorro='#e2b21f', ancho=1.06), dict(sup='#d0704a', inf='#27324a', zap='#f0f0f0', piel='#9c6644', pelo='#1c1410', largo=True, est=.97), dict(sup='#2f8f9d', inf='#3b4250', zap='#4a3a2c', piel='#4f3022', pelo='#0f0b09', est=1.0)]
-for i, p in enumerate(PERS): nuevo(f'p{i}', lambda p=p: persona(**p))
+# las diez figuras p0…p9 ya no se usan (la sala 5 es un barrio): los vecinos salen de personajes.py con persona(cab=False)
 
 # ── Columnas
 MAR = mat('#ece7dc', .55, 0, None, 0, '#ddd6c8', 'n'); ROTO = mat('#bdb4a3', .9, 0, None, 0, '#a59b89', 'n')

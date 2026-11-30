@@ -50,3 +50,14 @@ Huevo de oro (sala 4, encima del estante), mico (sala 6, colgado de la lámpara 
 - El glotón: 22,7% y 16,3% (2025, Gráfico 3, p. 8), intereses 28,6 de cada 100 (Gráfico 6, p. 11), deuda con y sin la ley (Gráfico 13, p. 23), ancla 55 y límite 71, y 78,1% del CARF. La correa va de 50 a 90 y la panza se infla con la deuda.
 - **Artículos en lenguaje llano:** `articulos_llano.py` → `museo-rescate/articulos.json` (título corto, explicación, perfiles y qué le pasa a cada uno). Se leyó del texto radicado; si la ponencia cambia un artículo, se cambia su fila y se vuelve a correr. Al regenerarlo, subir el `?v=` del fetch en el HTML.
 - **Taquilla:** cine y deportes solo dependen del art. 476, num. 18, del Estatuto. Teatro, danza, circo y conciertos tienen además la exclusión del art. 6 de la Ley 1493 de 2011, que el art. 106 no deroga por su nombre. Los precios son de ejemplo.
+
+## Los hogares: el barrio (sala 5, museo-rescate/hogares.js)
+
+- Seis casas con vecinos de ejemplo (inventados) y una casa vacía que se llena con cinco preguntas de la vecina. El recibo va en pesos al mes: compras (IVA y los otros impuestos al consumo) y devolución salen de `analisis.propia` según el gasto por persona del hogar; salud y renta usan las mismas fórmulas de `ley-de-rescate.html`. Si cambian allá, cambiarlas aquí.
+- No entra lo que paga o gana por empresas y patrimonio, ni la renta de independientes. La devolución se topa en 5,5 UVT por persona. El botón «Todo con factura» usa `plena` en vez de `efectiva`.
+- Cuando haya ponencia: rehacer `analisis.propia` (IVA a la canasta) y revisar los textos.
+- Los tonos de piel y la ropa de los vecinos no tienen relación con el ingreso.
+
+## Sonido por sala
+
+`AMB` en el HTML: sala → archivo. `audio/mercado.mp3` son 10 s de un video de YouTube (canal VIABEL, min. 2:00), con el final fundido en el comienzo para que se repita sin corte; el video no declara licencia libre. Para cambiarlo, reemplazar el archivo. El botón del parlante apaga todo.
