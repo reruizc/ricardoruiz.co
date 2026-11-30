@@ -1,8 +1,8 @@
 /* Las diez salas del museo de la Ley de Rescate. Cada pieza lleva su fuente.
    Lo que cambia a diario (etapas, votos, voces, cambios anunciados) se lee de ley-rescate-data/estado.json;
    las cifras de la exposición de motivos y del CARF vienen de estado.json o van escritas con su página. */
-import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=64';
-import { guia, gloton, archivista, comodin } from './personajes.js?v=64';
+import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=65';
+import { guia, gloton, archivista, comodin } from './personajes.js?v=65';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const n1 = n => Number(n).toLocaleString('es-CO', { minimumFractionDigits: n % 1 ? 1 : 0, maximumFractionDigits: 1 }), n2 = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 const pct = n => n1(n) + '%', pct2 = n => n2(n) + '%', sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + n1(Math.abs(n)) + '%';
@@ -49,7 +49,7 @@ export function salas(E, LR) {
 
   return [
   /* ───────────────── 1 · EL PROYECTO ───────────────── */
-  { n: 'El proyecto', x0: 0, z0: 0, luz: 'proyecto', asc: ['izq', -9.2], focos: [[0,2.4,-7,-1.8,5.1,-3.6,420,64],[0,2.4,-7,1.8,5.1,-3.6,420,64],[4.5,1,-6.9,3.6,5.1,-4.6,260,44],[-7,1.8,-9.2,-4.2,5.1,-8.6,240,54],[-7,2,-3.4,-3.9,5.1,-2.9,200,36],[7,2,-3.7,4.2,5.1,-3.4,220,50]], w: 14, d: 13, h: 5.4, pared: '#efeeea', mira: [innerHeight > innerWidth * 1.25 ? 0 : -.75, -5], rio: [[-1.4, -3], [-4.35, -7.4], [-1.6, -11]],
+  { n: 'El proyecto', x0: 0, z0: 0, luz: 'proyecto', asc: ['izq', -9.2], focos: [[0,2.4,-7,-1.8,5.1,-3.6,420,64],[0,2.4,-7,1.8,5.1,-3.6,420,64],[4.5,1,-6.9,3.6,5.1,-4.6,260,44],[-7,1.8,-9.2,-4.2,5.1,-8.6,240,54],[-7,2,-3.4,-3.9,5.1,-2.9,200,36],[7,2,-3.7,4.2,5.1,-3.4,220,50]], w: 14, d: 13, h: 5.4, pared: '#efeeea', mira: [innerWidth > innerHeight * 1.5 ? -.75 : 0, -5], rio: [[-1.4, -3], [-4.35, -7.4], [-1.6, -11]],
     arma(S) {
       const m = S.m.mat;
       S.caja(6.8, 4.3, .45, 0, 2.15, -7.2, m.liso('#2b2d31', .8), { choque: true });
@@ -485,7 +485,7 @@ export function salas(E, LR) {
     } },
   ];
 }
-import { maqueta as maq } from './motor.js?v=64';
+import { maqueta as maq } from './motor.js?v=65';
 function fusion(gs) {                  // une geometrías con índice en una sola
   const pos = [], nor = [], uv = [], ind = []; let b = 0;
   for (const g of gs) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const i of g.index.array) ind.push(i + b); b += g.attributes.position.count; }
