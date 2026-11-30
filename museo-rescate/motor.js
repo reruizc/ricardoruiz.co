@@ -81,43 +81,59 @@ export class Museo {
     for (const x of [-4, 4]) { const p = new THREE.Mesh(new THREE.BoxGeometry(2, .2, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 6, 6) })); p.position.set(x, 4.8, 0); s.add(p); }
     const pm = new THREE.PMREMGenerator(this.R); this.escena.environment = pm.fromScene(s, .03).texture; pm.dispose();
   }
-  sol(largo) {
-    const l = this.luz = new THREE.DirectionalLight(0xfff8ee, 1.75), cz = -largo / 2;
-    l.position.set(15, 23, cz); l.target.position.set(0, 0, cz); l.castShadow = true; const c = l.shadow.camera;
-    c.left = -largo / 2 - 2; c.right = largo / 2 + 2; c.top = 15; c.bottom = -15; c.near = 4; c.far = 48;
-    const max = this.R.capabilities.maxTextureSize; l.shadow.mapSize.set(Math.min(max, TACTIL ? 4096 : 8192), TACTIL ? 1024 : 1536); l.shadow.bias = -.0012; l.shadow.normalBias = .03; l.shadow.radius = 2.5;
+  sol() {
+    const B = [1e9, -1e9, 1e9, -1e9]; for (const s of this.salas) { B[0] = Math.min(B[0], s.x0 - s.w / 2); B[1] = Math.max(B[1], s.x0 + s.w / 2); B[2] = Math.min(B[2], s.z0 - s.d); B[3] = Math.max(B[3], s.z0); } this.borde = B;
+    const l = this.luz = new THREE.DirectionalLight(0xfff8ee, 1.75), cx = (B[0] + B[1]) / 2, cz = (B[2] + B[3]) / 2, mz = (B[3] - B[2]) / 2 + 2, mx = (B[1] - B[0]) / 2 + 1;
+    l.position.set(cx + 33, 50.6, cz); l.target.position.set(cx, 0, cz); l.castShadow = true; const c = l.shadow.camera;
+    c.left = -mz; c.right = mz; c.top = mx * .9 + 2; c.bottom = -mx * .9 - 2; c.near = 60.4 - mx * .56 - 10; c.far = 60.4 + mx * .56 + 4;
+    const max = this.R.capabilities.maxTextureSize; l.shadow.mapSize.set(Math.min(max, TACTIL ? 4096 : 8192), TACTIL ? 2048 : 4096); l.shadow.bias = -.0012; l.shadow.normalBias = .03; l.shadow.radius = 2.5;
     l.shadow.autoUpdate = false; this.escena.add(l, l.target);
   }
   sombras() { for (const s of this.salas) s.g.visible = true; this.luz.shadow.needsUpdate = true; this._sombra = 2; }
 
-  /* ───────── levantar las salas una tras otra sobre −z ───────── */
-  levanta(defs) {
-    let z = 0; const GR = .6;
-    defs.forEach((d, i) => { const s = new Sala(this, d, i, z); this.salas.push(s); z -= d.d + GR; });
-    const largo = -z; this.sol(largo);
-    const rio = [];
-    this.salas.forEach((s, i) => {
-      const ant = this.salas[i - 1], sig = this.salas[i + 1]; s.casco(ant, sig, GR);
-      const pe = ant ? ant.def.puerta : 0; rio.push([pe, s.z0 + (ant ? GR / 2 : -1)]);
-      for (const p of s.def.rio || []) rio.push([p[0], s.z0 + p[1]]);
-      this.caminable.push([-s.w / 2 + .5, s.w / 2 - .5, s.z0 - s.d + .5, s.z0 - .5]);
-      if (sig) this.caminable.push([s.def.puerta - 1.45, s.def.puerta + 1.45, s.z0 - s.d - GR - .6, s.z0 - s.d + .6]);
-      s.def.arma(s);
+  /* ───────── levantar las salas según el plano: cada una trae su esquina (x0, z0) y los pasos dicen qué puerta va con cuál ───────── */
+  levanta(defs, plano) {
+    defs.forEach((d, i) => this.salas.push(new Sala(this, d, i, d.z0, d.x0))); this.sol(); const n = defs.length;
+    this.pasos = plano.pasos.map(([a, ma, ua, b, mb, ub]) => {
+      const A = this.salas[a], B = this.salas[b], p0 = A.boca(ma, ua), p1 = B.boca(mb, ub), za = ma === 'fondo' || ma === 'frente', zb = mb === 'fondo' || mb === 'frente'; let m = [];
+      if (za && zb) { if (Math.abs(p0[0] - p1[0]) > .02) { const z = (p0[1] + p1[1]) / 2; m = [[p0[0], z], [p1[0], z]]; } } else if (!za && !zb) { if (Math.abs(p0[1] - p1[1]) > .02) { const x = (p0[0] + p1[0]) / 2; m = [[x, p0[1]], [x, p1[1]]]; } } else m = [za ? [p0[0], p1[1]] : [p1[0], p0[1]]];
+      A.vanos.push({ muro: ma, u: ua, a: b }); B.vanos.push({ muro: mb, u: ub, a }); return { a, b, pts: [p0, ...m, p1] };
     });
-    this.salas.forEach(s => { if (s.def.asc) s.ascensor(); }); this.lazos.push((dt, p) => this.puertas(dt, p)); this.rio(rio);
+    this.dist = [...Array(n).keys()].map(i => { const D = Array(n).fill(9); D[i] = 0; for (const q = [i]; q.length;) { const k = q.shift(); for (const v of this.salas[k].vanos) if (D[v.a] > D[k] + 1) { D[v.a] = D[k] + 1; q.push(v.a); } } return D; });
+    for (const s of this.salas) { s.casco(); this.caminable.push([s.x0 - s.w / 2 + .5, s.x0 + s.w / 2 - .5, s.z0 - s.d + .5, s.z0 - .5]); }
+    this.pasos.forEach(p => this.pasillo(p)); for (const s of this.salas) s.def.arma(s);
+    this.salas.forEach(s => { if (s.def.asc) s.ascensor(); }); this.lazos.push((dt, p) => this.puertas(dt, p));
+    const paso = (a, b) => { const p = this.pasos.find(q => (q.a === a && q.b === b) || (q.a === b && q.b === a)); return p.a === a ? p.pts : [...p.pts].reverse(); };
+    this.rio(plano.rio.map(({ s, ini, fin }) => { const P = [], L = k => (this.salas[k].def.rio || []).map(q => [this.salas[k].x0 + q[0], this.salas[k].z0 + q[1]]), W = (k, q) => [this.salas[k].x0 + q[0], this.salas[k].z0 + q[1]]; s.forEach((k, j) => { if (j) P.push(...paso(s[j - 1], k)); if (!j) { if (ini) P.push(W(k, ini)); else P.push(W(k, [0, -1]), ...L(k)); } else if (j === s.length - 1 && fin) P.push(W(k, fin)); else P.push(...L(k)); }); return P; }));
   }
-  rio(pts) {                         // el cauce: una cinta de luz en el piso que lleva de sala en sala
-    const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], .014, p[1])), false, 'centripetal'), n = Math.round(c.getLength() * 3), P = [], U = [], I = [], an = .34;
-    for (let i = 0; i <= n; i++) { const t = i / n, p = c.getPointAt(t), d = c.getTangentAt(t), nx = -d.z, nz = d.x, l = c.getLength() * t; P.push(p.x + nx * an, p.y, p.z + nz * an, p.x - nx * an, p.y, p.z - nz * an); U.push(0, l, 1, l); if (i < n) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  /* corredor: una tira de 3 m por el eje, con piso, muros y cielo. Las esquinas se arman en cuadrícula, sin muro donde hay puerta */
+  pasillo(p) {
+    const A2 = 1.5, HP = 3.3, P = p.pts, n = P.length, rc = [], G = p.g = new THREE.Group(); this.escena.add(G);
+    for (let i = 0; i < n - 1; i++) { const a = P[i], b = P[i + 1], x = Math.abs(a[0] - b[0]) > Math.abs(a[1] - b[1]), e0 = i ? A2 : 0, e1 = i < n - 2 ? A2 : 0, dx = Math.sign(b[0] - a[0]), dz = Math.sign(b[1] - a[1]); const q = x ? [[a[0] - dx * e0, b[0] + dx * e1], [a[1] - A2, a[1] + A2]] : [[a[0] - A2, a[0] + A2], [a[1] - dz * e0, b[1] + dz * e1]]; q.forEach(v => v.sort((u, w) => u - w)); rc.push([...q[0], ...q[1], x]);
+      const c = .42, ex0 = i ? -A2 + c : .85, ex1 = i < n - 2 ? -A2 + c : .85, r = x ? [Math.min(a[0] - dx * (i ? A2 - c : .85), b[0] + dx * (i < n - 2 ? A2 - c : .85)), Math.max(a[0] - dx * (i ? A2 - c : .85), b[0] + dx * (i < n - 2 ? A2 - c : .85)), a[1] - A2 + c, a[1] + A2 - c] : [a[0] - A2 + c, a[0] + A2 - c, Math.min(a[1] - dz * (i ? A2 - c : .85), b[1] + dz * (i < n - 2 ? A2 - c : .85)), Math.max(a[1] - dz * (i ? A2 - c : .85), b[1] + dz * (i < n - 2 ? A2 - c : .85))]; this.caminable.push(r); }
+    const un = a => [...new Set(a.map(v => +v.toFixed(3)))].sort((u, w) => u - w), X = un(rc.flatMap(q => [q[0], q[1]])), Z = un(rc.flatMap(q => [q[2], q[3]])), hay = (i, j) => { if (i < 0 || j < 0 || i >= X.length - 1 || j >= Z.length - 1) return false; const x = (X[i] + X[i + 1]) / 2, z = (Z[j] + Z[j + 1]) / 2; return rc.some(q => x > q[0] && x < q[1] && z > q[2] && z < q[3]); };
+    const boca = (x, z) => [P[0], P[n - 1]].some(q => Math.abs(q[0] - x) < 1.6 && Math.abs(q[1] - z) < 1.6 && (Math.abs(q[0] - x) < .01 || Math.abs(q[1] - z) < .01)), v0 = [], uv = [], ix = [], cl = [];
+    const cara = (a, b, c, d, k0, k1) => { const s = v0.length / 3; for (const [q, k] of [[a, k0], [b, k0], [c, k1], [d, k1]]) { v0.push(...q); cl.push(k, k, k); } ix.push(s, s + 1, s + 2, s, s + 2, s + 3); };
+    const muro = (x0, z0, x1, z1) => { if (boca((x0 + x1) / 2, (z0 + z1) / 2)) return; for (const [y0, y1, k0, k1] of [[0, .5, .2, .42], [.5, 2.4, .42, .72], [2.4, HP, .72, .5]]) cara([x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0], k0, k1); };
+    const pisos = []; for (let i = 0; i < X.length - 1; i++) for (let j = 0; j < Z.length - 1; j++) if (hay(i, j)) { const [a, b, c, d] = [X[i], X[i + 1], Z[j], Z[j + 1]]; pisos.push([a, b, c, d]); cara([a, HP, c], [b, HP, c], [b, HP, d], [a, HP, d], .3, .3); if (!hay(i - 1, j)) muro(a, d, a, c); if (!hay(i + 1, j)) muro(b, c, b, d); if (!hay(i, j - 1)) muro(a, c, b, c); if (!hay(i, j + 1)) muro(b, d, a, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v0, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setIndex(ix); G.add(new THREE.Mesh(g, this._mp || (this._mp = new THREE.MeshBasicMaterial({ color: '#5a626c', vertexColors: true, side: THREE.DoubleSide }))));
+    if (!this._mpi) { const m = this.mat.pisoOsc(); this._mpi = new THREE.MeshBasicMaterial({ map: m.map, color: '#8d949c' }); m.map.wrapS = m.map.wrapT = THREE.RepeatWrapping; }
+    for (const [a, b, c, d] of pisos) { const f = new THREE.PlaneGeometry(b - a, d - c), u = f.attributes.uv; for (let k = 0; k < 4; k++) u.setXY(k, (u.getX(k) * (b - a) + a) / 4, (u.getY(k) * (d - c) + c) / 4); const q = new THREE.Mesh(f, this._mpi); q.rotation.x = -PI / 2; q.position.set((a + b) / 2, 0, (c + d) / 2); q.userData.piso = true; G.add(q); this.salas[p.a].golpe.push(q); this.salas[p.b].golpe.push(q); }
+    for (let i = 0; i < n - 1; i++) { const a = P[i], b = P[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1.2) continue; const q = new THREE.Mesh(new THREE.BoxGeometry(.1, .04, l - (i ? 0 : .5)), this.mat.luz('#fff0da')); q.position.set((a[0] + b[0]) / 2, HP - .03, (a[1] + b[1]) / 2); if (Math.abs(b[0] - a[0]) > .1) q.rotation.y = PI / 2; G.add(q); }
+  }
+  rio(cauces) {                      // el cauce: cintas de luz en el piso; se abre donde el plano se abre
+    const P = [], U = [], I = [], an = .34; this._cauces = [];
+    for (const pts of cauces) { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], .014 + this._cauces.length * .0012, p[1])), false, 'centripetal'), n = Math.round(c.getLength() * 3), b = P.length / 3; this._cauces.push(c);
+      for (let i = 0; i <= n; i++) { const t = i / n, p = c.getPointAt(t), d = c.getTangentAt(t), nx = -d.z, nz = d.x, l = c.getLength() * t; P.push(p.x + nx * an, p.y, p.z + nz * an, p.x - nx * an, p.y, p.z - nz * an); U.push(0, l, 1, l); if (i < n) { const a = b + i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 } },
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 }, f: { value: 0 } },
       vertexShader: 'varying vec2 u;varying float d;void main(){u=uv;vec4 p=modelViewMatrix*vec4(position,1.);d=-p.z;gl_Position=projectionMatrix*p;}',
-      fragmentShader: 'varying vec2 u;varying float d;uniform float t;void main(){float b=1.-abs(u.x*2.-1.);float o=sin(u.y*1.7-t*1.5+sin(u.x*7.+u.y*.6)*1.3)*.5+.5;float h=sin(u.y*5.3-t*2.6+u.x*9.)*.5+.5;vec3 c=mix(vec3(0.,.42,.38),vec3(.12,.99,.89),o*.75+h*.25);float a=smoothstep(0.,.35,b)*(.62+.34*o)*(1.-smoothstep(26.,58.,d));gl_FragColor=vec4(c,a);}' });
+      fragmentShader: 'varying vec2 u;varying float d;uniform float t;uniform float f;void main(){float b=1.-abs(u.x*2.-1.);float o=sin(u.y*1.7-t*1.5+sin(u.x*7.+u.y*.6)*1.3)*.5+.5;float h=sin(u.y*5.3-t*2.6+u.x*9.)*.5+.5;vec3 c=mix(vec3(0.,.42,.38),vec3(.12,.99,.89),o*.75+h*.25);vec3 w=.55+.45*cos(u.y*.9-t*3.+vec3(0.,2.1,4.2));c=mix(c,w,f);float a=smoothstep(0.,.35,b)*(.62+.34*o)*(1.-smoothstep(26.,58.,d));gl_FragColor=vec4(c,a);}' });
     const r = new THREE.Mesh(g, m); r.renderOrder = 2; this._rio = r; this.escena.add(r); this.lazos.push(dt => m.uniforms.t.value += dt);
   }
 
   /* ───────── caminar ───────── */
-  libre(x, z) { const R = .34; return this.caminable.some(c => x >= c[0] && x <= c[1] && z >= c[2] && z <= c[3]) && !this.choques.some(c => x > c[0] - R && x < c[1] + R && z > c[2] - R && z < c[3] + R); }
+  libre(x, z, R = .34) { return this.caminable.some(c => x >= c[0] && x <= c[1] && z >= c[2] && z <= c[3]) && !this.choques.some(c => x > c[0] - R && x < c[1] + R && z > c[2] - R && z < c[3] + R); }
   cerca(x, z) {
     if (this.libre(x, z)) return [x, z];
     let m = null, md = 1e9;
@@ -125,12 +141,13 @@ export class Museo {
     return m || [this.pos.x, this.pos.z];
   }
   recto(a, b) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d / .12); for (let k = 1; k <= n; k++) { const t = k / n; if (!this.libre(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) return false; } return true; }
-  ruta(b) {                          // rodear pedestales: búsqueda en cuadrícula y luego se estiran los tramos rectos
+  ruta(b) { return this.ruta0(b, .43) || this.ruta0(b, .34) || [b]; }
+  ruta0(b, R) {                          // rodear pedestales: búsqueda en cuadrícula y luego se estiran los tramos rectos
     const a = [this.pos.x, this.pos.z]; if (this.recto(a, b)) return [b];
     const P = .3, x0 = Math.min(a[0], b[0]) - 12, z0 = Math.min(a[1], b[1]) - 8, nx = Math.ceil((Math.abs(a[0] - b[0]) + 24) / P), nz = Math.ceil((Math.abs(a[1] - b[1]) + 16) / P), N = nx * nz, ven = new Int32Array(N).fill(-1), id = (x, z) => Math.round((x - x0) / P) + Math.round((z - z0) / P) * nx, xz = k => [x0 + (k % nx) * P, z0 + Math.floor(k / nx) * P];
     const ini = id(...a), fin = id(...b), q = [ini]; ven[ini] = ini;
-    for (let h = 0; h < q.length; h++) { const k = q[h]; if (k === fin) break; const cx = k % nx; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { if (cx + dx < 0 || cx + dx >= nx) continue; const v = k + dx + dz * nx; if (v < 0 || v >= N || ven[v] >= 0) continue; if (v !== fin && !this.libre(...xz(v))) continue; ven[v] = k; q.push(v); } }
-    if (ven[fin] < 0) return [b];
+    for (let h = 0; h < q.length; h++) { const k = q[h]; if (k === fin) break; const cx = k % nx; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { if (cx + dx < 0 || cx + dx >= nx) continue; const v = k + dx + dz * nx; if (v < 0 || v >= N || ven[v] >= 0) continue; if (v !== fin && !this.libre(...xz(v), R)) continue; ven[v] = k; q.push(v); } }
+    if (ven[fin] < 0) return null;
     const c = [b]; for (let k = ven[fin]; k !== ini; k = ven[k]) c.unshift(xz(k));
     const out = []; let p = a, i = 0; while (i < c.length) { let j = c.length - 1; while (j > i && !this.recto(p, c[j])) j--; out.push(c[j]); p = c[j]; i = j + 1; } return out;
   }
@@ -149,9 +166,9 @@ export class Museo {
   puertas(dt) { const s = this.salas[this.actual], a = s && s.asc; for (const x of this.salas) if (x.asc && x !== s && x.asc.ab) { x.asc.ab = 0; x.asc.mueve(); } if (!a) return; const p = this.pos, c = a.local(p.x, p.z), cer = !this.viaje && Math.hypot(c[0], c[1]) < (c[1] < 0 ? 4 : 4.1); const ab = Math.max(0, Math.min(1, a.ab + (cer ? dt : -dt) * 1.15)); if (ab !== a.ab) { a.ab = ab; a.mueve(); } a.luces(dt, !!this.viaje && ab < .02); a.fachada(); }
   camina(q) { this.cola = this.ruta(q); const s = this.cola.shift(); this.destino = { x: s[0], z: s[1] }; this.atasco = 0; }
   ir(i, sinMirar) {                  // saltar a la entrada de una sala
-    const s = this.salas[clamp(i, 0, this.salas.length - 1)], pe = i ? this.salas[i - 1].def.puerta : 0, q = this.cerca(pe, s.z0 - 1.1);
+    const s = this.salas[clamp(i, 0, this.salas.length - 1)], e = s.vanos.find(v => v.muro === 'frente'), q = this.cerca(s.x0 + (e ? e.u : 0), s.z0 - 1.1);
     this.pos.x = q[0]; this.pos.z = q[1]; this.vel.x = this.vel.z = 0; this.destino = this.foco = null;
-    if (!sinMirar) { const m = s.def.mira || [0, -s.d / 2]; this.pos.yaw = Math.atan2(-(m[0] - q[0]), -(s.z0 + m[1] - q[1])); this.pos.pitch = .02; }
+    if (!sinMirar) { const m = s.def.mira || [0, -s.d / 2]; this.pos.yaw = Math.atan2(-(s.x0 + m[0] - q[0]), -(s.z0 + m[1] - q[1])); this.pos.pitch = .02; }
   }
   visita(o) {                        // acercarse a una obra
     const d = (o.dist || 2.4) * (this.cam.aspect < .8 ? 1.45 : 1), q = this.cerca(o.centro.x + o.normal.x * d, o.centro.z + o.normal.z * d);
@@ -171,7 +188,7 @@ export class Museo {
     if (this.destino) { this.atasco = Math.hypot(p.x - x0, p.z - z0) < .4 * dt ? this.atasco + dt : 0; if (this.atasco > .5) { this.destino = null; this.atasco = 0; } }
     if (this.foco) { const c0 = this.foco.centro, dv = Math.hypot(c0.x - p.x, c0.z - p.z), c = { x: c0.x, z: c0.z, y: c0.y - (this.cam.aspect < .8 ? dv * .3 : 0) }, dx = c.x - p.x, dz = c.z - p.z, t = Math.min(1, dt * 3.4); let dy = (Math.atan2(-dx, -dz) - p.yaw) % (2 * PI); if (dy > PI) dy -= 2 * PI; if (dy < -PI) dy += 2 * PI; p.yaw += dy * t; p.pitch += (Math.atan2(c.y - p.y, Math.hypot(dx, dz)) - p.pitch) * t; }
   }
-  donde() { for (const s of this.salas) if (this.pos.z <= s.z0 + .3 && this.pos.z >= s.z0 - s.d - .3) return s.i; return this.actual < 0 ? 0 : this.actual; }
+  donde() { for (const s of this.salas) if (s.asc && s.asc.adentro(this.pos)) return s.i; for (const s of this.salas) if (Math.abs(this.pos.x - s.x0) <= s.w / 2 + .3 && this.pos.z <= s.z0 + .3 && this.pos.z >= s.z0 - s.d - .3) return s.i; return this.actual < 0 ? 0 : this.actual; }
   tocar(cx, cy) {
     const b = this.canvas.getBoundingClientRect(), r = new THREE.Raycaster(); r.setFromCamera({ x: (cx - b.left) / b.width * 2 - 1, y: -((cy - b.top) / b.height * 2 - 1) }, this.cam);
     const objs = this.salas.filter(s => s.g.visible).flatMap(s => s.golpe), h = r.intersectObjects(objs, false)[0]; if (!h) return;
@@ -200,7 +217,8 @@ export class Museo {
   paso(dt) {
     const p = this.pos; if (this.dentro) this.avanza(dt); else if (this.paseo) this.paseo(dt, p); for (const f of this.lazos) f(dt, p);
     const i = this.donde(); if (i !== this.actual) { this.actual = i; this.alCambiar(i); }
-    for (const s of this.salas) { const cer = Math.abs(s.i - i); if (cer <= 1 && s.def.luz && this.luzBase && !s._pl) { s._pl = 1; aplicaLuz(this, s, this.luzBase); } if (!this._sombra) s.g.visible = cer <= (TACTIL ? 1 : 2); if (cer <= 1) s.pinta(1); }
+    for (const s of this.salas) { const cer = this.dist[i][s.i]; if (cer <= 1 && s.def.luz && this.luzBase && !s._pl) { s._pl = 1; aplicaLuz(this, s, this.luzBase); } if (!this._sombra) s.g.visible = cer <= (TACTIL ? 1 : 2); if (cer <= 1) s.pinta(1); }
+    if (!this._sombra) for (const q of this.pasos) q.g.visible = this.salas[q.a].g.visible || this.salas[q.b].g.visible;
     if (this._sombra) this._sombra--;
     if (this._aro) this._aro.material.opacity = Math.max(0, this._aro.material.opacity - dt * .9);
     this.cam.position.set(p.x, p.y, p.z); this.cam.rotation.set(p.pitch, p.yaw, 0); this.R.render(this.escena, this.cam);
@@ -211,7 +229,7 @@ export class Museo {
 /* ───────── objetos modelados en Blender (tools/museo-rescate/objetos.py) ───────── */
 let LIB = null;
 export async function cargaObjetos(base) { try { const [j, b] = await Promise.all([fetch(base + 'objetos.json' + VL).then(r => r.ok ? r.json() : Promise.reject(r.status)), fetch(base + 'objetos.binz' + VL).then(r => r.arrayBuffer()).then(async a => { const u = new Uint8Array(a); return u[0] === 0x1f && u[1] === 0x8b ? await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : a; })]); LIB = { j, b, tex: {}, mat: {} }; } catch (e) { console.warn('objetos', e); } }
-const VL = '?v=22';
+const VL = '?v=24';
 function etiqueta(t, c) {
   return LIB.tex[t + c] || (LIB.tex[t + c] = texLienzo(lienzo(256, 256, (g, w, h) => {
     g.fillStyle = c; g.fillRect(0, 0, w, h); const luz = (n => ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11))(parseInt(c.slice(1).length === 3 ? c.slice(1).replace(/./g, '$&$&') : c.slice(1), 16)), k = luz > 150 ? '#23262b' : '#ffffff';
@@ -267,11 +285,11 @@ Sala_luz.lista = s => { const A = [], V = []; s.g.updateMatrixWorld(true); s.g.t
 function Sala_luz() {}
 export function exportaLuz(m, s) {     // se llama desde la consola: ver tools/museo-rescate/README.md
   const { A, V } = Sala_luz.lista(s), b64 = a => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(t); }, v = new THREE.Vector3();
-  const pos = (o, g) => { const p = g.attributes.position, r = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); v.z -= s.z0; v.toArray(r, i * 3); } return r; }, col = o => { const c = o.material.color ? o.material.color.clone() : new THREE.Color('#fff'); if (o.userData.piso && o.material.map) c.multiplyScalar(.45); return c.toArray(); };
+  const pos = (o, g) => { const p = g.attributes.position, r = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); v.x -= s.x0; v.z -= s.z0; v.toArray(r, i * 3); } return r; }, col = o => { const c = o.material.color ? o.material.color.clone() : new THREE.Color('#fff'); if (o.userData.piso && o.material.map) c.multiplyScalar(.45); return c.toArray(); };
   const sale = { w: s.w, d: s.d, h: s.h, oscuro: !!s.def.oscuro && !s.def.iluminada, atlas: A.map(o => { const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = pos(o, g); return { n: p.length / 3, c: col(o), p: b64(p) }; }), vert: V.map(o => { const p = pos(o, o.geometry), c = o.geometry.attributes.color, q = [0, 0, 0]; for (let i = 0; i < c.count; i++) for (let k = 0; k < 3; k++) q[k] += c.array[i * 3 + k] / c.count; return { n: p.length / 3, c: q, p: b64(p), i: b64(new Uint32Array(o.geometry.index.array)) }; }), otros: [], luces: [], focos: s.focos, extra: s.def.focos || [] };
-  s.g.traverse(o => { if (!o.isInstancedMesh || !o.castShadow) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = g.attributes.position, n = p.count, r = new Float32Array(n * 3 * o.count), M4 = new THREE.Matrix4(); for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, M4); M4.premultiply(o.matrixWorld); for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M4); v.z -= s.z0; v.toArray(r, (k * n + i) * 3); } } const c = o.instanceColor ? [.4, .4, .4] : col(o); sale.otros.push({ c, p: b64(r) }); });
+  s.g.traverse(o => { if (!o.isInstancedMesh || !o.castShadow) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = g.attributes.position, n = p.count, r = new Float32Array(n * 3 * o.count), M4 = new THREE.Matrix4(); for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, M4); M4.premultiply(o.matrixWorld); for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M4); v.x -= s.x0; v.z -= s.z0; v.toArray(r, (k * n + i) * 3); } } const c = o.instanceColor ? [.4, .4, .4] : col(o); sale.otros.push({ c, p: b64(r) }); });
   s.g.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.atlas || o.userData.vert) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry; if (o.userData.lampara) { sale.luces.push({ c: o.material.color.toArray(), k: o.userData.lampara, p: b64(pos(o, g)) }); return; } if (o.castShadow && o.material.isMeshStandardMaterial && !o.material.transparent) sale.otros.push({ c: col(o), p: b64(pos(o, g)) }); });
-  const r = m._rio; if (r) { const g = r.geometry.toNonIndexed(), p = g.attributes.position.array, q = []; for (let i = 0; i < p.length; i += 9) { const z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3 - s.z0; if (z < .4 && z > -s.d - .4) for (let k = 0; k < 9; k += 3) q.push(p[i + k], p[i + k + 1], p[i + k + 2] - s.z0); } sale.luces.push({ c: [.05, .85, .75], k: .9, p: b64(new Float32Array(q)) }); }
+  const r = m._rio; if (r) { const g = r.geometry.toNonIndexed(), p = g.attributes.position.array, q = []; for (let i = 0; i < p.length; i += 9) { const z = (p[i + 2] + p[i + 5] + p[i + 8]) / 3 - s.z0, x = (p[i] + p[i + 3] + p[i + 6]) / 3 - s.x0; if (z < .4 && z > -s.d - .4 && Math.abs(x) < s.w / 2 + .4) for (let k = 0; k < 9; k += 3) q.push(p[i + k] - s.x0, p[i + k + 1], p[i + k + 2] - s.z0); } sale.luces.push({ c: [.05, .85, .75], k: .9, p: b64(new Float32Array(q)) }); }
   return sale;
 }
 export async function aplicaLuz(m, s, base) {
@@ -288,36 +306,32 @@ export async function aplicaLuz(m, s, base) {
 
 /* ───────── una sala: coordenadas locales, z de 0 (entrada) a −d (fondo) ───────── */
 export class Sala {
-  constructor(m, def, i, z0) { this.m = m; this.def = def; this.i = i; this.z0 = z0; this.w = def.w; this.d = def.d; this.h = def.h; this.g = new THREE.Group(); this.g.position.z = z0; m.escena.add(this.g); this.golpe = []; this.cola = []; this.obras = []; this.focos = []; }
+  constructor(m, def, i, z0, x0 = 0) { this.m = m; this.def = def; this.i = i; this.z0 = z0; this.x0 = x0; this.vanos = []; this.w = def.w; this.d = def.d; this.h = def.h; this.g = new THREE.Group(); this.g.position.set(x0, 0, z0); m.escena.add(this.g); this.golpe = []; this.cola = []; this.obras = []; this.focos = []; }
   add(o, toca) { this.g.add(o); if (toca) this.golpe.push(o); return o; }
   caja(w, h, d, x, y, z, mat, o = {}) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, z); if (o.ry) b.rotation.y = o.ry; b.castShadow = o.sombra !== false; b.receiveShadow = o.recibe !== false; this.add(b, o.golpe !== false); if (mat.isMeshStandardMaterial && !mat.transparent && !mat.metalness && !o.movil) b.userData.atlas = true; if (o.choque) { this.choque(x - w / 2, x + w / 2, z - d / 2, z + d / 2); if (y - h / 2 < .03) this.pie(x, z, w, d); } return b; }
   pie(x, z, w, d) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.36 + .35, d * 1.36 + .35), this.m.matPie || (this.m.matPie = new THREE.MeshBasicMaterial({ map: texLienzo(cPie), transparent: true, opacity: .5, depthWrite: false }))); q.rotation.x = -PI / 2; q.position.set(x, .006, z); q.userData.falsa = true; this.add(q); }
-  choque(x0, x1, z0, z1) { this.m.choques.push([x0, x1, this.z0 + z0, this.z0 + z1]); }
-  casco(ant, sig, GR) {
+  choque(x0, x1, z0, z1) { this.m.choques.push([this.x0 + x0, this.x0 + x1, this.z0 + z0, this.z0 + z1]); }
+  boca(muro, u) { return muro === 'fondo' ? [this.x0 + u, this.z0 - this.d] : muro === 'frente' ? [this.x0 + u, this.z0] : [this.x0 + (muro === 'izq' ? -1 : 1) * this.w / 2, this.z0 + u]; }
+  casco() {
     const { w, d, h, def, m } = this, osc = def.oscuro, muro = m.mat.muro(def.pared), techo = new THREE.MeshBasicMaterial({ color: def.techo || (osc ? '#17181b' : '#dddcd7') }), AP = 3, HP = 3.3;
     const piso = new THREE.Mesh(new THREE.PlaneGeometry(w, d), osc && !def.piso ? m.mat.pisoOsc() : m.mat.piso(def.piso)); piso.material.map.repeat.set(w / 4, d / 4); piso.material.map.wrapS = piso.material.map.wrapT = THREE.RepeatWrapping;
     piso.rotation.x = -PI / 2; piso.position.set(0, 0, -d / 2); piso.receiveShadow = true; piso.userData.piso = piso.userData.atlas = true; this.add(piso, true);
     const c = new THREE.Mesh(new THREE.PlaneGeometry(w, d), techo); c.rotation.x = PI / 2; c.position.set(0, h, -d / 2); c.userData.atlas = true; this.add(c);
-    const HA = 2.86, hz = def.asc ? [def.asc[1] + .93, def.asc[1] - .93] : null;      // el hueco del ascensor
-    const tira = (x, ry, a, b, y0, y1) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(a - b, y1 - y0), muro), uv = q.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setY(k, (y0 + (y1 - y0) * uv.getY(k)) / h); q.rotation.y = ry; q.position.set(x, (y0 + y1) / 2, (a + b) / 2); q.receiveShadow = q.userData.atlas = true; this.add(q, true); };
-    const lado = (x, ry, n) => { if (!hz || def.asc[0] !== n) return tira(x, ry, 0, -d, 0, h); tira(x, ry, 0, hz[0], 0, h); tira(x, ry, hz[1], -d, 0, h); tira(x, ry, hz[0], hz[1], HA, h); };
-    lado(-w / 2, PI / 2, 'izq'); lado(w / 2, -PI / 2, 'der');
-    const frente = (z, ry, px, hay) => {
-      const trozo = (x0, x1, y0, y1) => { if (x1 - x0 < .01) return; const q = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), muro), uv = q.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setY(k, (y0 + (y1 - y0) * uv.getY(k)) / h); q.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); q.rotation.y = ry; q.receiveShadow = q.userData.atlas = true; this.add(q, true); };
-      if (!hay) return trozo(-w / 2, w / 2, 0, h); trozo(-w / 2, px - AP / 2, 0, h); trozo(px + AP / 2, w / 2, 0, h); trozo(px - AP / 2, px + AP / 2, HP, h);
-    };
-    frente(0, PI, ant ? ant.def.puerta : 0, !!ant); frente(-d, 0, def.puerta, !!sig);
-    if (sig) {                       // el marco de la puerta, en grafito con una línea de luz
-      const gm = m.mat.liso('#1b1c1f', .6), x = def.puerta, z = -d - GR / 2; this.caja(.12, HP, GR + .12, x - AP / 2 - .05, HP / 2, z, gm, { sombra: false }); this.caja(.12, HP, GR + .12, x + AP / 2 + .05, HP / 2, z, gm, { sombra: false }); this.caja(AP + .22, .12, GR + .12, x, HP + .05, z, gm, { sombra: false });
-      this.caja(AP, .025, .03, x, HP - .02, -d + .07, m.mat.luz(COL.cauce), { sombra: false, golpe: false });
-      const u = this.caja(AP, .02, GR, x, -.009, z, gm, { sombra: false }); u.userData.piso = true;
-      this.panel({ x, y: HP + .42, z: -d + .03, w: 2.7, h: .42, fondo: null, sinObra: true, margen: .02, centro: true, medio: true, bloques: [{ t: 'k', s: 'Sala ' + (sig.i + 1), c: osc ? COL.cauce : COL.teal }, { t: 'h2', s: sig.def.n, s2: .17, c: osc ? '#fff' : COL.tinta }] });
+    const HA = 2.86, GIRO = { izq: PI / 2, der: -PI / 2, frente: PI, fondo: 0 }, zoc = m.mat.liso(osc ? '#101114' : '#77797c', .8), gm = m.mat.liso('#1b1c1f', .6);
+    for (const n of ['izq', 'der', 'frente', 'fondo']) {
+      const lat = n === 'izq' || n === 'der', L0 = lat ? -d : -w / 2, L1 = lat ? 0 : w / 2, s = n === 'izq' ? -1 : 1, hs = this.vanos.filter(v => v.muro === n).map(v => [v.u - AP / 2, v.u + AP / 2, HP]); if (def.asc && def.asc[0] === n) hs.push([def.asc[1] - .93, def.asc[1] + .93, HA]); hs.sort((a, b) => a[0] - b[0]);
+      const trozo = (a, b, y0, y1) => { if (b - a < .01) return; const q = new THREE.Mesh(new THREE.PlaneGeometry(b - a, y1 - y0), muro), uv = q.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setY(k, (y0 + (y1 - y0) * uv.getY(k)) / h); q.position.set(lat ? s * w / 2 : (a + b) / 2, (y0 + y1) / 2, lat ? (a + b) / 2 : n === 'fondo' ? -d : 0); q.rotation.y = GIRO[n]; q.receiveShadow = q.userData.atlas = true; this.add(q, true); if (lat && !y0) this.caja(.04, .1, b - a, s * (w / 2 - .02), .05, (a + b) / 2, zoc, { sombra: false, golpe: false }); };
+      let p = L0; for (const [a, b, y] of hs) { trozo(p, a, 0, h); trozo(a, b, y, h); p = b; } trozo(p, L1, 0, h);
+      for (const v of this.vanos.filter(v => v.muro === n)) {      // el marco, en grafito con una línea de luz, y el letrero
+        const T = .3, de = (u, f) => lat ? [s * (w / 2 + f), v.u + u] : [v.u + u, n === 'fondo' ? -d - f : f], cj = (an, al, pr, u, y, f, mat, o) => { const [x, z] = de(u, f); return lat ? this.caja(pr, al, an, x, y, z, mat, o) : this.caja(an, al, pr, x, y, z, mat, o); }, so = { sombra: false };
+        cj(.12, HP, T + .06, -AP / 2 - .05, HP / 2, T / 2 - .03, gm, so); cj(.12, HP, T + .06, AP / 2 + .05, HP / 2, T / 2 - .03, gm, so); cj(AP + .22, .12, T + .06, 0, HP + .05, T / 2 - .03, gm, so); cj(AP, .025, .03, 0, HP - .02, -.07, m.mat.luz(COL.cauce), { sombra: false, golpe: false });
+        const [x, z] = de(0, -.03); this.panel({ x, y: HP + .42, z, ry: GIRO[n], w: 2.7, h: .42, fondo: null, sinObra: true, margen: .02, centro: true, medio: true, bloques: [{ t: 'k', s: 'Sala ' + (v.a + 1), c: osc ? COL.cauce : COL.teal }, { t: 'h2', s: m.salas[v.a].def.n, s2: .17, c: osc ? '#fff' : COL.tinta }] });
+      }
     }
-    const zoc = m.mat.liso(osc ? '#101114' : '#77797c', .8); for (const [x, n] of [[-w / 2 + .02, 'izq'], [w / 2 - .02, 'der']]) for (const [a, b] of hz && def.asc[0] === n ? [[0, hz[0]], [hz[1], -d]] : [[0, -d]]) this.caja(.04, .1, a - b, x, .05, (a + b) / 2, zoc, { sombra: false, golpe: false });
     for (const x of def.luces || [-w / 4, w / 4]) { this.caja(.16, .05, d - 2.4, x, h - .04, -d / 2, m.mat.luz(osc && !def.iluminada ? '#6b7f84' : osc ? '#fff0da' : '#ffffff'), { sombra: false, golpe: false }).userData.lampara = 1; }
   }
   ascensor() {
-    const [lado, z] = this.def.asc, m = this.m, T = m.texAsc(), W = 3, D = 3.4, H = 2.9, th = lado === 'izq' ? PI / 2 : -PI / 2, px = (lado === 'izq' ? -1 : 1) * this.w / 2, G = new THREE.Group(); G.position.set(px, 0, z); G.rotation.y = th; this.g.add(G);
+    const [lado, z] = this.def.asc, m = this.m, T = m.texAsc(), W = 3, D = 3.4, H = 2.9, th = lado === 'izq' ? PI / 2 : -PI / 2, pl0 = (lado === 'izq' ? -1 : 1) * this.w / 2, px = this.x0 + pl0, G = new THREE.Group(); G.position.set(pl0, 0, z); G.rotation.y = th; this.g.add(G);
     const osc = new THREE.MeshBasicMaterial({ color: '#1d1f23' }), luz = m.mat.luz(COL.cauce), pon = (geo, mat, x, y, zz, rx = 0, ry = 0) => { const q = new THREE.Mesh(geo, mat); q.position.set(x, y, zz); q.rotation.set(rx, ry, 0); G.add(q); return q; }, pl = (w, h) => new THREE.PlaneGeometry(w, h), bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), toca = (q, f) => { Object.assign(q.userData, f); this.golpe.push(q); return q; };
     toca(pon(pl(W, D), T.piso.m, 0, .012, -D / 2 - .16, -PI / 2), { piso: true }); toca(pon(pl(1.86, .34), T.piso.m, 0, .012, -.1, -PI / 2), { piso: true }); pon(pl(W, D), T.techo.m, 0, H, -D / 2 - .16, PI / 2);
     pon(pl(W, H), T.acero.m, 0, H / 2, -D - .16); pon(pl(D, H), T.acero.m, -W / 2, H / 2, -D / 2 - .16, 0, PI / 2); pon(pl(D, H), T.acero.m, W / 2, H / 2, -D / 2 - .16, 0, -PI / 2);
@@ -348,7 +362,7 @@ export class Sala {
       luces: (dt, v) => { tv += dt; ras.forEach((q, i) => { q.visible = v; q.position.y = 2.6 - (tv * 1.5 + i / 3) % 1 * 2.3; }); } };
   }
   muro(lado, u, y = 1.65) { const w2 = this.w / 2 - .06; return lado === 'izq' ? { x: -w2, y, z: u, ry: PI / 2 } : lado === 'der' ? { x: w2, y, z: u, ry: -PI / 2 } : lado === 'frente' ? { x: u, y, z: -.06, ry: PI } : { x: u, y, z: -this.d + .06, ry: 0 }; }
-  mundo(x, y, z) { return new THREE.Vector3(x, y, this.z0 + z); }
+  mundo(x, y, z) { return new THREE.Vector3(this.x0 + x, y, this.z0 + z); }
   obra(mesh, o) { const ob = { sala: this.i, ...o }; if (!ob.centro) { const p = new THREE.Vector3(); mesh.updateWorldMatrix(true, false); mesh.getWorldPosition(p); ob.centro = p; } if (!ob.normal) ob.normal = new THREE.Vector3(0, 0, 1); if (mesh) { mesh.userData.obra = ob; if (!this.golpe.includes(mesh)) this.golpe.push(mesh); } if (!ob.oculta) { this.obras.push(ob); this.m.obras.push(ob); } return ob; }
   haz(x, y, z, ry, w, h) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: texLienzo(cHaz), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: this.def.oscuro ? .28 : .5 })); q.position.set(x, y, z); q.rotation.y = ry; q.translateZ(-.012); q.renderOrder = 1; q.userData.falsa = true; this.add(q); }
   /* panel: rectángulo con texto o dibujo. fondo: color, null (sin fondo). dibuja(g,W,H,S) opcional */

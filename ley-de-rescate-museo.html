@@ -39,7 +39,8 @@
     .x{position:absolute;top:.7rem;right:.75rem;width:34px;height:34px;border-radius:50%;border:0;background:#eceef1;font-size:1.15rem;line-height:1;color:var(--tinta)}.x:hover{background:var(--cauce)}
     /* plano de salas */
     .cajon{position:absolute;top:0;right:0;bottom:0;width:min(430px,100%);background:var(--papel);color:var(--tinta);overflow:auto;padding:1.4rem calc(1.4rem + var(--sr)) 2rem 1.4rem;box-shadow:-20px 0 60px rgba(0,0,0,.45)}
-    .cajon h2{font-size:1.5rem;margin-bottom:.9rem}.cajon ol{list-style:none;padding:0;border-left:4px solid var(--cauce);margin-left:.35rem}
+    .cajon h2{font-size:1.5rem;margin-bottom:.9rem}.cajon ol{list-style:none;padding:0}
+    .plano{display:block;width:min(100%,300px);margin:0 auto 1rem}.plano polyline{fill:none;stroke:#b9bfc8;stroke-width:3}.plano rect{fill:#fff;stroke:#1b1c1f;stroke-width:.7}.plano g{cursor:pointer}.plano g:hover rect,.plano .on rect{fill:var(--cauce)}.plano text{font:700 7px HN,Helvetica,Arial,sans-serif;text-anchor:middle;fill:#15171a;pointer-events:none}.plano circle{fill:#d8452f;stroke:#fff;stroke-width:.7;pointer-events:none}.cajon .sec{font-size:.92rem;font-weight:700;color:#4d5462;text-align:center;margin-bottom:1rem}
     .cajon li{padding:.1rem 0 .1rem .9rem}.cajon li>button{width:100%;text-align:left;border:0;background:none;padding:.55rem .6rem;border-radius:8px;font-size:1.02rem;font-weight:700;display:flex;gap:.7rem}.cajon li>button i{font-style:normal;color:var(--teal);min-width:1.4em}.cajon li>button:hover,.cajon li.on>button{background:#fff}
     .cajon details{margin:0 0 .4rem 2.7rem;font-size:.9rem}.cajon summary{cursor:pointer;color:#667085;padding:.15rem 0}.cajon details button{display:block;width:100%;border:0;background:none;text-align:left;padding:.28rem 0;color:var(--teal);text-decoration:underline;text-underline-offset:3px}
     /* portada */
@@ -88,8 +89,9 @@
 
   <script src="ley-rescate-base.js?v=20261130"></script>
   <script type="module">
-    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=51';
-    import { salas, carteles } from './museo-rescate/salas.js?v=51';
+    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=57';
+    import { salas, carteles, PLANO } from './museo-rescate/salas.js?v=57';
+    import { secretos, hallados } from './museo-rescate/secretos.js?v=57';
     const $ = s => document.querySelector(s), LR = window.LR, espera = ms => new Promise(r => setTimeout(r, ms));
     const prog = (p, t) => { $('#prog i').style.width = p + '%'; if (t) $('#estado').textContent = t; };
     $('#como').innerHTML = TACTIL ? 'Camine con la palanca, arrastre para mirar y toque una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.' : 'Camine con <kbd>W</kbd> y <kbd>S</kbd>, gire con <kbd>A</kbd> y <kbd>D</kbd> (o con las flechas), arrastre para mirar y haga clic en una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.';
@@ -136,12 +138,17 @@
     const paradas = () => M.obras.filter(o => o.parada !== false && o.parada !== undefined && o.parada);
     async function saltar(i) { $('#fundido').style.opacity = 1; await espera(300); M.ir(i); M.salas[i].pintaTodo(); $('#fundido').style.opacity = 0; }
     async function verPieza(o) { if (o.sala !== M.actual) await saltar(o.sala); if (o.alParar) o.alParar(); M.visita(o); ficha(o); }
+    /* el plano: salas y corredores como están puestos; se toca una sala para ir */
+    function mapa() {
+      const [x0, x1, z0, z1] = M.borde, E0 = 3, X = x => (x - x0 + E0).toFixed(1), Y = z => (z1 - z + E0).toFixed(1);
+      return `<svg class="plano" viewBox="0 0 ${(x1 - x0 + 2 * E0).toFixed(1)} ${(z1 - z0 + 2 * E0).toFixed(1)}" role="group" aria-label="Plano del museo">${M.pasos.map(p => `<polyline points="${p.pts.map(q => X(q[0]) + ',' + Y(q[1])).join(' ')}" />`).join('')}${M.salas.map(s => `<g data-s="${s.i}" class="${s.i === M.actual ? 'on' : ''}" role="button" tabindex="0" aria-label="Sala ${s.i + 1}. ${esc(s.def.n)}"><rect x="${X(s.x0 - s.w / 2)}" y="${Y(s.z0)}" width="${s.w}" height="${s.d}" rx="1" /><text x="${X(s.x0)}" y="${(+Y(s.z0) + s.d / 2 + 2.4).toFixed(1)}">${s.i + 1}</text></g>`).join('')}<circle cx="${X(M.pos.x)}" cy="${Y(M.pos.z)}" r="1.7" /></svg>`;
+    }
     function cajon(abre) {
       const c = $('#cajon'); c.hidden = !abre; if (!abre) return; cierra();
-      c.innerHTML = `<button class="x" type="button" aria-label="Cerrar">×</button><h2>Las diez salas</h2><ol>${defs.map((d, i) => `<li class="${i === M.actual ? 'on' : ''}"><button type="button" data-s="${i}"><i>${i + 1}</i>${esc(d.n)}</button><details><summary>${M.salas[i].obras.filter(o => o.parada).length} piezas del recorrido</summary>${M.salas[i].obras.map((o, k) => o.parada ? `<button type="button" data-o="${i}.${k}">${esc(o.titulo)}</button>` : '').join('')}</details></li>`).join('')}</ol><p style="margin-top:1.2rem"><a href="ley-de-rescate-avance.html" style="color:var(--teal)">Salir al seguimiento de la ley</a></p>`;
+      c.innerHTML = `<button class="x" type="button" aria-label="Cerrar">×</button><h2>Las diez salas</h2>${mapa()}<p class="sec">Secretos escondidos: ${hallados().length} de 4</p><ol>${defs.map((d, i) => `<li class="${i === M.actual ? 'on' : ''}"><button type="button" data-s="${i}"><i>${i + 1}</i>${esc(d.n)}</button><details><summary>${M.salas[i].obras.filter(o => o.parada).length} piezas del recorrido</summary>${M.salas[i].obras.map((o, k) => o.parada ? `<button type="button" data-o="${i}.${k}">${esc(o.titulo)}</button>` : '').join('')}</details></li>`).join('')}</ol><p style="margin-top:1.2rem"><a href="ley-de-rescate-avance.html" style="color:var(--teal)">Salir al seguimiento de la ley</a></p>`;
       c.querySelector('.x').onclick = () => cajon(false);
       c.onclick = e => { const s = e.target.closest('[data-s]'), o = e.target.closest('[data-o]'); if (s) { cajon(false); saltar(Number(s.dataset.s)); } else if (o) { const [a, b] = o.dataset.o.split('.').map(Number); cajon(false); verPieza(M.salas[a].obras[b]); } };
-      c.querySelector('button').focus();
+      c.querySelectorAll('.plano g').forEach(g => g.onkeydown = e => { if (e.key === 'Enter') g.dispatchEvent(new MouseEvent('click', { bubbles: true })); }); c.querySelector('button').focus();
     }
     function lista() {
       const L = $('#lista'); L.innerHTML = `<div class="in"><button class="bt" type="button" id="l-volver">Volver al museo</button><h1>El museo, en lista</h1>${defs.map((d, i) => `<h2>${i + 1}. ${esc(d.n)}</h2>${M.salas[i].obras.map(o => { if (o.antes) o.antes(o); return `<article><h3>${esc(o.titulo)}</h3><p>${esc(o.texto || '')}</p>${o.fuente ? `<small>Fuente: ${o.url ? `<a href="${esc(o.url)}">${esc(o.fuente)}</a>` : esc(o.fuente)}</small>` : ''}</article>`; }).join('')}`).join('')}</div>`;
@@ -155,7 +162,7 @@
       if (!r.ok) throw new Error('estado ' + r.status); E = await r.json();
       const hb = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10); E.dato = E.hoy; if (hb > E.hoy) E.hoy = hb;
       prog(48, 'Levantando las salas…'); await espera(30);
-      await Promise.all([cargaObjetos('museo-rescate/luz/'), cargaCaras('museo-rescate/luz/')]); M = new Museo($('#lienzo')); defs = salas(E, LR); M.carteles = carteles(M); M.rumbo = -1; M.levanta(defs); prog(82, 'Colgando las piezas…'); await espera(30);
+      await Promise.all([cargaObjetos('museo-rescate/luz/'), cargaCaras('museo-rescate/luz/')]); M = new Museo($('#lienzo')); defs = salas(E, LR); M.carteles = carteles(M); M.rumbo = -1; M.levanta(defs, PLANO); secretos(M, () => mudo); prog(82, 'Colgando las piezas…'); await espera(30);
       M.alCambiar = i => { $('#d-k').textContent = `Sala ${i + 1} de ${defs.length}`; $('#d-n').textContent = defs[i].n; if (!M.viaje) { M.pisoAscensor(String(i + 1)); } M.pintaTablero(); if (M.dentro) history.replaceState(null, '', '#sala=' + (i + 1)); $('#b-ant').disabled = i === 0; $('#b-des').disabled = i === defs.length - 1; };
       M.alAscensor = viaja; M.alLlamar = () => { if (!M.viaje) { cierra(); entraCabina(); } }; $('#lienzo').addEventListener('pointerdown', () => { M.miro = true; }); $('#b-asc').onclick = subir; $('#v-son').onclick = () => { mudo = !mudo; try { localStorage.setItem('museo-mudo', mudo ? '1' : '0'); } catch (_) {} pintaSon(); }; M.alTocar = ficha; M.controles($('#palanca'), $('#perilla'));
       const h = location.hash.match(/sala=(\d+)/), ini = h ? Math.min(defs.length, Math.max(1, Number(h[1]))) - 1 : 0; M.salas[1].pintaTodo(); M.ir(1); let tp = 0; const mov = !matchMedia('(prefers-reduced-motion:reduce)').matches; M.paseo = (dt, p) => { if (mov) tp += dt; p.x = -.2 + Math.sin(tp * .16) * .5; p.z = M.salas[1].z0 - 4 - (1 - Math.cos(tp * .12)) * 3.2; p.yaw = Math.sin(tp * .1) * .12 - .02; p.pitch = .05; }; M.luzBase = /sinluz/.test(location.search) ? null : 'museo-rescate/luz/'; M.arranca();

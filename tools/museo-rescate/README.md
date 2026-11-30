@@ -28,3 +28,15 @@
 - Tres islas (`isla()` en la sala 4): base y mesón en forma de estadio (van en el atlas), dos niveles de producto instanciado que mira hacia afuera, columna de listones y letrero redondo. Los empaques son genéricos, sin marcas. Los precios salen de `PRE`, la misma tabla de los estantes.
 - Taquilla de teatro: hoy las boletas están excluidas (Estatuto, art. 476, num. 18) y la lista nueva del art. 45 del proyecto (pp. 252-254) no las trae. Boleta de $60.000 (referencia) → $71.400. Si la ponencia las devuelve a la lista, hay que cambiar la ficha.
 - Mover una isla o la taquilla exige volver a hornear `mercado` y subir `VL`.
+
+## El plano, con bifurcaciones (30-nov-2026)
+
+- Las salas ya no van en fila. Cada una trae `x0` y `z0`, y `PLANO.pasos` (en `salas.js`) dice qué muro de una sala va con qué muro de otra: `[sala, muro, posición local, sala, muro, posición local]`. El motor arma solo los huecos, marcos, letreros y corredores (rectos, en L o en Z) y deja libres las puertas.
+- Recorrido: 1 → 2 → {3, 4}; 3 ↔ 4; 3 → 6; 4 → 5; 5 y 6 → 7; 7 → {8, 9, 10}; 8 y 9 → 10. `PLANO.rio` son los brazos del cauce.
+- La vecindad es `M.dist[i][j]` (puertas de distancia), no la resta de números de sala. El botón «Salas» muestra el plano con el punto rojo donde está el visitante.
+- Mover una puerta o una sala exige hornear otra vez las salas tocadas. `exportaLuz` ya resta `x0`.
+- Las paredes del Congreso agrupan los logos según `E.votos.bloques[].post`; si una bancada cambia de postura, cambia de pared sola. Paz y étnicas y ASI van con su nombre porque no hay logo en `assets/img/partidos/`.
+
+## Secretos (`museo-rescate/secretos.js`)
+
+Huevo de oro (sala 4, encima del estante), mico (sala 6, colgado de la lámpara del fondo), campana que hace la ola (sala 7, junto a la puerta de Las anteriores) y patico que baja por el cauce. El conteo va en `localStorage['museo-secretos']`; con los cuatro llueven billetes. Los sonidos se hacen con WebAudio: no hay archivos.
