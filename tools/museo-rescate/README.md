@@ -17,3 +17,6 @@
 - **Ascensor (sala 1):** `M.alAscensor(i)` en el HTML lleva a una sala; el tablero lee los nombres de las salas. **Desagüe (sala 2):** los billetes se animan por código y no se hornean;
   16,3 (ingresos) y 22,7 (gasto) son de 2025, Gráfico 3 de la exposición de motivos (p. 8); la diferencia y «72 y 28 de cada 100» son cuenta nuestra. La pila se arma con el mismo número de caras en
   celular y en escritorio: si cambia, la luz horneada deja de casar.
+- **Viaje en el ascensor:** `viaja(i)` en el HTML (9 s, con música y los dos carteles; «Llegar ya» y «Silenciar»). La música es `museo-rescate/audio/ascensor.mp3`: 10 s de un video de YouTube sin licencia declarada; para cambiarla basta reemplazar ese archivo.
+- **Cuadro de la entrada:** `museo-rescate/obras/yeisongnz.webp`, imagen tomada de la cuenta de Instagram @yeisongnz.
+- **Precios del mercado:** `PRE` en `salas.js`. Los de hoy son de referencia; el resultado sale de las tarifas del proyecto (arts. 27-37, 42, 45, 46, 56 y 106) y del Estatuto vigente (22 UVT celular, 50 UVT computador, internet estratos 1-3). Cerveza: Fedecom vía RCN. Licores y cigarrillos: exposición, pp. 66 y 71.

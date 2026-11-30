@@ -28,6 +28,7 @@
     .bt:hover{border-color:var(--cauce);color:var(--cauce)}.bt.lleno{background:var(--cauce);border-color:var(--cauce);color:var(--tinta)}.bt.lleno:hover{background:#fff;border-color:#fff;color:var(--tinta)}
     .pasos{position:absolute;left:50%;bottom:calc(20px + var(--sb));transform:translateX(-50%);display:flex;gap:8px}
     #pista{position:absolute;left:50%;bottom:calc(78px + var(--sb));transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);background:rgba(21,23,26,.82);padding:.55rem 1rem;border-radius:99px;font-size:.9rem;pointer-events:none;transition:opacity .8s;text-align:center}
+    #viaje{position:absolute;left:50%;bottom:calc(20px + var(--sb));transform:translateX(-50%);width:min(420px,calc(100% - 32px));background:rgba(21,23,26,.9);border:1px solid rgba(31,252,227,.35);border-radius:16px;padding:.85rem 1rem;display:grid;gap:.6rem}#viaje small{display:block;color:var(--cauce);font-size:.8rem;font-weight:700}#viaje b{font-size:1.1rem}#v-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}#v-bar i{display:block;height:100%;width:0;background:var(--cauce)}#viaje .vb{display:flex;gap:8px;justify-content:flex-end}
     #palanca{position:absolute;left:calc(20px + var(--sl));bottom:calc(84px + var(--sb));width:112px;height:112px;border-radius:50%;background:rgba(21,23,26,.5);border:1.5px solid rgba(31,252,227,.6);touch-action:none}#perilla{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--cauce);opacity:.9}
     /* ficha de la pieza */
     .ficha{position:absolute;right:calc(18px + var(--sr));bottom:calc(20px + var(--sb));width:min(390px,calc(100% - 36px));max-height:min(62dvh,560px);overflow:auto;background:#fff;color:var(--tinta);border-radius:14px;padding:1.15rem 1.25rem 1.2rem;box-shadow:0 18px 50px rgba(0,0,0,.45)}
@@ -63,8 +64,9 @@
 <body>
   <div id="museo">
     <canvas id="lienzo" aria-label="Recorrido en 3D por el museo de la Ley de Rescate"></canvas>
-    <header class="barra" id="barra" hidden><div class="donde"><small id="d-k"></small><b id="d-n"></b></div><div class="bs"><button class="bt" id="b-salas" type="button">Salas</button><button class="bt sec" id="b-ayuda" type="button">Ayuda</button><a class="bt sec" href="ley-de-rescate-avance.html">Salir</a></div></header>
+    <header class="barra" id="barra" hidden><div class="donde"><small id="d-k"></small><b id="d-n"></b></div><div class="bs"><button class="bt" id="b-asc" type="button">Ascensor</button><button class="bt" id="b-salas" type="button">Salas</button><button class="bt sec" id="b-ayuda" type="button">Ayuda</button><a class="bt sec" href="ley-de-rescate-avance.html">Salir</a></div></header>
     <div class="pasos" id="pasos" hidden><button class="bt" id="b-ant" type="button" aria-label="Sala anterior">←</button><button class="bt lleno" id="b-sig" type="button">Siguiente pieza</button><button class="bt" id="b-des" type="button" aria-label="Sala siguiente">→</button></div>
+    <div id="viaje" hidden><p><small id="v-k"></small><b id="v-n"></b></p><div id="v-bar" aria-hidden="true"><i></i></div><div class="vb"><button class="bt" id="v-son" type="button">Silenciar</button><button class="bt lleno" id="v-ya" type="button">Llegar ya</button></div></div>
     <p id="pista" hidden></p>
     <div id="palanca" hidden><div id="perilla"></div></div>
     <aside class="ficha" id="ficha" aria-live="polite" hidden></aside>
@@ -86,8 +88,8 @@
 
   <script src="ley-rescate-base.js?v=20261130"></script>
   <script type="module">
-    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=32';
-    import { salas } from './museo-rescate/salas.js?v=32';
+    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=38';
+    import { salas } from './museo-rescate/salas.js?v=38';
     const $ = s => document.querySelector(s), LR = window.LR, espera = ms => new Promise(r => setTimeout(r, ms));
     const prog = (p, t) => { $('#prog i').style.width = p + '%'; if (t) $('#estado').textContent = t; };
     $('#como').innerHTML = TACTIL ? 'Camine con la palanca, arrastre para mirar y toque una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.' : 'Camine con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o las flechas, arrastre para mirar y haga clic en una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.';
@@ -99,6 +101,28 @@
       const ext = u => /^https?:/.test(u || '') ? ' target="_blank" rel="noopener"' : ' target="_blank"', ir = o.url2 || (o.enlace && o.url);
       f.innerHTML = `<button class="x" type="button" aria-label="Cerrar">×</button><div class="k">${esc(o.k || '')}</div><h2>${esc(o.titulo)}</h2>${o.foto ? `<img src="${esc(o.foto)}" alt="" />` : ''}<p>${esc(o.texto || '')}</p>${o.fuente ? `<p class="fu">Fuente: ${o.url && !(o.enlace && !o.url2) ? `<a href="${esc(o.url)}"${ext(o.url)}>${esc(o.fuente)}</a>` : esc(o.fuente)}</p>` : ''}${ir && o.enlace ? `<a class="ir" href="${esc(ir)}"${ext(ir)}>${esc(o.enlace)}</a>` : ''}`;
       f.hidden = false; f.scrollTop = 0; document.body.classList.add('conficha'); f.querySelector('.x').onclick = cierra; const i = paradas().indexOf(o); if (i >= 0) iPar = i;
+    }
+    /* ───────── el ascensor: entra, se cierran las puertas, suena la música y llega ───────── */
+    const musica = new Audio(); musica.preload = 'none'; musica.src = 'museo-rescate/audio/ascensor.mp3'; let mudo = false; try { mudo = localStorage.getItem('museo-mudo') === '1'; } catch (_) {}
+    const pintaSon = () => { $('#v-son').textContent = mudo ? 'Poner música' : 'Silenciar'; musica.muted = mudo; };
+    function timbre() { if (mudo) return; try { const c = new (window.AudioContext || window.webkitAudioContext)(); for (const [f, t] of [[880, 0], [660, .28]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0, c.currentTime + t); g.gain.linearRampToValueAtTime(.16, c.currentTime + t + .02); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + t + .8); o.connect(g).connect(c.destination); o.start(c.currentTime + t); o.stop(c.currentTime + t + .85); } setTimeout(() => c.close(), 1600); } catch (_) {} }
+    const aCabina = async () => { $('#fundido').style.opacity = 1; await espera(300); M.ir(0); M.salas[0].pintaTodo(); Object.assign(M.pos, { x: M.cabina.x + .88, z: M.cabina.z, yaw: Math.PI / 2, pitch: -.02 }); $('#fundido').style.opacity = 0; await espera(250); };
+    async function subir() { if (M.viaje) return; cierra(); cajon(false); await aCabina(); }
+    async function viaja(i) {
+      if (M.viaje) return; cierra(); cajon(false); musica.currentTime = 0; musica.volume = .75; pintaSon(); musica.play().catch(() => {});      // aquí, dentro del toque: el navegador solo deja sonar tras un gesto
+      if (M.actual !== 0) await aCabina(); else if (!M.adentro(M.pos)) { M.foco = null; M.camina([M.cabina.x, M.cabina.z]); for (let k = 0; k < 60 && !M.adentro(M.pos); k++) await espera(80); await espera(350); if (!M.adentro(M.pos)) await aCabina(); }
+      M.viaje = true; M.rumbo = i; M.pintaTablero(); M.destino = M.foco = null; M.teclas.clear(); M.miro = false;
+      $('#pasos').hidden = $('#palanca').hidden = true; $('#viaje').hidden = false; $('#v-k').textContent = `Rumbo a la sala ${i + 1}`; $('#v-n').textContent = defs[i].n;
+      const D = 9000, PI = Math.PI, t0 = performance.now(), ver = innerHeight > innerWidth * 1.25 ? .78 : .62, suave = (a, b, u) => { u = Math.max(0, Math.min(1, u)); return a + (b - a) * u * u * (3 - 2 * u); }; let ya = false, pin = ''; $('#v-ya').onclick = () => { ya = true; };
+      const y0 = ((M.pos.yaw % (2 * PI)) + 2 * PI) % (2 * PI), x0 = M.pos.x, z0 = M.pos.z, cx = M.cabina.x + .05, cz = M.cabina.z, quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+      for (;;) {
+        const u = (performance.now() - t0) / D; if (u >= 1 || ya) break; $('#v-bar i').style.width = u * 100 + '%';
+        const n = String(Math.round(suave(1, i + 1, (u - .12) / .78))); if (n !== pin) { pin = n; M.pisoAscensor(n); }
+        if (!M.miro) { const a = u < .1 ? suave(y0, PI, u / .1) : u < .46 ? PI : u < .56 ? suave(PI, 2 * PI, (u - .46) / .1) : u < .92 ? 2 * PI : suave(2 * PI, 1.5 * PI, (u - .92) / .08), lado = u < .1 ? suave(0, -1, u / .1) : u < .46 ? -1 : u < .56 ? suave(-1, 1, (u - .46) / .1) : u < .92 ? 1 : suave(1, 0, (u - .92) / .08); M.pos.yaw = a; M.pos.pitch = suave(M.pos.pitch, -.09, .08); const e = Math.min(1, u / .1); M.pos.x = suave(x0, cx, e); M.pos.z = suave(z0, cz, e) + lado * ver * (u < .1 ? e : 1); }
+        M.pos.y = 1.62 + (quieto ? 0 : Math.sin(performance.now() / 70) * .0022); await espera(16);
+      }
+      M.pos.y = 1.62; M.pisoAscensor(String(i + 1)); timbre(); for (let k = 0; k < 10; k++) { musica.volume = Math.max(0, musica.volume - .075); await espera(45); } musica.pause(); M.viaje = false;
+      const f = $('#fundido'); if (i) { await espera(350); f.innerHTML = `<div><small>Sala ${i + 1}</small>${esc(defs[i].n)}</div>`; f.style.opacity = 1; await espera(750); await saltar(i); } $('#viaje').hidden = true; $('#v-bar i').style.width = 0; $('#pasos').hidden = false; $('#palanca').hidden = !TACTIL; M.rumbo = -1; M.pintaTablero(); M.pisoAscensor('1'); await espera(350); f.textContent = '';
     }
     const cierra = () => { $('#ficha').hidden = true; document.body.classList.remove('conficha'); };
     const paradas = () => M.obras.filter(o => o.parada !== false && o.parada !== undefined && o.parada);
@@ -125,7 +149,7 @@
       prog(48, 'Levantando las salas…'); await espera(30);
       await Promise.all([cargaObjetos('museo-rescate/luz/'), cargaCaras('museo-rescate/luz/')]); M = new Museo($('#lienzo')); defs = salas(E, LR); M.levanta(defs); prog(82, 'Colgando las piezas…'); await espera(30);
       M.alCambiar = i => { $('#d-k').textContent = `Sala ${i + 1} de ${defs.length}`; $('#d-n').textContent = defs[i].n; if (M.dentro) history.replaceState(null, '', '#sala=' + (i + 1)); $('#b-ant').disabled = i === 0; $('#b-des').disabled = i === defs.length - 1; };
-      M.alAscensor = async i => { cierra(); const f = $('#fundido'); M.alCerrar?.(); M.destino = M.foco = null; await espera(650); f.innerHTML = `<div><small>Sala ${i + 1}</small>${esc(defs[i].n)}</div>`; f.style.opacity = 1; await espera(900); await saltar(i); await espera(300); f.textContent = ''; }; M.alTocar = ficha; M.controles($('#palanca'), $('#perilla'));
+      M.alAscensor = viaja; $('#lienzo').addEventListener('pointerdown', () => { M.miro = true; }); $('#b-asc').onclick = subir; $('#v-son').onclick = () => { mudo = !mudo; try { localStorage.setItem('museo-mudo', mudo ? '1' : '0'); } catch (_) {} pintaSon(); }; M.alTocar = ficha; M.controles($('#palanca'), $('#perilla'));
       const h = location.hash.match(/sala=(\d+)/), ini = h ? Math.min(defs.length, Math.max(1, Number(h[1]))) - 1 : 0; M.salas[1].pintaTodo(); M.ir(1); let tp = 0; const mov = !matchMedia('(prefers-reduced-motion:reduce)').matches; M.paseo = (dt, p) => { if (mov) tp += dt; p.x = -.2 + Math.sin(tp * .16) * .5; p.z = M.salas[1].z0 - 4 - (1 - Math.cos(tp * .12)) * 3.2; p.yaw = Math.sin(tp * .1) * .12 - .02; p.pitch = .05; }; M.luzBase = /sinluz/.test(location.search) ? null : 'museo-rescate/luz/'; M.arranca();
       let ya = false; $('#b-entrar').onclick = () => { if (!ya) { ya = true; M.paseo = null; M.ir(ini); M.salas[ini].pintaTodo(); } entrar(); }; $('#b-lista').onclick = lista; $('#b-salas').onclick = () => cajon($('#cajon').hidden); $('#b-ayuda').onclick = () => { $('#portada').style.visibility = ''; $('#portada').classList.remove('fuera'); M.dentro = false; M.teclas.clear(); $('#b-entrar').textContent = 'Volver al museo'; };
       $('#b-ant').onclick = () => { cierra(); saltar(Math.max(0, M.actual - 1)); }; $('#b-des').onclick = () => { cierra(); saltar(Math.min(defs.length - 1, M.actual + 1)); };
