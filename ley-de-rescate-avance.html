@@ -12,7 +12,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="ley-rescate-base.css?v=20261123" />
+  <link rel="stylesheet" href="ley-rescate-base.css?v=20261130" />
   <script defer src="/track.js"></script>
   <style>
   .vf-q{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4rem;align-items:start}
@@ -60,7 +60,8 @@
       <section class="bloque"><div class="k">Termómetro de medios y redes</div><h2>¿Qué tan caliente está la discusión?</h2><p class="sub">Entre los textos que toman postura, cuánto rechazo hay. Cada texto cuenta una vez, aunque toque varios temas, y los reparos cuentan como medio rechazo.</p>
         <div class="panel termo-p"><div class="termos" id="termos"></div><div><div id="lect"></div><h4 class="mini-t">Cómo ha cambiado por día</h4><div class="termo-dias" id="tdias"></div></div></div></section>
       <section class="bloque"><div class="k">En una línea</div><div class="panel"><div id="puntos" class="puntos4"></div></div></section>
-      <section class="bloque" id="cambios-b" hidden><div class="k">Lo que ya se movió</div><h2>Lo anunciado que todavía no está en el texto</h2><p class="sub">Cambios que el Gobierno anunció o acordó con el Congreso después de radicar el proyecto. <b>Ninguno está escrito todavía</b>: entran cuando los ponentes radiquen su ponencia, que es el texto que se vota. Hasta entonces, el proyecto vigente es el radicado.</p><div class="panel"><div class="cambios" id="cambios"></div><p class="vf-f" id="cambios-f"></p></div></section>
+      <section class="bloque" id="ponen-b" hidden><div class="k">Los textos en la mesa</div><h2>Dos ponencias radicadas; falta la que decide</h2><p class="sub">Las comisiones votan una ponencia, no el proyecto radicado. Ya hay dos publicadas en la ficha de la Cámara. <b>Falta la mayoritaria</b>, y sin ella la etapa de ponencia no está cumplida.</p><div class="panel"><div class="cambios" id="ponen"></div></div></section>
+      <section class="bloque" id="cambios-b" hidden><div class="k">Lo que ya se movió</div><h2>Lo anunciado que todavía no está en el texto</h2><p class="sub">Cambios que el Gobierno anunció o acordó con el Congreso después de radicar el proyecto, y lo que dicen estar estudiando. <b>Ninguno está escrito todavía</b>: entran cuando se radique la ponencia mayoritaria, que es el texto que se vota. Hasta entonces, el proyecto vigente es el radicado.</p><div class="panel"><div class="cambios" id="cambios"></div><p class="vf-f" id="cambios-f"></p></div></section>
       <section class="bloque" id="ponentes" hidden><div class="k">Quién escribe la ponencia</div><h2>Los ponentes</h2><p class="sub" id="pon-sub"></p><div class="panel"><div class="pon-g" id="pon"></div></div></section>
       <section class="bloque" id="verif-b" hidden><div class="k">Verificación</div><h2>Lo que se dijo y lo que dice el proyecto</h2><p class="sub">Una frase de la discusión contrastada con el texto radicado. Las cifras del proyecto son las de su propia tabla de impacto fiscal (p. 204), en % del PIB.</p><div class="panel" id="verif"></div></section>
       <section class="bloque"><div class="k">El camino</div><h2>En qué etapa va</h2><p class="sub">Una ley necesita cuatro debates. Toque cada etapa para ver qué pasa ahí y qué norma la exige.</p><div class="panel"><div class="ruta" id="etapas" style="margin-top:0"></div><div class="etinfo" id="etinfo"></div></div></section>
@@ -68,17 +69,17 @@
     </div>
     <div id="carga">Cargando el seguimiento…</div>
   </main>
-  <script src="ley-rescate-base.js?v=20261123"></script>
+  <script src="ley-rescate-base.js?v=20261130"></script>
   <script>
 LR.pagina('hub', E => {
   const { $, esc, num, corta, larga, dias, ULT, CIERRE, suma, dur, etapas, cara, MIN_POST } = LR, T = E.tramite || {}, L = etapas(E), ag = (T.agenda || []).filter(a => a.fecha >= E.hoy), pon = (T.debates || []).flatMap(d => d.ponentes || []), ahora = L.find(l => l.ahora), U = E.proyecto.urgencia;
   // Ponentes: los de la Cámara salen de su ficha oficial; los del Senado, de la prensa mientras su registro no los publique.
   // Desde el 19-nov la ficha de la Cámara trae también a los ponentes del Senado: de la lista de prensa solo se suman los que la ficha no tiene.
-  const slug = n => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), enFicha = new Set(pon.map(slug));
+  const slug = n => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), ALIAS = E.proyecto.alias || {}, idf = n => ALIAS[slug(n)] || slug(n), enFicha = new Set(pon.map(idf));
   const PS = E.proyecto.ponentes_senado, PSX = PS ? PS.lista.filter(x => !enFicha.has(x.s || slug(x.n))) : [], psn = PSX.length, PD = E.proyecto.primer_debate, CA = E.proyecto.cambios || [];
-  const vota = PD && PD.previsto >= E.hoy ? PD : null, sesion = a => /conjunt/i.test(a.titulo || '') ? 'Sesión conjunta de las comisiones económicas' : a.ambito;
+  const vota = PD && PD.previsto >= E.hoy ? PD : null, reunion = a => /reuni[oó]n/i.test(a.titulo || ''), semanal = a => /^agenda\b/i.test(a.titulo || ''), orden = ag.filter(a => !reunion(a) && !semanal(a)), prox = ag.find(a => !semanal(a)) || ag[0], sesion = a => reunion(a) ? 'Reunión de coordinadores y ponentes con Hacienda. No es una votación' : /conjunt/i.test(a.titulo || '') ? 'Sesión conjunta de las comisiones económicas' : a.ambito;
   const K = [['Dónde está', T.estado || 'Sin dato', `Sigue: ${ahora ? ahora.nom.toLowerCase() : 'sancionada'}${U ? ' · con mensaje de urgencia' : ''}`, ''],
-    ag.length ? ['Próxima sesión', larga(ag[0].fecha), esc(sesion(ag[0])) + (vota ? `. Votación prevista: ${larga(vota.previsto)}, según ${vota.fuentes.map(f => `<a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.n)}</a>`).join(' y ')}` : ''), '']
+    ag.length ? [reunion(prox) ? 'Próxima cita' : 'Próxima sesión', larga(prox.fecha), esc(sesion(prox)) + (vota ? `. Votación prevista: ${larga(vota.previsto)}, según ${vota.fuentes.map(f => `<a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.n)}</a>`).join(' y ')}` : ''), '']
       : vota ? ['Votación prevista', larga(vota.previsto), `${esc(vota.texto)} Todavía no está en un orden del día: ${vota.fuentes.map(f => `<a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.n)}</a>`).join(' · ')}.`, '']
       : ['Próxima votación', 'Sin fecha', 'No aparece en ningún orden del día publicado hasta el ' + corta((T.ordenes_hasta || E.hoy).slice(0, 10)), 'alerta'],
     ['Ponentes', pon.length + psn ? String(pon.length + psn) : 'Sin publicar', pon.length + psn ? `${pon.length ? `${pon.length} según la ficha oficial de la Cámara, que incluye a los del Senado` : 'La ficha de la Cámara aún no los trae'}${psn ? ` · ${psn} más del Senado, según <a href="${esc(PS.url)}" target="_blank" rel="noopener">${esc(PS.fuente)}</a>` : ''}. <a href="#ponentes">Ver quiénes</a>` : 'La ficha oficial todavía no los trae', ''],
@@ -103,18 +104,25 @@ LR.pagina('hub', E => {
   $('#termos').innerHTML = velo('todo', 'Todo', true) + '<div class="velo-par">' + velo('prensa', 'Prensa') + velo('redes', 'Redes') + '</div><div class="termo-esc"><span><i style="background:' + color(0) + '"></i>0 · todo apoya</span><span><i style="background:' + color(50) + '"></i>50 · dividido</span><span><i style="background:' + color(100) + '"></i>100 · todo rechaza</span></div>';
   const TD = Object.entries(E.termometro_dia || {}).filter(([d, o]) => (o.a || 0) + (o.r || 0) + (o.m || 0) >= 20).slice(-10);
   $('#tdias').innerHTML = TD.map(([d, o]) => { const v = idx(o); return `<div data-tip="${corta(d)}: ${v} de 100 · ${num((o.a || 0) + (o.r || 0) + (o.m || 0))} textos con postura"><i style="height:${Math.max(4, v)}%;background:${color(v)}"></i><span>${corta(d)}</span></div>`; }).join('') || '<p class="vacio">Hace falta más de un día con datos.</p>';
+  // Si la clasificación se quedó atrás (p. ej. el servicio que lee la postura no respondió), se dice hasta qué día llega.
+  const ultP = TD.length ? TD[TD.length - 1][0] : null, atras = ultP ? dias(ultP, E.hoy) : 0;
+  if (atras > 2) $('#tdias').insertAdjacentHTML('afterend', `<p class="vf-f">La postura de los textos está leída hasta el <b>${corta(ultP)}</b>: lo publicado después todavía no entra en estos índices.</p>`);
   const Lc = E.lectura || {}; $('#lect').innerHTML = `<h3>${esc(Lc.titular || 'Seguimiento del proyecto')}</h3>${(Lc.lectura || []).map(p => `<p>${esc(p)}</p>`).join('')}<small>Lectura ${esc(Lc.origen || 'automática')} del ${corta(Lc.fecha || E.dato || E.hoy)}. No predice el voto.</small>`;
-  const { bloques, camaras } = E.votos, cuenta = (c, p) => bloques.filter(b => b.post === p).reduce((s, b) => s + (b[c] || 0), 0), CS = ['senado', 'camara', 'senado4', 'camara4'].filter(c => camaras[c]);
+  const { bloques, camaras } = E.votos, IND = E.votos.individuales || {}, sillas = (c, si) => bloques.reduce((n, b) => n + ((b.plantilla || {})[c] || []).filter(s => si(IND[s]?.post ?? b.post, b)).length, 0), cuenta = (c, p) => sillas(c, x => x === p), CS = ['senado', 'camara', 'senado4', 'camara4'].filter(c => camaras[c]);
   const NOMC = { senado: 'Tercera del Senado', camara: 'Tercera de la Cámara', senado4: 'Cuarta del Senado', camara4: 'Cuarta de la Cámara' }, y = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0];
-  const tSi = c => bloques.filter(b => b.post === 'si' || (b.post === 'sin' && ['si', 'aj'].includes(b.tiende))).reduce((s, b) => s + (b[c] || 0), 0);
+  const tSi = c => sillas(c, (x, b) => x === 'si' || (x === 'sin' && ['si', 'aj'].includes(b.tiende)));
   const temas = E.temas.filter(t => t.id !== 'general').map(t => ({ t, o: suma(t, 'todo') })), top = [...temas].sort((a, b) => b.o.n - a.o.n)[0];
   const apoy = temas.filter(x => x.o.post >= 20).sort((a, b) => b.o.apoya / b.o.post - a.o.apoya / a.o.post)[0];
   const rNorm = dias(E.hoy, ULT.normal), rUrg = dias(E.hoy, ULT.urgencia);
-  $('#puntos').innerHTML = [['Trámite', `${esc(T.estado || '')}. ${pon.length + psn ? `Tiene ${pon.length + psn} ponentes de varios partidos en las cuatro comisiones económicas.` : 'Sin ponentes publicados.'} ${ag.length ? 'Ya está en un orden del día.' : ''} ${vota ? `La votación está prevista para el ${larga(vota.previsto)}.` : ag.length ? '' : 'Sin fecha de votación.'}`],
+  $('#puntos').innerHTML = [['Trámite', `${esc(T.estado || '')}. ${pon.length + psn ? `Tiene ${pon.length + psn} ponentes de varios partidos en las cuatro comisiones económicas.` : 'Sin ponentes publicados.'} ${orden.length ? 'Ya está en un orden del día.' : 'Todavía no está en un orden del día para votarse.'} ${vota ? `La votación está prevista para el ${larga(vota.previsto)}.` : orden.length ? '' : 'Sin fecha de votación.'}`],
     ['Reloj', U ? `El Gobierno radicó <b>mensaje de urgencia</b> el ${corta(U.fecha)}: las comisiones económicas de Cámara y Senado la estudian juntas y quedan <b>${Math.max(rUrg, 0)} días</b> para que el primer debate alcance antes del 16 de diciembre. La Constitución les pide decidir en 30 días.` : rNorm >= 0 ? `Sin mensaje de urgencia, quedan <b>${rNorm} días</b> para el primer debate. Con urgencia, ${rUrg}.` : `Sin urgencia ya no alcanza antes del 16 de diciembre. Con urgencia quedan ${Math.max(rUrg, 0)} días.`],
     ['Votos', `${CS.length > 2 ? 'Votan las cuatro comisiones económicas y la ley necesita mayoría en cada una. ' : ''}Declarados en contra: ${y(CS.map(c => `${cuenta(c, 'no')} de ${camaras[c].total} en la ${NOMC[c]}`))}. El resto no se ha definido como bancada. Si cada indecisa vota hacia donde tiende y el Gobierno acepta los ajustes que piden, el sí llegaría a ${y(CS.map(c => `${tSi(c)} de ${camaras[c].total} (hacen falta ${camaras[c].mayoria})`))}.`],
     ['Discusión', `Lo más discutido: <b>${esc(top.t.nombre)}</b>, con ${Math.round(100 * dur(top.o))}% de rechazo entre quienes toman postura.${apoy ? ` Lo que más apoyo recibe: ${esc(apoy.t.nombre.toLowerCase())}.` : ''}`]]
     .map(([a, b]) => `<div class="punto"><b>${a}</b><span>${b}</span></div>`).join('');
+  if ((E.proyecto.ponencias || []).length) {
+    $('#ponen').innerHTML = E.proyecto.ponencias.map(c => `<div class="cambio"><div class="ce ${c.estado === 'radicada' ? 'queda' : 'estudio'}">${c.estado === 'radicada' ? 'Radicada · ' + corta(c.fecha) : 'Sin radicar'}</div><h3>${esc(c.t)}</h3><p><b>${esc(c.quien)}.</b> ${esc(c.x)}</p><small><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.fuente)}</a></small></div>`).join('');
+    $('#ponen-b').hidden = false;
+  }
   if (CA.length) {
     const EST = { sale: 'Sale del proyecto', queda: 'Se queda como está hoy', estudio: 'En estudio' };
     $('#cambios').innerHTML = CA.map(c => `<div class="cambio"><div class="ce ${esc(c.tipo)}">${EST[c.tipo] || esc(c.tipo)} · ${corta(c.fecha)}</div><h3>${esc(c.que)}</h3><p>${esc(c.detalle)}</p><small>Radicado: ${esc(c.radicado)}${c.arts ? ` (${esc(c.arts)})` : ''} · <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.fuente)}</a></small></div>`).join('');
@@ -126,11 +134,11 @@ LR.pagina('hub', E => {
     const dondeEs = {}; for (const b of E.votos.bloques) for (const [c, l] of Object.entries(b.plantilla || {})) for (const s of l) dondeEs[s] = [c, b.nombre];
     const coord = new Set([...(E.proyecto.coordinadores_camara || []).map(slug), ...(PS ? PS.lista.filter(x => x.coord).map(x => x.s || slug(x.n)) : [])]);
     const G = { camara: [], camara4: [], senado: [], senado4: [] };
-    for (const n of pon) { const s = slug(n), [c, b] = dondeEs[s] || ['camara', '']; (G[c] || G.camara).push({ n, s, b, co: coord.has(s) }); }
+    for (const n of pon) { const s = idf(n), [c, b] = dondeEs[s] || ['camara', '']; (G[c] || G.camara).push({ n, s, b, co: coord.has(s) }); }
     for (const x of PSX) { const s = x.s || slug(x.n); (G[x.c] || G.senado).push({ n: x.n, s, b: x.p, co: !!x.coord }); }
     const NC = { camara: 'Tercera de la Cámara', camara4: 'Cuarta de la Cámara', senado: 'Tercera del Senado', senado4: 'Cuarta del Senado' };
     $('#pon').innerHTML = Object.entries(G).filter(([, l]) => l.length).map(([c, l]) => `<div class="pon-c"><h4>${NC[c]} · ${l.length}</h4><ul>${l.sort((a, b) => b.co - a.co).map(m => `<li>${cara(E, m.s, m.n)}<span>${esc(m.n)}${m.co ? '<span class="co">coordinador</span>' : ''}<small>${esc(m.b)}</small></span></li>`).join('')}</ul></div>`).join('');
-    const pb = [...pon.map(n => (dondeEs[slug(n)] || [])[1]), ...PSX.map(x => x.p)].filter(Boolean), np = new Set(pb).size;
+    const pb = [...pon.map(n => (dondeEs[idf(n)] || [])[1]), ...PSX.map(x => x.p)].filter(Boolean), np = new Set(pb).size;
     $('#pon-sub').innerHTML = `${pon.length + psn} congresistas de ${np} bancadas, ${E.proyecto.coordinacion ? `con ${esc(E.proyecto.coordinacion)}` : 'con coordinadores en cada comisión'}. Salen de la <a href="${esc(E.proyecto.ficha)}" target="_blank" rel="noopener">ficha oficial de la Cámara</a>, que trae a los ponentes de las cuatro comisiones${psn ? `; ${psn === 1 ? 'uno del Senado sale' : `${psn} del Senado salen`} solo en <a href="${esc(PS.url)}" target="_blank" rel="noopener">${esc(PS.fuente)}</a>` : ''}.`;
     $('#ponentes').hidden = false;
   }

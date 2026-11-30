@@ -137,3 +137,20 @@ canasta, insumos, prepagada y mascotas, la renta de empresas en 35 % y la votaci
 - `tramite.cambios` registraba un «cambio» cada vez que la ficha publicaba algo aunque el estado fuera el mismo, y la bitácora decía
   «cambió de “Trámite en Comisión” a “Trámite en Comisión”». Ahora cada cambio guarda `pub` (lo publicado) y la bitácora muestra eso.
 - `?local=1` lee `Bases de datos/ley-rescate/estado.json`, no `ley-rescate-data/`: para ver lo recién publicado, abrir sin el parámetro.
+
+## Actualización del 30-nov-2026
+
+- **La etapa «Ponencia» salía cumplida sin estarlo**: `etapas()` buscaba la palabra «ponencia» en la ficha y la marcaron la alternativa
+  (25-nov) y la negativa (26-nov). Ahora solo la cumple una que no sea ninguna de las dos. `proyecto.json → ponencias` pinta las tres en el hub.
+- Las dos ponencias son escaneadas: se leyeron con `tools/pliegos-choco/ocr_vision.swift` (compilado con `swiftc -O`). Copias en
+  `Bases de datos/ley-rescate/ponencias/` con el Pronunciamiento 20 del CARF.
+- **`cuadra` daba el hueco por cubierto** (comida = $5,2 billones, cálculo propio). El CARF publicó $19,2 billones netos (punto medio) por canasta e
+  insumos y $10,4 por la renta en 35%: faltan $8-9,6. La devolución (EfectIVA) baja a $12,5-17,1 billones.
+- `votos.json → individuales`: voto de una persona distinto al de su bancada (Santiago Osorio). Lo leen el hub y `votos`.
+- Voces de Cali y Barranquilla: solo gremios y congresistas identificables; nombres de congresistas contra el registro oficial, citas
+  copiadas de la transcripción. Las personas comunes y los nombres dudosos quedaron fuera.
+- Internet de estratos 1-3: lo dijo Castellanos, Hacienda no lo ha confirmado; va como «en estudio».
+- La ficha escribe «Yesid» Pulgar y el Senado «Yessid»: `proyecto.json → alias` los une (el hub contaba 38 ponentes; son 37).
+- El hub llamaba «sesión» y «orden del día» a la citación de ponentes a Hacienda. Ahora distingue reunión, agenda semanal y orden del día.
+- ⚠ Desde el 25-nov DeepSeek responde 402 (sin saldo): los titulares entran al corpus sin leer su postura y el hub lo avisa. Al recargar, la corrida siguiente
+  clasifica lo pendiente. Las redes están apagadas desde el 24 con la variable `LR_REDES=off`.

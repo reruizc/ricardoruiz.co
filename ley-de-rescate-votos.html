@@ -12,7 +12,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="ley-rescate-base.css?v=20261123" />
+  <link rel="stylesheet" href="ley-rescate-base.css?v=20261130" />
   <style>
     /* Sigla del partido pegada a cada cara: no todos conocen la cara de cada congresista. */
     /* La fila de arriba del hemiciclo sobresale de la caja (la cara se centra en el borde): sin este margen pisa el título. */
@@ -47,7 +47,7 @@
     </div>
     <div id="carga">Cargando el seguimiento…</div>
   </main>
-  <script src="ley-rescate-base.js?v=20261123"></script>
+  <script src="ley-rescate-base.js?v=20261130"></script>
   <script>
 const ORDEN = ['pacto', 'verde', 'paz', 'lib', 'asi', 'u', 'con', 'cr', 'cd', 'sn'];
 // Filas de cada hemiciclo: [radio x, radio y, sillas]. Senado 15 · Cámara 31 (Tercera) y 29 (Cuarta).
@@ -65,7 +65,7 @@ LR.pagina('votos', E => {
   let modo = /m=3/.test(location.hash) || !hay('senado4') ? 'terceras' : 'cuatro';
   const coms = () => MODOS[modo].filter(hay);
   const miembros = c => ORDEN.flatMap(id => (bl(id).plantilla[c] || []).map(s => ({ s, b: bl(id), c })));
-  const todos = () => coms().flatMap(miembros), est = m => V[m.s] ?? m.b.post;
+  const todos = () => coms().flatMap(miembros), IND = E.votos.individuales || {}, base = m => IND[m.s]?.post ?? m.b.post, est = m => V[m.s] ?? base(m);
   const dicho = Object.fromEntries(E.voces.filter(v => v.s).map(v => [v.s, v.x]));
   function asientos(c) { const pos = []; FILAS[c].f.forEach(([rx, ry, k], fila) => { for (let i = 0; i < k; i++) { const t = Math.PI * (1 - i / (k - 1)); pos.push({ t, fila, x: 50 + rx * Math.cos(t), y: 90 - ry * Math.sin(t) }); } }); return pos.sort((a, b) => b.t - a.t || a.fila - b.fila); }
   function resumen(c) { const ms = miembros(c), si = ms.filter(m => est(m) === 'si').length, no = ms.filter(m => est(m) === 'no').length; return { c, si, no, sin: ms.length - si - no, C: camaras[c] }; }
@@ -73,7 +73,7 @@ LR.pagina('votos', E => {
     const cs = coms();
     $('#com').className = 'hemis' + (cs.length > 2 ? ' h4' : '');
     $('#com').innerHTML = cs.map(c => { const C = camaras[c], ms = miembros(c), pos = asientos(c), w = FILAS[c].w;
-      const sillas = ms.map((m, i) => { const n = E.personas[m.s]?.n || m.s, tip = `<b>${esc(n)}</b><br>${esc(m.b.nombre)} · ${CORTO[c]}${dicho[m.s] ? '<br>' + esc(dicho[m.s]) : ''}`; return `<button class="as" style="left:${pos[i].x}%;top:${pos[i].y}%;width:${w}%" data-s="${m.s}" data-tip="${esc(tip)}">${cara(E, m.s, n).replace(' loading="lazy"', '')}${chip(m.b.id)}</button>`; }).join('');
+      const sillas = ms.map((m, i) => { const n = E.personas[m.s]?.n || m.s, tip = `<b>${esc(n)}</b><br>${esc(m.b.nombre)} · ${CORTO[c]}${IND[m.s] ? '<br>' + esc(IND[m.s].por) : dicho[m.s] ? '<br>' + esc(dicho[m.s]) : ''}`; return `<button class="as" style="left:${pos[i].x}%;top:${pos[i].y}%;width:${w}%" data-s="${m.s}" data-tip="${esc(tip)}">${cara(E, m.s, n).replace(' loading="lazy"', '')}${chip(m.b.id)}</button>`; }).join('');
       return `<div class="hemi" data-c="${c}"><h3>${C.nombre}</h3><div class="hemi-box ${c.replace('4', '')}">${sillas}<div class="hemi-c"><b></b><span>de ${C.mayoria} necesarios</span></div></div><div class="barra" aria-hidden="true"><i class="si"></i><i class="no"></i><u style="left:${100 * C.mayoria / C.total}%"></u></div><div class="c"></div></div>`; }).join('');
     document.querySelectorAll('.as').forEach(x => x.onclick = () => { const m = todos().find(y => y.s === x.dataset.s), o = ['sin', 'si', 'no']; V[m.s] = o[(o.indexOf(est(m)) + 1) % 3]; apagar(); pinta(); });
     document.querySelectorAll('[data-modo]').forEach(b => b.classList.toggle('on', b.dataset.modo === modo));
@@ -97,7 +97,7 @@ LR.pagina('votos', E => {
     document.querySelectorAll('.b').forEach(x => x.onclick = () => { const ms = T.filter(m => m.b.id === x.dataset.b), set = new Set(ms.map(est)), a = set.size === 1 ? [...set][0] : 'sin', o = ['sin', 'si', 'no'], n = o[(o.indexOf(a) + 1) % 3]; ms.forEach(m => V[m.s] = n); apagar(); pinta(); });
   }
   const apagar = () => document.querySelectorAll('[data-p]').forEach(y => y.classList.remove('on'));
-  const PRE = [['Punto de partida', () => {}], ['Hacia dónde tienden', () => todos().filter(m => m.b.post === 'sin' && m.b.tiende).forEach(m => V[m.s] = m.b.tiende === 'no' ? 'no' : 'si')], ['Aliados del Gobierno con el sí', () => ['cd', 'con', 'cr', 'u'].forEach(id => todos().filter(m => m.b.id === id).forEach(m => V[m.s] = 'si'))], ['El CD vota no', () => todos().filter(m => m.b.id === 'cd').forEach(m => V[m.s] = 'no')], ['Indecisos a favor', () => todos().filter(m => m.b.post === 'sin').forEach(m => V[m.s] = 'si')], ['Indecisos en contra', () => todos().filter(m => m.b.post === 'sin').forEach(m => V[m.s] = 'no')]];
+  const PRE = [['Punto de partida', () => {}], ['Hacia dónde tienden', () => todos().filter(m => base(m) === 'sin' && m.b.tiende).forEach(m => V[m.s] = m.b.tiende === 'no' ? 'no' : 'si')], ['Aliados del Gobierno con el sí', () => ['cd', 'con', 'cr', 'u'].forEach(id => todos().filter(m => m.b.id === id).forEach(m => V[m.s] = 'si'))], ['El CD vota no', () => todos().filter(m => m.b.id === 'cd').forEach(m => V[m.s] = 'no')], ['Indecisos a favor', () => todos().filter(m => base(m) === 'sin').forEach(m => V[m.s] = 'si')], ['Indecisos en contra', () => todos().filter(m => base(m) === 'sin').forEach(m => V[m.s] = 'no')]];
   $('#presets').innerHTML = PRE.map(([t], i) => `<button class="pill ${i ? '' : 'on'}" data-p="${i}">${t}</button>`).join('');
   document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { Object.keys(V).forEach(k => delete V[k]); PRE[b.dataset.p][1](); document.querySelectorAll('[data-p]').forEach(x => x.classList.toggle('on', x === b)); pinta(); });
   if (hay('senado4')) { $('#modos').hidden = false; document.querySelectorAll('[data-modo]').forEach(b => b.onclick = () => { modo = b.dataset.modo; arma(); pinta(); }); }

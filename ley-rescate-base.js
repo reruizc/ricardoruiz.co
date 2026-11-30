@@ -33,7 +33,7 @@
     const L = [
       ['rad', 'Radicado', true, 'El proyecto entra por la Cámara porque es tributario: los proyectos sobre tributos empiezan allá.', 'Art. 154 C.P.', corta(E.proyecto.radicado)],
       ['pon', 'Ponentes', pon.length > 0, 'La mesa directiva de la comisión escoge a los congresistas que estudian el texto y proponen cambios. Ahí empieza la negociación real.', 'Art. 150 Ley 5ª'],
-      ['inf', 'Ponencia', pub.some(p => /ponencia/i.test(p.texto)), 'Los ponentes presentan su informe, con plazo de 5 a 15 días calendario, y se publica en la Gaceta. Es el texto que se vota.', 'Arts. 153 y 156 Ley 5ª'],
+      ['inf', 'Ponencia', pub.some(p => /ponencia/i.test(p.texto) && !/alternativa|negativa|archivo/i.test(p.texto)), 'Los ponentes presentan su informe, con plazo de 5 a 15 días calendario, y se publica en la Gaceta. Es el texto que se vota. Una ponencia alternativa o negativa no cumple esta etapa: hace falta la mayoritaria.', 'Arts. 153 y 156 Ley 5ª'],
       ['anu', 'Anuncio', false, 'Ningún proyecto se puede votar sin haberse anunciado en una sesión anterior. El anuncio es la señal de que la votación viene.', 'Art. 160 C.P.'],
       ['c1', '1.º debate Cámara', /aprobado.*primer|segundo debate/.test(est), 'Con mensaje de urgencia votan las cuatro comisiones económicas en sesión conjunta: Terceras y Cuartas de Cámara y Senado. Cada comisión vota por separado, así que hace falta mayoría en las cuatro.', 'Arts. 157 y 163 C.P.'],
       ['p2', '2.º debate Cámara', false, 'Vota la plenaria de la Cámara. Deben pasar al menos 8 días desde el primer debate.', 'Art. 160 C.P.'],
