@@ -207,6 +207,7 @@ nuevo('plataformas', cajas)
 
 from mathutils import noise
 exec(open(os.path.join(os.path.dirname(__file__), 'figuras.py')).read())
+exec(open(os.path.join(os.path.dirname(__file__), 'personajes.py')).read())
 
 # ── exportar
 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); BIN = bytearray(); IDX = {}

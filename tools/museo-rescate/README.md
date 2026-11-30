@@ -40,3 +40,13 @@
 ## Secretos (`museo-rescate/secretos.js`)
 
 Huevo de oro (sala 4, encima del estante), mico (sala 6, colgado de la lámpara del fondo), campana que hace la ola (sala 7, junto a la puerta de Las anteriores) y patico que baja por el cauce. El conteo va en `localStorage['museo-secretos']`; con los cuatro llueven billetes. Los sonidos se hacen con WebAudio: no hay archivos.
+
+## Personajes con los que se habla (30-nov-2026)
+
+- Modelos por piezas en `personajes.py` (lo ejecuta `objetos.py`): `g_` guía (sala 1), `k_` archivista (sala 6), `j_` comodín de la taquilla (sala 4) y `glo_` glotón (sala 2). Los brazos tienen el origen en la articulación y cuelgan hacia −Z; `brazo()` en `museo-rescate/personajes.js` los mueve con dos huesos. Van con `movil`, así que no cambian el conteo de la luz, pero sí proyectan sombra al hornear.
+- La cara del guía, la archivista y el comodín se dibuja en un lienzo. Para ponerle una cara propia se pasa `foto: 'ruta'` (frontal, ojos al 47 % del alto y separados un tercio del ancho).
+- Cada personaje deja una obra con `charla: { nombre, boton, pasos, per, r }`. Un paso es un texto o `{ t, v (panza), ir (obra a la que camina), opciones, unica, todos, va, elige(sel) → pasos que siguen }`. El HTML pinta el globo (`charla`, `dice`, `opciones`, `sigue`, `finCharla`) y `vecinos()` muestra el botón al acercarse (tecla E).
+- El guía lee `proyecto.cambios` y `proyecto.ponencias`: cuando cambien, cambia lo que dice. Cuando la mayoritaria pase de `falta` a otro estado, revisar el texto.
+- El glotón: 22,7% y 16,3% (2025, Gráfico 3, p. 8), intereses 28,6 de cada 100 (Gráfico 6, p. 11), deuda con y sin la ley (Gráfico 13, p. 23), ancla 55 y límite 71, y 78,1% del CARF. La correa va de 50 a 90 y la panza se infla con la deuda.
+- **Artículos en lenguaje llano:** `articulos_llano.py` → `museo-rescate/articulos.json` (título corto, explicación, perfiles y qué le pasa a cada uno). Se leyó del texto radicado; si la ponencia cambia un artículo, se cambia su fila y se vuelve a correr. Al regenerarlo, subir el `?v=` del fetch en el HTML.
+- **Taquilla:** cine y deportes solo dependen del art. 476, num. 18, del Estatuto. Teatro, danza, circo y conciertos tienen además la exclusión del art. 6 de la Ley 1493 de 2011, que el art. 106 no deroga por su nombre. Los precios son de ejemplo.

@@ -229,7 +229,7 @@ export class Museo {
 /* ───────── objetos modelados en Blender (tools/museo-rescate/objetos.py) ───────── */
 let LIB = null;
 export async function cargaObjetos(base) { try { const [j, b] = await Promise.all([fetch(base + 'objetos.json' + VL).then(r => r.ok ? r.json() : Promise.reject(r.status)), fetch(base + 'objetos.binz' + VL).then(r => r.arrayBuffer()).then(async a => { const u = new Uint8Array(a); return u[0] === 0x1f && u[1] === 0x8b ? await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : a; })]); LIB = { j, b, tex: {}, mat: {} }; } catch (e) { console.warn('objetos', e); } }
-const VL = '?v=24';
+const VL = '?v=30';
 function etiqueta(t, c) {
   return LIB.tex[t + c] || (LIB.tex[t + c] = texLienzo(lienzo(256, 256, (g, w, h) => {
     g.fillStyle = c; g.fillRect(0, 0, w, h); const luz = (n => ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11))(parseInt(c.slice(1).length === 3 ? c.slice(1).replace(/./g, '$&$&') : c.slice(1), 16)), k = luz > 150 ? '#23262b' : '#ffffff';
@@ -367,7 +367,7 @@ export class Sala {
   haz(x, y, z, ry, w, h) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: texLienzo(cHaz), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: this.def.oscuro ? .28 : .5 })); q.position.set(x, y, z); q.rotation.y = ry; q.translateZ(-.012); q.renderOrder = 1; q.userData.falsa = true; this.add(q); }
   /* panel: rectángulo con texto o dibujo. fondo: color, null (sin fondo). dibuja(g,W,H,S) opcional */
   panel(o) {
-    const { x, y, z, ry = 0, w, h } = o, osc = o.osc ?? this.def.oscuro, fondo = o.fondo === undefined ? (osc ? '#222428' : '#ffffff') : o.fondo, S = Math.min(TACTIL ? 210 : 330, (TACTIL ? 1024 : 2048) / Math.max(w, h));
+    const { x, y, z, ry = 0, w, h } = o, osc = o.osc ?? this.def.oscuro, fondo = o.fondo === undefined ? (osc ? '#222428' : '#ffffff') : o.fondo, S = Math.min(TACTIL ? 210 : 330, (o.max ? o.max[TACTIL ? 0 : 1] : TACTIL ? 1024 : 2048) / Math.max(w, h));
     const mat = new THREE.MeshBasicMaterial({ toneMapped: false, transparent: !fondo, opacity: 0, color: '#fff', depthWrite: !!fondo, side: o.doble ? THREE.DoubleSide : THREE.FrontSide }); mat.transparent = true;
     const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); q.position.set(x, y, z); if (o.rx) { q.rotation.order = 'YXZ'; q.rotation.x = o.rx; } q.rotation.y = ry; q.renderOrder = 3; this.add(q, !o.sinObra);
     if (fondo && !o.plano) { const b = new THREE.Mesh(new THREE.BoxGeometry(w + .03, h + .03, .035), this.m.mat.liso(osc ? '#0f1012' : '#dfe1e4', .6)); b.position.copy(q.position); b.rotation.copy(q.rotation); b.translateZ(-.024); this.add(b); this.haz(x, y + .15, z, ry, w * 1.5, h * 1.75); if (Math.abs(y - h / 2) > .35 && !o.rx) this.focos.push([x, y, z, ry, w, h]); }
