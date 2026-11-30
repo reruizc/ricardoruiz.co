@@ -21,4 +21,10 @@
 - **Cuadro de la entrada:** `museo-rescate/obras/yeisongnz.webp`, imagen tomada de la cuenta de Instagram @yeisongnz.
 - **Precios del mercado:** `PRE` en `salas.js`. Los de hoy son de referencia; el resultado sale de las tarifas del proyecto (arts. 27-37, 42, 45, 46, 56 y 106) y del Estatuto vigente (22 UVT celular, 50 UVT computador, internet estratos 1-3). Cerveza: Fedecom vía RCN. Licores y cigarrillos: exposición, pp. 66 y 71.
 - **Ascensores:** `asc: [muro, z]` en cada sala; la cabina (3 × 3,4 m) la arma `Sala.ascensor()` en motor.js detrás del muro, con las mismas texturas en todas. `viaja(i)` pasa de una cabina a otra a mitad del viaje, con las puertas cerradas. Si se mueve un ascensor hay que rehacer la luz de esa sala (el muro cambia).
-- **Cuadro de la sala 2:** `obras/venus.webp` (Botticelli, dominio público) y una barra que se arrastra; cien pedazos, en rojo los que se van en intereses.
+- **Cuadro de la sala 2:** una barra que se arrastra funde `obras/venus-2014.webp`, `venus-2024.webp` (sátira hecha con IA sobre Botticelli, rotulada) y `venus.webp` (el original, para 2026 y 2030). Se alinearon con el original para que el difuminado no salte. Para sumar otro año, agregarlo en `LZ` y `FIG` de salas.js.
+
+## El mercado: islas y taquilla (30-nov-2026)
+
+- Tres islas (`isla()` en la sala 4): base y mesón en forma de estadio (van en el atlas), dos niveles de producto instanciado que mira hacia afuera, columna de listones y letrero redondo. Los empaques son genéricos, sin marcas. Los precios salen de `PRE`, la misma tabla de los estantes.
+- Taquilla de teatro: hoy las boletas están excluidas (Estatuto, art. 476, num. 18) y la lista nueva del art. 45 del proyecto (pp. 252-254) no las trae. Boleta de $60.000 (referencia) → $71.400. Si la ponencia las devuelve a la lista, hay que cambiar la ficha.
+- Mover una isla o la taquilla exige volver a hornear `mercado` y subir `VL`.

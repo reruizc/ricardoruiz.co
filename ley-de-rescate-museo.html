@@ -88,11 +88,11 @@
 
   <script src="ley-rescate-base.js?v=20261130"></script>
   <script type="module">
-    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=45';
-    import { salas, carteles } from './museo-rescate/salas.js?v=45';
+    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=51';
+    import { salas, carteles } from './museo-rescate/salas.js?v=51';
     const $ = s => document.querySelector(s), LR = window.LR, espera = ms => new Promise(r => setTimeout(r, ms));
     const prog = (p, t) => { $('#prog i').style.width = p + '%'; if (t) $('#estado').textContent = t; };
-    $('#como').innerHTML = TACTIL ? 'Camine con la palanca, arrastre para mirar y toque una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.' : 'Camine con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o las flechas, arrastre para mirar y haga clic en una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.';
+    $('#como').innerHTML = TACTIL ? 'Camine con la palanca, arrastre para mirar y toque una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.' : 'Camine con <kbd>W</kbd> y <kbd>S</kbd>, gire con <kbd>A</kbd> y <kbd>D</kbd> (o con las flechas), arrastre para mirar y haga clic en una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.';
     let M, defs, E, iPar = -1;
 
     function ficha(o) {
@@ -147,7 +147,7 @@
       const L = $('#lista'); L.innerHTML = `<div class="in"><button class="bt" type="button" id="l-volver">Volver al museo</button><h1>El museo, en lista</h1>${defs.map((d, i) => `<h2>${i + 1}. ${esc(d.n)}</h2>${M.salas[i].obras.map(o => { if (o.antes) o.antes(o); return `<article><h3>${esc(o.titulo)}</h3><p>${esc(o.texto || '')}</p>${o.fuente ? `<small>Fuente: ${o.url ? `<a href="${esc(o.url)}">${esc(o.fuente)}</a>` : esc(o.fuente)}</small>` : ''}</article>`; }).join('')}`).join('')}</div>`;
       L.hidden = false; $('#l-volver').onclick = () => { L.hidden = true; };
     }
-    function entrar() { M.dentro = true; $('#portada').classList.add('fuera'); setTimeout(() => $('#portada').style.visibility = 'hidden', 750); for (const s of ['#barra', '#pasos', '#pista']) $(s).hidden = false; $('#palanca').hidden = !TACTIL; $('#pista').textContent = TACTIL ? 'Palanca para caminar · arrastre para mirar' : 'W A S D para caminar · arrastre para mirar · clic en una pieza'; setTimeout(() => { $('#pista').style.opacity = 0; }, 6500); setTimeout(() => { $('#pista').hidden = true; }, 7500); }
+    function entrar() { M.dentro = true; $('#portada').classList.add('fuera'); setTimeout(() => $('#portada').style.visibility = 'hidden', 750); for (const s of ['#barra', '#pasos', '#pista']) $(s).hidden = false; $('#palanca').hidden = !TACTIL; $('#pista').textContent = TACTIL ? 'Palanca para caminar · arrastre para mirar' : 'W y S para caminar · A y D para girar · clic en una pieza'; setTimeout(() => { $('#pista').style.opacity = 0; }, 6500); setTimeout(() => { $('#pista').hidden = true; }, 7500); }
 
     try {
       prog(12, 'Leyendo el seguimiento de la ley…');
