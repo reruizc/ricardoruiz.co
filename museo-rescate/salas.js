@@ -1,7 +1,7 @@
 /* Las diez salas del museo de la Ley de Rescate. Cada pieza lleva su fuente.
    Lo que cambia a diario (etapas, votos, voces, cambios anunciados) se lee de ley-rescate-data/estado.json;
    las cifras de la exposición de motivos y del CARF vienen de estado.json o van escritas con su página. */
-import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=25';
+import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=32';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const n1 = n => Number(n).toLocaleString('es-CO', { minimumFractionDigits: n % 1 ? 1 : 0, maximumFractionDigits: 1 }), n2 = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 const pct = n => n1(n) + '%', pct2 = n => n2(n) + '%', sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + n1(Math.abs(n)) + '%';
@@ -11,6 +11,8 @@ const POST = { a: ['Apoya', COL.teal], m: ['Con reparos', '#a87a1f'], r: ['Recha
 
 const MODELO = {"Frutas": "frutas", "Verduras": "verduras", "Fríjol": "frijol", "Lenteja": "lenteja", "Sal": "sal", "Café": "cafe", "Azúcar": "azucar", "Aceite": "aceite", "Pasta": "pasta", "Harina": "harina", "Arroz": "arroz", "Papa": "papa", "Pan": "pan", "Carne": "carne", "Leche": "leche", "Huevos": "huevos", "Celulares": "celular", "Computadores": "computador", "Internet": "internet", "Licores y vinos": "licores", "Cerveza": "cerveza", "Cigarrillos y vapeadores": "cigarrillos", "Gaseosas": "gaseosas", "Compras en plataformas": "plataformas"};
 
+const LOGOS = { caudal: new Image(), rr: new Image() }; LOGOS.caudal.src = 'imagenes/marca/caudal-logo-transparente.png'; LOGOS.rr.src = 'imagenes/marca/logo-ricardoruiz-claro.png';
+
 export function salas(E, LR) {
   const P = E.proyecto, A = E.analisis, F = A.fiscal, PR = A.propia;
   const inst = (S, geo, mat, n, f, col) => { const m = new THREE.InstancedMesh(geo, mat, n), o = new THREE.Object3D(), c = new THREE.Color(); for (let i = 0; i < n; i++) { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); f(o, i); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (col) m.setColorAt(i, c.set(col(i))); } m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); S.add(m, true); return m; };
@@ -18,61 +20,132 @@ export function salas(E, LR) {
 
   return [
   /* ───────────────── 1 · EL PROYECTO ───────────────── */
-  { n: 'El proyecto', luz: 'proyecto', focos: [[0,2.4,-7,-1.8,5.1,-3.6,420,64],[0,2.4,-7,1.8,5.1,-3.6,420,64],[3.5,1,-4.3,3.2,5.1,-2.4,260,44]], w: 14, d: 13, h: 5.4, pared: '#efeeea', puerta: 0, mira: [0, -5], rio: [[-1.2, -3], [-4.4, -6.8], [-1.6, -10.4]],
+  { n: 'El proyecto', luz: 'proyecto', focos: [[0,2.4,-7,-1.8,5.1,-3.6,420,64],[0,2.4,-7,1.8,5.1,-3.6,420,64],[4.5,1,-6.9,3.6,5.1,-4.6,260,44],[-5.5,1.6,-7.4,-2.6,5.1,-6,300,54]], w: 14, d: 13, h: 5.4, pared: '#efeeea', puerta: 0, mira: [0, -5], rio: [[-1.4, -3], [-4.35, -7.4], [-1.6, -11]],
     arma(S) {
       const m = S.m.mat;
-      S.caja(6.4, 4, .45, 0, 2, -7.2, m.liso('#2b2d31', .8), { choque: true });
-      S.panel({ x: 0, y: 2.45, z: -6.96, w: 6, h: 2.9, fondo: null, osc: true, sinObra: true, margen: .12, bloques: [{ t: 'k', s: 'Caudal × Cauce · recorrido en 3D' }, { t: 'h', s: 'Museo de la', s2: .52 }, { t: 'h', s: 'Ley de Rescate', s2: .84, c: COL.cauce }, { t: 'p', s: 'Qué dice el proyecto de ley que discute el Congreso, cuánta plata mueve, a quién le cuesta y quién lo vota.', s2: .2 }] });
+      S.caja(6.8, 4.3, .45, 0, 2.15, -7.2, m.liso('#2b2d31', .8), { choque: true });
+      // el muro de entrada: marcas, nombre y cómo seguir
+      const muro = S.panel({ x: 0, y: 2.15, z: -6.96, w: 6.5, h: 4.1, fondo: null, osc: true, sinObra: true, dibuja(g, W, H, s) {
+        const mx = .34 * s, F = "'HN','Helvetica Neue',Helvetica,Arial,sans-serif"; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+        const L = LOGOS.caudal, R = LOGOS.rr; if (L.naturalWidth) { const w = 1.78 * s; g.drawImage(L, mx, .27 * s, w, w * L.naturalHeight / L.naturalWidth); }
+        if (R.naturalWidth) { const w = 1.5 * s, h = w * R.naturalHeight / R.naturalWidth; g.drawImage(R, W - mx - w, .49 * s - h / 2, w, h); g.font = `400 ${.115 * s}px ${F}`; g.fillStyle = '#b9bfc8'; g.textAlign = 'right'; g.fillText('powered by', W - mx - w - .12 * s, .53 * s); g.textAlign = 'left'; }
+        const ajusta = (t, peso, a, max) => { do { g.font = `${peso} ${a}px ${F}`; a *= .98; } while (g.measureText(t).width > max); return a; };
+        g.fillStyle = '#fff'; ajusta('Museo', 700, .62 * s, W); g.fillText('Museo', mx - .02 * s, 1.43 * s);
+        g.fillStyle = COL.cauce; ajusta('Ley de Rescate', 700, .98 * s, W - 2 * mx); g.fillText('Ley de Rescate', mx - .04 * s, 2.22 * s);
+        g.fillStyle = '#fff'; ajusta('o Reforma Tributaria', 700, .42 * s, W); g.fillText('o Reforma Tributaria', mx, 2.68 * s);
+        g.font = `400 ${.155 * s}px ${F}`; g.fillStyle = '#dfe3e8'; let y = 2.99 * s; for (const l of ['Conozca aquí todos los elementos relacionados con el proceso que surte', 'el proyecto de ley, que corresponde a una nueva reforma tributaria.']) { g.fillText(l, mx, y); y += .21 * s; }
+        g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(mx, 3.36 * s, W - 2 * mx, .012 * s);
+        // dos caminos: el cauce o el ascensor
+        g.strokeStyle = COL.cauce; g.lineWidth = .06 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(mx + .04 * s, 3.74 * s); g.bezierCurveTo(mx + .2 * s, 3.48 * s, mx + .28 * s, 3.92 * s, mx + .46 * s, 3.64 * s); g.stroke();
+        g.font = `700 ${.2 * s}px ${F}`; g.fillStyle = COL.cauce; g.fillText('Siga el cauce', mx + .64 * s, 3.68 * s); g.font = `400 ${.135 * s}px ${F}`; g.fillStyle = '#dfe3e8'; g.fillText('para conocer la reforma, sala por sala', mx + .64 * s, 3.9 * s);
+        const x2 = W * .57; g.strokeStyle = '#fff'; g.lineWidth = .035 * s; g.strokeRect(x2, 3.49 * s, .36 * s, .42 * s); g.fillStyle = '#fff'; for (const [dy, k] of [[3.66, -1], [3.74, 1]]) { g.beginPath(); g.moveTo(x2 + .09 * s, dy * s); g.lineTo(x2 + .27 * s, dy * s); g.lineTo(x2 + .18 * s, (dy + k * .1) * s); g.fill(); }
+        g.font = `700 ${.2 * s}px ${F}`; g.fillText('O tome el ascensor', x2 + .52 * s, 3.68 * s); g.font = `400 ${.135 * s}px ${F}`; g.fillStyle = '#dfe3e8'; g.fillText('para ir a una sala específica', x2 + .52 * s, 3.9 * s);
+      } });
+      if (innerHeight > innerWidth * 1.25) { muro.scale.set(.72, .72, 1); muro.position.y = 2.5; }      // celular vertical: que el nombre quepa completo
+      for (const i of Object.values(LOGOS)) if (!i.complete) i.addEventListener('load', () => S.cola.push(muro.pintar));
       S.panel({ x: 0, y: 2.1, z: -7.45, ry: PI, w: 6, h: 3.2, fondo: null, osc: true, margen: .12, titulo: 'Cómo leer este museo', k: 'Antes de seguir', parada: false,
         texto: 'Cada pieza trae su fuente: tóquela para verla. Las cifras del Gobierno salen de la exposición de motivos; las del CARF, de su Pronunciamiento 20; las de los hogares son cálculo propio y lo dicen. El proyecto radicado sigue igual: lo anunciado después se marca aparte.', fuente: 'Método del seguimiento', url: 'ley-de-rescate-bitacora.html#metodo',
         bloques: [{ t: 'k', s: 'Cómo leer este museo' }, { t: 'h', s: 'Siga el agua', s2: .42 }, { t: 'p', s: 'El cauce del piso recorre las diez salas. Toque cualquier pieza para acercarse y ver de dónde sale.', s2: .14 }, { t: 'p', s: 'Lo anunciado después de radicar el proyecto va marcado en turquesa: todavía no hay un texto que lo recoja.', s2: .14 }] });
-      const PX = 3.5; // las 334 hojas
-      const ped = S.caja(1.5, .8, 1.5, PX, .4, -4.3, m.liso('#e3e1dc'), { choque: true }), N = P.paginas || 334;
-      const pila = inst(S, new THREE.BoxGeometry(.72, .0026, .96), m.liso('#faf9f5', .9), N, (o, i) => { o.position.set(PX + (azar() - .5) * .02, .802 + i * .0029, -4.3 + (azar() - .5) * .02); o.rotation.y = .28 + (azar() - .5) * .05; });
-      const tapa = S.panel({ x: PX, y: .806 + N * .0029, z: -4.3, rx: -PI / 2, ry: .28, w: .7, h: .94, plano: true, osc: false, sinObra: true, margen: .07, bloques: [{ t: 'f', s: 'REPÚBLICA DE COLOMBIA', s2: .03 }, { t: 'esp', v: .12 }, { t: 'h', s: 'PROYECTO DE LEY 477 DE 2026 CÁMARA', s2: .07 }, { t: 'raya' }, { t: 'p', s: 'Ley de Rescate Económico', s2: .055 }] });
-      const ob = { titulo: `${N} páginas, ${P.articulos} artículos`, k: 'La pieza de entrada', texto: `Una hoja por cada página del proyecto radicado (el grosor está exagerado para que se vean). Lo firmó el ${P.autor} y entró por la Cámara el 29 de octubre de 2026, como el ${P.numero}; en el Senado es el 328 de 2026.`, fuente: 'Texto radicado, Cámara de Representantes', url: PDF, dist: 1.9, centro: S.mundo(PX, 1.2, -4.3), parada: true };
-      S.obra(pila, ob); ped.userData.obra = pila.userData.obra;
-      S.panel({ x: PX, y: .42, z: -3.54, w: 1.4, h: .5, plano: true, fondo: null, osc: false, sinObra: true, centro: true, medio: true, margen: .02, bloques: [{ t: 'h2', s: `${N} páginas`, s2: .15 }, { t: 'f', s: 'Una hoja por página', s2: .07 }] });
-      S.panel({ ...S.muro('der', -4.6, 1.75), w: 3.2, h: 2.5, titulo: 'De qué trata', k: 'Ficha', texto: P.objeto, fuente: 'Texto radicado, artículo 1', url: PDF, parada: true,
-        bloques: [{ t: 'k', s: 'Los siete títulos' }, ...P.titulos.map(t => ({ t: 'p', s: `${t[0]}. ${t[1]} · ${t[2]}`, s2: .115 }))] });
-      const et = LR.etapas(E), ya = et.filter(e => e.hecho).length, ahora = et.find(e => e.ahora);
-      S.panel({ ...S.muro('izq', -4.6, 1.75), w: 3.2, h: 2.5, titulo: 'Dónde va hoy', k: 'Se actualiza a diario', texto: (ahora ? `Falta: ${ahora.nom}. ${ahora.txt} ` : '') + (P.primer_debate?.texto || ''), fuente: 'Seguimiento diario', url: 'ley-de-rescate-avance.html', enlace: 'Ver el seguimiento completo', parada: true,
-        bloques: [{ t: 'k', s: 'Dónde va hoy · ' + LR.larga(E.hoy) }, { t: 'h', s: ahora ? `Falta: ${ahora.nom.toLowerCase()}` : 'Trámite completo', s2: .24 }, { t: 'p', s: `${ya} de ${et.length} etapas cumplidas.`, s2: .115 }, ...(P.ponencias || []).map(x => ({ t: 'p', s: `${x.t}: ${x.estado === 'radicada' ? 'radicada' : 'sin radicar'}`, c: x.estado === 'radicada' ? COL.teal : COL.rojo, s2: .115 }))] });
+      // letreros en el piso
+      const alPiso = (x, z, w, h, f) => S.panel({ x, y: .022, z, rx: -PI / 2, w, h, fondo: null, plano: true, osc: false, sinObra: true, dibuja(g, W, H, s) { g.font = `700 ${.3 * s}px 'HN',Helvetica,Arial`; g.textBaseline = 'middle'; f(g, W, H, s); } });
+      alPiso(innerHeight > innerWidth * 1.25 ? .55 : -.6, -5.35, 3.6, .75, (g, W, H, s) => { g.font = `700 ${.4 * s}px 'HN',Helvetica,Arial`; g.fillStyle = COL.teal; g.fillText('← Siga el cauce', .02 * s, H / 2); });
+
+      // el ascensor: cabina con puertas que se abren al acercarse y tablero de salas al lado
+      const gr = m.liso('#2a2c31', .55), ac = m.liso('#c9ccd1', .4), X = -6.25;
+      S.caja(1.5, 3.3, .12, X, 1.65, -5.66, gr); S.caja(1.5, 3.3, 1.62, X, 1.65, -8.35, gr); S.caja(1.5, .55, 1.84, X, 3.025, -6.62, gr); S.caja(.06, 2.75, 1.84, -6.95, 1.375, -6.62, ac); S.caja(1.44, .05, 1.84, X, .025, -6.62, m.liso('#4d5058', .6)); S.choque(-7, -5.5, -9.16, -5.6); S.pie(X, -7.38, 1.5, 3.56);
+      S.caja(.9, .03, 1.1, X, 2.73, -6.62, m.luz('#fff6e6'), { sombra: false, golpe: false }).userData.lampara = 1.4;
+      for (const y of [.95]) S.caja(.05, .05, 1.5, -6.88, y, -6.62, m.liso('#8a8f97', .3, .8), { sombra: false, golpe: false });
+      S.caja(.03, .03, 1.9, -5.485, 2.77, -6.62, m.luz(COL.cauce), { sombra: false, golpe: false }); for (const z of [-5.71, -7.53]) S.caja(.03, 2.77, .03, -5.485, 1.385, z, m.luz(COL.cauce), { sombra: false, golpe: false });
+      const pu = [-1, 1].map(k => { const p = S.caja(.05, 2.7, .9, -5.56, 1.37, -6.62 - k * .45, m.liso('#b4b8be', .32, .75), { movil: true, sombra: false }); p.userData.k = k; return p; });
+      const ob = { titulo: 'El ascensor', k: 'Vaya directo a una sala', texto: 'Toque el número de una sala en el tablero y el ascensor lo lleva. Si prefiere el recorrido completo, siga el cauce del piso.', centro: S.mundo(-5.5, 1.55, -7.45), normal: V3(.83, 0, .56), dist: 2.5, parada: true };
+      S.obra(pu[0], ob); pu[1].userData.obra = pu[0].userData.obra; let ab = 0; S.m.alCerrar = () => { ab = -1.2; };
+      S.m.lazos.push((dt, p) => { if (S.m.actual !== 0) { if (ab > 0) ab = 0; } const cer = Math.hypot(p.x + 5.3, p.z - (S.z0 -6.90)) < 3.4; ab = ab < 0 ? Math.min(0, ab + dt) : Math.max(0, Math.min(1, ab + (cer ? dt : -dt) * 1.1)); const e = ab > 0 ? ab * ab * (3 - 2 * ab) : 0; for (const q of pu) { q.scale.z = 1 - .86 * e; q.position.z = -6.62 - q.userData.k * (.45 + .387 * e); } });
+      S.panel({ x: -5.49, y: 3.04, z: -6.62, ry: PI / 2, w: 1.8, h: .4, fondo: null, plano: true, osc: true, sinObra: true, centro: true, medio: true, margen: .01, bloques: [{ t: 'h2', s: 'Ascensor', s2: .24, c: COL.cauce }] });
+      const tab = S.panel({ x: -5.485, y: 1.62, z: -8.35, ry: PI / 2, w: 1.5, h: 2.9, fondo: '#15171a', plano: true, osc: true, sinObra: true, dibuja(g, W, H, s) {
+        const D = S.m.salas.map(x => x.def.n); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `700 ${.15 * s}px 'HN',Helvetica,Arial`; g.fillText('¿A qué sala va?', W / 2, .2 * s);
+        D.forEach((n, i) => { const y = (.5 + i * .245) * s; g.beginPath(); g.arc(.2 * s, y, .095 * s, 0, 7); g.fillStyle = i ? '#2b2d31' : COL.cauce; g.fill(); g.lineWidth = .014 * s; g.strokeStyle = COL.cauce; g.stroke(); g.fillStyle = i ? '#fff' : COL.tinta; g.textAlign = 'center'; g.font = `700 ${.105 * s}px 'HN',Helvetica,Arial`; g.fillText(String(i + 1), .2 * s, y + .006 * s); g.textAlign = 'left'; g.fillStyle = '#eef1f4'; let a = .125 * s; do { g.font = `700 ${a}px 'HN',Helvetica,Arial`; a *= .97; } while (g.measureText(n).width > W - .44 * s); g.fillText(n, .37 * s, y); });
+      } });
+      S.golpe.push(tab); tab.userData.porUv = uv => { const i = Math.round(((1 - uv.y) * 2.9 - .5) / .245); return i >= 0 && i < S.m.salas.length ? { quieto: true, accion: () => S.m.alAscensor?.(i) } : pu[0].userData.obra; };
+
+      const PX = 4.5, PZ = -6.9; // las 334 hojas
+      const ped = S.caja(1.5, .8, 1.5, PX, .4, PZ, m.liso('#e3e1dc'), { choque: true }), N = P.paginas || 334;
+      const pila = inst(S, new THREE.BoxGeometry(.72, .0026, .96), m.liso('#faf9f5', .9), N, (o, i) => { o.position.set(PX + (azar() - .5) * .02, .802 + i * .0029, PZ + (azar() - .5) * .02); o.rotation.y = .28 + (azar() - .5) * .05; });
+      S.panel({ x: PX, y: .806 + N * .0029, z: PZ, rx: -PI / 2, ry: .28, w: .7, h: .94, plano: true, osc: false, sinObra: true, margen: .07, bloques: [{ t: 'f', s: 'REPÚBLICA DE COLOMBIA', s2: .03 }, { t: 'esp', v: .12 }, { t: 'h', s: 'PROYECTO DE LEY 477 DE 2026 CÁMARA', s2: .07 }, { t: 'raya' }, { t: 'p', s: 'Ley de Rescate Económico', s2: .055 }] });
+      const op = { titulo: `${N} páginas, ${P.articulos} artículos`, k: 'El proyecto radicado', texto: `Una hoja por cada página del proyecto radicado (el grosor está exagerado para que se vean). Lo firmó el ${P.autor} y entró por la Cámara el 29 de octubre de 2026, como el ${P.numero}; en el Senado es el 328 de 2026.`, fuente: 'Texto radicado, Cámara de Representantes', url: PDF, url2: PDF, enlace: 'Descargar el proyecto (PDF)', dist: 1.9, centro: S.mundo(PX, 1.35, PZ), normal: V3(-.55, 0, .83), parada: true };
+      S.obra(pila, op); ped.userData.obra = pila.userData.obra;
+      S.panel({ x: PX, y: .42, z: PZ + .76, w: 1.4, h: .5, plano: true, fondo: null, osc: false, sinObra: true, centro: true, medio: true, margen: .02, bloques: [{ t: 'h2', s: `${N} páginas`, s2: .15 }, { t: 'f', s: 'Una hoja por página', s2: .07 }] });
+      S.caja(.03, 1.3, .03, PX + .62, 1.4, PZ - .53, m.liso('#2b2d31', .5), { sombra: false, golpe: false });
+      const baja = S.panel({ x: PX + .5, y: 2.16, z: PZ - .45, ry: -.5, w: 1.5, h: .57, fondo: COL.cauce, plano: true, osc: false, sinObra: true, doble: true, dibuja(g, W, H, s) { g.fillStyle = COL.tinta; g.textBaseline = 'middle'; const y = H / 2; g.scale(.857, .857); g.translate(0, y * .167 / .857); g.fillRect(.2 * s, y - .18 * s, .075 * s, .2 * s); g.beginPath(); g.moveTo(.1 * s, y); g.lineTo(.375 * s, y); g.lineTo(.2375 * s, y + .14 * s); g.fill(); g.fillRect(.1 * s, y + .17 * s, .275 * s, .035 * s); g.font = `700 ${.175 * s}px 'HN',Helvetica,Arial`; g.fillText('Tóqueme aquí', .5 * s, y - .1 * s); g.font = `700 ${.135 * s}px 'HN',Helvetica,Arial`; g.fillText('para descargarlo', .5 * s, y + .12 * s); } });
+      S.golpe.push(baja); baja.userData.obra = { ...pila.userData.obra, accion: () => window.open(PDF, '_blank', 'noopener') };
+      // los siete títulos, en grande
+      S.panel({ ...S.muro('der', -3.7, 2.15), w: 5.8, h: 3.5, titulo: 'De qué trata: los siete títulos', k: 'Ficha', texto: P.objeto, fuente: 'Texto radicado, artículo 1', url: PDF, parada: true, dist: 4, dibuja(g, W, H, s) {
+        const F = "'HN',Helvetica,Arial"; g.textBaseline = 'alphabetic'; g.fillStyle = COL.tinta; g.font = `700 ${.36 * s}px ${F}`; g.fillText('Los siete títulos', .25 * s, .52 * s); const y0 = .7 * s, al = (H - y0 - .12 * s) / P.titulos.length;
+        P.titulos.forEach((t, i) => { const y = y0 + al * i; g.fillStyle = 'rgba(20,22,28,.14)'; g.fillRect(.25 * s, y, W - .5 * s, Math.max(1, .008 * s)); g.textBaseline = 'middle'; const c = y + al / 2 + .01 * s; g.fillStyle = COL.teal; g.font = `700 ${.21 * s}px ${F}`; g.textAlign = 'left'; g.fillText(t[0], .25 * s, c); g.fillStyle = COL.tinta; let a = .215 * s; do { g.font = `700 ${a}px ${F}`; a *= .98; } while (g.measureText(t[1]).width > W - 2.05 * s); g.fillText(t[1], .78 * s, c); g.fillStyle = '#667085'; g.font = `400 ${.145 * s}px ${F}`; g.textAlign = 'right'; g.fillText(t[2], W - .25 * s, c); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; });
+      } });
     } },
 
-  /* ───────────────── 2 · LA DEUDA ───────────────── */
-  { n: 'La deuda', luz: 'deuda', focos: [[-3.3,2,-5,-0.6,7.7,-4,420,60],[3.3,2,-5,0.6,7.7,-4,420,60],[-3.3,2,-11,-0.6,7.7,-10,420,60],[3.3,2,-11,0.6,7.7,-10,420,60],[-3.3,2,-16,-0.6,7.7,-15,420,60],[3.3,2,-16,0.6,7.7,-15,420,60]], w: 18, d: 21, h: 8, pared: '#4b4e55', oscuro: true, puerta: -4, mira: [0, -9], rio: [[1.2, -3], [0, -8], [0, -15], [-2.6, -19]],
+  /* ───────────────── 2 · POR QUÉ ESTA REFORMA ───────────────── */
+  { n: 'Por qué esta reforma', luz: 'porque', focos: [[2,.8,-8.4,.2,7.7,-4.6,300,56],[2,.8,-8.4,4.6,7.7,-11.6,200,56],[.2,1.6,-18,.2,7.7,-13.2,210,58],[3.4,1.6,-18,3.4,7.7,-13.2,210,58],[6.4,1.6,-18,6.4,7.7,-13.2,210,58],[8.8,2,-9,5.6,7.7,-8.6,260,56],[-8.8,2,-10,-5.8,7.7,-9.8,300,62],[-4,0,-5,-4,7.7,-5,260,88],[-4,0,-14,-4,7.7,-14,260,88],[5,0,-13.6,5,7.7,-13.6,220,88]], w: 18, d: 22, h: 8, pared: '#4b4e55', oscuro: true, puerta: -5, mira: [.6, -9], rio: [[-1.6, -3], [-3.2, -8.4], [-3.4, -14], [-5, -19]],
     arma(S) {
-      const m = S.m.mat, K = .062, x0 = 3.3, zs = i => -4.2 - i * 2.15, mr = m.liso(COL.rojo, .7), mt = m.liso('#0c9c8f', .6);
-      const fila = (serie, x, mat, nom, ry) => serie.forEach((v, i) => {
-        const b = S.caja(1.2, v * K, 1.2, x, v * K / 2, zs(i), mat, { choque: true }), y = F.deuda_anios[i], n = V3(x > 0 ? -1 : 1, 0, 0);
-        S.obra(b, { titulo: `${y}: ${pct(v)} del PIB`, k: nom, texto: i < 3 ? `La deuda del Gobierno central en ${y}. Hasta 2026 las dos filas son iguales: la diferencia empieza cuando la ley rige.` : `Proyección del Ministerio de Hacienda ${nom.toLowerCase()}. En ${y}, la otra fila llega a ${pct((serie === F.deuda_sin ? F.deuda_con : F.deuda_sin)[i])}.`, fuente: 'Exposición de motivos, Gráfico 13, p. 23', url: PDF, normal: n, dist: 2.4, centro: S.mundo(x, Math.min(2.4, v * K * .6), zs(i)), parada: false });
-        S.panel({ x: x + (x > 0 ? -.605 : .605), y: 1.75, z: zs(i), ry, w: 1.15, h: 1.1, fondo: null, plano: true, osc: true, sinObra: true, centro: true, medio: true, margen: .03, bloques: [{ t: 'f', s: String(y), s2: .17, c: '#fff' }, { t: 'n', s: pct(v), s2: .33, c: '#fff' }] });
-      });
-      fila(F.deuda_sin, x0, mr, 'Sin la ley', -PI / 2); fila(F.deuda_con, -x0, mt, 'Con la ley', PI / 2);
-      // límite y ancla: dos planos de luz
-      for (const [v, t, c] of [[F.limite, `Límite de la regla fiscal: ${F.limite}%`, '#ffffff'], [F.ancla, `Ancla: ${F.ancla}%`, COL.cauce]]) {
-        for (const x of [-x0, x0]) { const fr = S.caja(1.9, .02, 14.8, x, v * K, zs(3), m.vidrio(c, .22), { sombra: false, golpe: false }); fr.renderOrder = 2; for (const dx of [-.95, .95]) S.caja(.025, .025, 14.8, x + dx, v * K, zs(3), m.luz(c), { sombra: false, golpe: false }); }
-        S.panel({ x: -x0, y: v * K + .2, z: zs(0) + 1.1, w: 2.6, h: .3, fondo: null, sinObra: true, osc: true, centro: true, margen: .01, bloques: [{ t: 'b', s: t, s2: .15, c }] });
-      }
-      // el CARF no da lo mismo
-      for (const [v, x, t] of [[91.2, x0, 'sin ajuste'], [78.1, -x0, 'con la ley radicada']]) {
-        const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.36, v * K, 1.36)), new THREE.LineBasicMaterial({ color: COL.ambar, toneMapped: false })); e.position.set(x, v * K / 2, zs(6)); S.add(e);
-        S.panel({ x, y: v * K + .28, z: zs(6) + .7, w: 2.2, h: .42, fondo: null, sinObra: true, osc: true, centro: true, margen: .01, bloques: [{ t: 'b', s: `CARF: ${pct(v)} ${t}`, s2: .14, c: COL.ambar }] });
-      }
-      titulo(S, 'der', -1.9, 'Sala 2', 'Dos caminos', 'A la derecha, la deuda sin la ley. A la izquierda, con ella. Camine por el medio.', 3, 2.4);
-      S.panel({ ...S.muro('fondo', 3.6, 1.9), w: 4.6, h: 2.7, titulo: 'Hacienda y el CARF no calculan lo mismo', k: 'Dos cuentas', parada: true, dist: 3,
-        texto: 'Hacienda proyecta 64,1% del PIB en 2030 con la ley; el CARF, 78,1%, porque no cuenta medidas que no están en el proyecto ni el crecimiento extra que espera Hacienda. Sin ajuste, el CARF calcula 91,2%. Las dos cuentas son sobre el texto radicado, antes de que saliera el IVA a la comida.', fuente: 'CARF, Pronunciamiento 20 (23-nov-2026)', url: CARF,
-        bloques: [{ t: 'k', s: 'Deuda en 2030, % del PIB' }, { t: 'h', s: 'Dos cuentas para la misma ley', s2: .24 }, { t: 'raya' }, { t: 'p', s: `Hacienda, con la ley: ${pct(F.deuda_con[6])}. Sin la ley: ${pct(F.deuda_sin[6])}.`, s2: .14 }, { t: 'p', s: 'CARF, con la ley como se radicó: 78,1%. Sin ajuste: 91,2%.', s2: .14, c: COL.ambar }, { t: 'f', s: 'En amarillo, dentro de la sala, las columnas del CARF.', s2: .085 }] });
+      const m = S.m.mat, ING = 16.3, GAS = 22.7, PRE = 6.4, CX = 2, CZ = -8.4, RB = 2.5, VERDE = '#2f9a78';
+      titulo(S, 'der', -2.6, 'Sala 2', '¿Por qué esta reforma?', 'El Gobierno gasta más de lo que le entra y cubre la diferencia con deuda. Mire por dónde se va.', 3.8, 2.5);
+      // el desagüe: dos tubos que llenan y un hueco por donde sale todo
+      const perfil = [[RB - .12, 0], [RB, .1], [RB, .74], [RB - .04, .8], [RB - .2, .8], [RB - .26, .74]]; for (let k = 1; k <= 16; k++) { const t = k / 16, r = (RB - .26) * (1 - t) + .34 * t; perfil.push([r, .74 - .62 * Math.pow(t, .62)]); } perfil.push([.33, .02]);
+      const gl = new THREE.LatheGeometry(perfil.map(p => new THREE.Vector2(...p)), 80); gl.setAttribute('color', new THREE.BufferAttribute(new Float32Array(gl.attributes.position.count * 3).fill(.5), 3));
+      const pila = new THREE.Mesh(gl, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .35, envMapIntensity: .35, side: THREE.DoubleSide })); pila.position.set(CX, 0, CZ); pila.castShadow = pila.receiveShadow = true; pila.userData.vert = true; S.add(pila, true); S.choque(CX - RB, CX + RB, CZ - RB, CZ + RB); S.pie(CX, CZ, 5, 5);
+      const hueco = new THREE.Mesh(new THREE.CircleGeometry(.345, 40), m.luz('#050607')); hueco.rotation.x = -PI / 2; hueco.position.set(CX, .13, CZ); S.add(hueco);
+      const aro = new THREE.Mesh(new THREE.TorusGeometry(.37, .028, 10, 48), m.liso('#9aa0a8', .25, .9)); aro.rotation.x = PI / 2; aro.position.set(CX, .145, CZ); S.add(aro);
+      const tubo = (dx, r, y, col) => { const x = CX + dx, g1 = new THREE.CylinderGeometry(r, r, S.h - y, 32, 1, true), t = new THREE.Mesh(g1, m.liso(col, .35, .35)); t.position.set(x, y + (S.h - y) / 2, CZ); t.castShadow = true; S.add(t); const b = new THREE.Mesh(new THREE.TorusGeometry(r + .03, .06, 12, 40), m.liso(col, .3, .4)); b.rotation.x = PI / 2; b.position.set(x, y, CZ); S.add(b); const i = new THREE.Mesh(new THREE.CircleGeometry(r, 32), m.luz('#0b0d0f')); i.rotation.x = PI / 2; i.position.set(x, y + .05, CZ); S.add(i); };
+      const YT = 3.55, RA = .62, RP = RA * Math.sqrt(PRE / ING), DA = -1.05, DP = 1.25; tubo(DA, RA, YT, VERDE); tubo(DP, RP, YT, COL.rojo);
+      S.panel({ x: CX + DA, y: 4.5, z: CZ + RA + .12, w: 2, h: 1.15, fondo: null, plano: true, osc: true, sinObra: true, centro: true, medio: true, margen: .02, bloques: [{ t: 'b', s: 'Entra', s2: .22, c: '#fff' }, { t: 'n', s: pct(ING), s2: .46, c: '#fff' }, { t: 'f', s: 'del PIB', s2: .15, c: '#e6f5ef' }] });
+      S.panel({ x: CX + DP + 1.55, y: 4.5, z: CZ + .1, w: 2.1, h: 1.15, fondo: null, plano: true, osc: true, sinObra: true, medio: true, margen: .02, bloques: [{ t: 'b', s: 'Se pide prestado', s2: .2, c: '#ffb3a3' }, { t: 'n', s: pct(PRE), s2: .46, c: '#ffb3a3' }, { t: 'f', s: 'del PIB', s2: .15, c: '#f0d6d0' }] });
+      const at = S.caja(3.1, .62, .12, CX, .31, CZ + RB + .42, m.liso('#17181b', .6), { choque: true });
+      S.panel({ x: CX, y: .32, z: CZ + RB + .49, w: 3, h: .56, fondo: null, plano: true, osc: true, sinObra: true, centro: true, medio: true, margen: .02, bloques: [{ t: 'h2', s: `Sale: ${pct(GAS)} del PIB`, s2: .27 }, { t: 'f', s: 'De cada 100 pesos que gasta, 72 entran y 28 son prestados', s2: .105, c: '#dfe3e8' }] });
+      const ob = { titulo: 'Por dónde se va la plata', k: 'Las cuentas de 2025', texto: `En 2025 al Gobierno Nacional le entró plata por ${pct(ING)} del PIB y gastó ${pct(GAS)}. Los ${n1(PRE)} puntos que faltan se cubren con deuda: de cada 100 pesos que gasta, 72 entran y 28 son prestados. El ancho de cada tubo y la cantidad de billetes guardan esa proporción.`, fuente: 'Exposición de motivos, Gráfico 3, p. 8 (Ministerio de Hacienda). La diferencia y la cuenta por cada 100 pesos son nuestras', url: PDF, centro: S.mundo(CX, 1.5, CZ), normal: V3(-.25, 0, 1), dist: 5.2, parada: true };
+      S.obra(pila, ob); at.userData.obra = pila.userData.obra;
+      // los billetes: caen, giran y se van
+      const NB = TACTIL ? 170 : 460, bil = document.createElement('canvas'); bil.width = 128; bil.height = 64; { const g = bil.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 64); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 4; g.strokeRect(6, 6, 116, 52); g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.arc(64, 32, 17, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = "700 26px 'HN',Helvetica,Arial"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 64, 33); g.fillStyle = 'rgba(0,0,0,.3)'; for (const x of [18, 96]) g.fillRect(x, 16, 14, 6); }
+      const tb = new THREE.CanvasTexture(bil); tb.colorSpace = THREE.SRGBColorSpace; const gb = new THREE.PlaneGeometry(.3, .15, 4, 1); { const p = gb.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 14) * .018); gb.computeVertexNormals(); }
+      const mb = new THREE.InstancedMesh(gb, new THREE.MeshStandardMaterial({ map: tb, roughness: .8, side: THREE.DoubleSide, envMapIntensity: .3 }), NB), B = [], o3 = new THREE.Object3D(), cb = new THREE.Color(); mb.frustumCulled = false; mb.castShadow = false; S.add(mb);
+      for (let i = 0; i < NB; i++) { const rojo = i / NB < PRE / GAS; B.push({ rojo, t: azar(), v: .085 + azar() * .03, a: azar() * 6.28, r: azar(), gx: azar() * 6, gy: azar() * 6, k: .6 + azar() * .9 }); mb.setColorAt(i, cb.set(rojo ? ['#e0705a', '#d65f48', '#ea8671'][i % 3] : ['#57c79f', '#7ad6b5', '#3fae86'][i % 3])); }
+      const pone = () => { for (let i = 0; i < NB; i++) { const b = B[i], dx = b.rojo ? DP : DA, rt = b.rojo ? RP : RA, T0 = .3; let x, y, z, e = 1;
+        const x0 = dx + Math.cos(b.a) * rt * .75 * Math.sqrt(b.r), z0 = Math.sin(b.a) * rt * .75 * Math.sqrt(b.r), r0 = Math.max(.5, Math.hypot(x0, z0)), a0 = Math.atan2(z0, x0);
+        if (b.t < T0) { const u = b.t / T0, yf = .2 + r0 / RB * .6; y = YT - .05 - (YT - yf) * u * u; x = x0 + Math.sin(u * 5 + b.gx) * .1 * u; z = z0 + Math.cos(u * 4 + b.gy) * .1 * u; o3.rotation.set(b.gx + u * 5 * b.k, b.gy + u * 4, b.gx * .7 + u * 3 * b.k); }
+        else { const u = (b.t - T0) / (1 - T0), r1 = Math.min(1.95, r0 + .55 * Math.sin(Math.min(1, u * 3) * PI / 2)), r = u < .33 ? r1 : .12 + (r1 - .12) * Math.pow(Math.max(0, 1 - (u - .33) / .67), .75), w = a0 - u * 3.2 - Math.pow(u, 3) * 11, q = Math.max(0, Math.min(1, (RB - .26 - r) / (RB - .26 - .34))); x = Math.cos(w) * r; z = Math.sin(w) * r; y = .74 - .62 * Math.pow(q, .62) + .05 + .05 * Math.sin(u * 14 + b.gx) * (1 - q); if (r < .34) y -= (.34 - r) * 1.4; e = r < .3 ? Math.max(.15, r / .3) : 1; o3.rotation.set(-PI / 2 + Math.sin(u * 9 + b.gx) * .35 * b.k, 0, -w + Math.sin(u * 6 + b.gy) * .6); }
+        o3.position.set(CX + x, y, CZ + z); o3.scale.setScalar(e); o3.updateMatrix(); mb.setMatrixAt(i, o3.matrix); } mb.instanceMatrix.needsUpdate = true; };
+      pone(); const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches; S.m.lazos.push(dt => { if (quieto || Math.abs(S.m.actual - 1) > 1) return; for (const b of B) { b.t += dt * b.v; if (b.t > 1) b.t -= 1; } pone(); });
+
+      // la explicación del Gobierno, en cuatro pasos, sobre el muro derecho
+      const G4 = F.gasto, pasoG = (u, o) => S.panel({ ...S.muro('der', u, 2), w: 3.5, h: 2.7, parada: true, dist: 3, url: PDF, ...o });
+      pasoG(-6.7, { titulo: 'El gasto creció más que lo que entra', k: 'Razón 1, según el Gobierno', texto: 'El gasto de funcionamiento pasó de 14,0% del PIB en 2019 a 17,2% en 2025. Hacienda dice que el gasto total quedó unos 3,5 puntos por encima de la tendencia que traía antes de la pandemia, mientras los ingresos están en su tendencia.', fuente: 'Exposición de motivos, pp. 7-9 y Gráfico 4',
+        bloques: [{ t: 'k', s: 'Razón 1, según el Gobierno' }, { t: 'h', s: 'El gasto subió de 14,0% a 17,2% del PIB', s2: .2 }, { t: 'f', s: 'Funcionamiento, 2019 a 2025. Qué lo empujó, en puntos del PIB:', s2: .1 }], dibuja(g, W, H, s, y0) { const al = (H - y0 - .1 * s) / G4.length, mx = .9; g.textBaseline = 'middle'; G4.forEach((r, i) => { const y = y0 + al * (i + .5); g.textAlign = 'right'; g.font = `400 ${Math.min(.11 * s, al * .7)}px 'HN',Helvetica,Arial`; g.fillStyle = '#dfe3e8'; g.fillText(r[0], W * .58, y); g.fillStyle = '#e0705a'; g.fillRect(W * .6, y - al * .32, r[1] / mx * W * .28, al * .64); g.textAlign = 'left'; g.font = `700 ${Math.min(.115 * s, al * .72)}px 'HN',Helvetica,Arial`; g.fillStyle = '#fff'; g.fillText(n1(r[1]), W * .615 + r[1] / mx * W * .28, y); }); } });
+      pasoG(-10.6, { titulo: 'Se presupuestó plata que no llegó', k: 'Razón 2, según el Gobierno', texto: 'En 2024 el presupuesto contaba con $70,2 billones (4,1% del PIB) que no entraron; en 2025, con $33,1 billones (1,8%). Y en el presupuesto de 2027 que dejó el gobierno anterior, Hacienda dice que faltaban $59,3 billones.', fuente: 'Exposición de motivos, pp. 9 y 11',
+        bloques: [{ t: 'k', s: 'Razón 2, según el Gobierno' }, { t: 'h', s: 'Se presupuestó plata que no llegó', s2: .22 }, { t: 'raya' }, { t: 'p', s: '2024: $70,2 billones menos de lo presupuestado.', s2: .15 }, { t: 'p', s: '2025: $33,1 billones menos.', s2: .15 }, { t: 'p', s: 'Presupuesto de 2027: faltaban $59,3 billones.', s2: .15 }] });
+      pasoG(-14.5, { titulo: 'Pedir prestado salió más caro', k: 'Razón 3, según el Gobierno', texto: 'La prima de riesgo del país promedió 212,4 puntos en 2026 (a mayo), más del doble de 2019, y bajó desde junio. El costo de usar capital para invertir pasó de 14,0% en 2019 a 22,3% en 2026, y la inversión cayó a 15,9% del PIB, la más baja desde al menos 1975.', fuente: 'Exposición de motivos, pp. 16-17', 
+        bloques: [{ t: 'k', s: 'Razón 3, según el Gobierno' }, { t: 'h', s: 'Pedir prestado salió más caro', s2: .24 }, { t: 'raya' }, { t: 'p', s: 'Costo del capital para invertir: de 14,0% en 2019 a 22,3% en 2026.', s2: .15 }, { t: 'p', s: 'Inversión: 15,9% del PIB, la más baja desde al menos 1975.', s2: .15 }] });
+      S.panel({ ...S.muro('izq', -19.1, 2), w: 3.6, h: 2.8, titulo: 'El otro diagnóstico', k: 'No todos lo leen igual', parada: true, dist: 3, texto: 'La ponencia negativa, de Wilson Arias y Jorge Hernán Bastidas (Pacto Histórico), dice que no hay una crisis de solvencia: que la deuda está sobre todo en pesos, que el Estado conserva acceso a crédito y que el desbalance es real, pero viene en buena parte de no haber podido hacer reformas tributarias progresivas. Pide archivar el proyecto.', fuente: 'Ponencia negativa, p. 31', url: (P.ponencias || []).find(x => x.id === 'negativa')?.url || 'ley-de-rescate-avance.html',
+        bloques: [{ t: 'k', s: 'El otro diagnóstico' }, { t: 'h', s: '«Colombia no enfrenta una crisis de solvencia que obligue a aprobar un ajuste de esta magnitud»', s2: .17 }, { t: 'raya' }, { t: 'p', s: 'La ponencia negativa ve un problema de caja que se corrige con impuestos más progresivos, no con este ajuste.', s2: .14 }, { t: 'f', s: 'Wilson Arias y Jorge Hernán Bastidas, Pacto Histórico', s2: .09 }] });
+
+      // dos caminos: la deuda con y sin la ley
+      const K = .045, ZC = -18.2, mr = m.liso(COL.rojo, .7), mt = m.liso('#0c9c8f', .6), xs = i => -.6 + i * 1.28;
+      F.deuda_anios.forEach((y, i) => [[F.deuda_sin, .29, mr, 'Sin la ley'], [F.deuda_con, -.29, mt, 'Con la ley']].forEach(([s, dx, mat, nom]) => { const v = s[i], b = S.caja(.52, v * K, .7, xs(i) + dx, v * K / 2, ZC, mat, { choque: true });
+        S.obra(b, { titulo: `${y}: ${pct(v)} del PIB`, k: nom, texto: i < 3 ? `La deuda del Gobierno central en ${y}. Hasta 2026 las dos columnas son iguales: la diferencia empieza cuando la ley rige.` : `Proyección del Ministerio de Hacienda ${nom.toLowerCase()}. En ${y}, la otra columna llega a ${pct((s === F.deuda_sin ? F.deuda_con : F.deuda_sin)[i])}.`, fuente: 'Exposición de motivos, Gráfico 13, p. 23', url: PDF, normal: V3(0, 0, 1), dist: 3.4, centro: S.mundo(xs(i), 1.7, ZC), parada: i === 6 && nom === 'Sin la ley' });
+        S.panel({ x: xs(i) + dx, y: 1.35, z: ZC + .36, w: .54, h: .26, fondo: null, plano: true, osc: true, sinObra: true, centro: true, medio: true, margen: .005, bloques: [{ t: 'b', s: n1(v), s2: .19, c: '#fff' }] }); }));
+      F.deuda_anios.forEach((y, i) => S.panel({ x: xs(i), y: .22, z: ZC + .365, w: 1.1, h: .28, fondo: null, plano: true, osc: true, sinObra: true, centro: true, medio: true, margen: .005, bloques: [{ t: 'b', s: String(y), s2: .2, c: '#fff' }] }));
+      for (const [v, t, c] of [[F.limite, `Límite de la regla fiscal: ${F.limite}%`, '#ffffff'], [F.ancla, `Ancla: ${F.ancla}%`, COL.cauce]]) { S.caja(9.4, .028, .028, xs(3), v * K, ZC + .42, m.luz(c), { sombra: false, golpe: false }); S.panel({ x: xs(0) - .55 + 1.15, y: v * K + .17, z: ZC + .44, w: 3.2, h: .28, fondo: null, plano: true, sinObra: true, osc: true, margen: .01, bloques: [{ t: 'b', s: t, s2: .17, c }] }); }
+      for (const [v, dx] of [[91.2, .29], [78.1, -.29]]) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.54, v * K, .72)), new THREE.LineBasicMaterial({ color: COL.ambar, toneMapped: false })); e.position.set(xs(6) + dx, v * K / 2, ZC); S.add(e); }
+      S.panel({ x: xs(6) - .9, y: 91.2 * K + .2, z: ZC + .2, w: 4, h: .3, fondo: null, plano: true, sinObra: true, osc: true, centro: true, margen: .01, bloques: [{ t: 'b', s: 'CARF: 78,1% con la ley, 91,2% sin ajuste', s2: .18, c: COL.ambar }] });
+      S.panel({ ...S.muro('fondo', 3.2, 5.6), w: 9.2, h: 1.2, fondo: null, sinObra: true, centro: true, margen: .02, bloques: [{ t: 'h2', s: 'La deuda: dos caminos', s2: .4 }, { t: 'f', s: 'En rojo, sin la ley; en verde, con ella. % del PIB, cuentas de Hacienda. En amarillo, las del CARF, sobre el texto radicado', s2: .19, c: '#dfe3e8' }] });
+
       // cien monedas de impuestos
       const anios = F.intereses.filter(x => ['2014', '2024', '2026', '2030'].includes(x[0])), geo = new THREE.CylinderGeometry(.1, .1, .05, 20); geo.rotateZ(PI / 2);
       anios.forEach(([y, v, t], k) => {
-        const zc = -3.6 - k * 4.2, mat = new THREE.MeshStandardMaterial({ roughness: .4, metalness: .35, envMapIntensity: .8 }), r = Math.round(v);
+        const zc = -3.2 - k * 3.9, mat = new THREE.MeshStandardMaterial({ roughness: .4, metalness: .35, envMapIntensity: .8 }), r = Math.round(v);
         const mo = inst(S, geo, mat, 100, (o, i) => { o.position.set(-S.w / 2 + .12, 1.1 + Math.floor(i / 10) * .24, zc + 1.08 - (i % 10) * .24); }, i => i < r ? COL.rojo : '#d8c48a');
         S.obra(mo, { titulo: `${y}: ${pct(v)} de los impuestos`, k: 'De cada 100 pesos de impuestos', texto: `En rojo, lo que se va en intereses de la deuda: ${n1(v)} de cada 100 pesos que recauda el Gobierno central.${t === 'sin' ? ' Es la proyección de Hacienda si no hay ley.' : t === 'proy' ? ' Es proyección.' : ''}`, fuente: 'Exposición de motivos, Gráficos 6 y 8, pp. 11 y 14', url: PDF, normal: V3(1, 0, 0), dist: 2.8, centro: S.mundo(-S.w / 2 + .1, 2.1, zc), parada: k === 3 });
         S.panel({ ...S.muro('izq', zc, 3.95), w: 2.8, h: .7, fondo: null, sinObra: true, margen: .02, centro: true, bloques: [{ t: 'b', s: y + (t === 'sin' ? ' · sin ley' : ''), s2: .16 }, { t: 'n', s: pct(v), s2: .34, c: '#ff8f78' }] });
       });
-      S.panel({ ...S.muro('izq', -10, 5.1), w: 9, h: .55, fondo: null, sinObra: true, centro: true, margen: .02, bloques: [{ t: 'h2', s: 'De cada 100 pesos de impuestos, cuántos se van en intereses', s2: .3 }] });
+      S.panel({ ...S.muro('izq', -9, 5.1), w: 9, h: .55, fondo: null, sinObra: true, centro: true, margen: .02, bloques: [{ t: 'h2', s: 'De cada 100 pesos de impuestos, cuántos se van en intereses', s2: .3 }] });
     } },
 
   /* ───────────────── 3 · DE DÓNDE SALE LA PLATA ───────────────── */
@@ -293,7 +366,7 @@ export function salas(E, LR) {
     } },
   ];
 }
-import { maqueta as maq } from './motor.js?v=25';
+import { maqueta as maq } from './motor.js?v=32';
 function fusion(gs) {                  // une geometrías con índice en una sola
   const pos = [], nor = [], uv = [], ind = []; let b = 0;
   for (const g of gs) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const i of g.index.array) ind.push(i + b); b += g.attributes.position.count; }

@@ -14,3 +14,6 @@
 - Si cambia una pieza fija hay que rehacer el paso 3 de esa sala. La página compara el conteo de vértices y, si no cuadra, deja la luz simple y avisa en consola;
   si solo se corre una pieza sin cambiar el conteo, NO lo detecta. Textos, cifras y colores de postura cambian sin rehacer nada.
 - Al rehacer archivos de `luz/`, subir `VL` en `motor.js`; al tocar motor.js o salas.js, subir el `?v=`.
+- **Ascensor (sala 1):** `M.alAscensor(i)` en el HTML lleva a una sala; el tablero lee los nombres de las salas. **Desagüe (sala 2):** los billetes se animan por código y no se hornean;
+  16,3 (ingresos) y 22,7 (gasto) son de 2025, Gráfico 3 de la exposición de motivos (p. 8); la diferencia y «72 y 28 de cada 100» son cuenta nuestra. La pila se arma con el mismo número de caras en
+  celular y en escritorio: si cambia, la luz horneada deja de casar.
