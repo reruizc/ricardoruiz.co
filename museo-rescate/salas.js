@@ -1,7 +1,7 @@
 /* Las diez salas del museo de la Ley de Rescate. Cada pieza lleva su fuente.
    Lo que cambia a diario (etapas, votos, voces, cambios anunciados) se lee de ley-rescate-data/estado.json;
    las cifras de la exposición de motivos y del CARF vienen de estado.json o van escritas con su página. */
-import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=38';
+import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=45';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const n1 = n => Number(n).toLocaleString('es-CO', { minimumFractionDigits: n % 1 ? 1 : 0, maximumFractionDigits: 1 }), n2 = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 const pct = n => n1(n) + '%', pct2 = n => n2(n) + '%', sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + n1(Math.abs(n)) + '%';
@@ -12,7 +12,25 @@ const POST = { a: ['Apoya', COL.teal], m: ['Con reparos', '#a87a1f'], r: ['Recha
 const MODELO = {"Frutas": "frutas", "Verduras": "verduras", "Fríjol": "frijol", "Lenteja": "lenteja", "Sal": "sal", "Café": "cafe", "Azúcar": "azucar", "Aceite": "aceite", "Pasta": "pasta", "Harina": "harina", "Arroz": "arroz", "Papa": "papa", "Pan": "pan", "Carne": "carne", "Leche": "leche", "Huevos": "huevos", "Celulares": "celular", "Computadores": "computador", "Internet": "internet", "Licores y vinos": "licores", "Cerveza": "cerveza", "Cigarrillos y vapeadores": "cigarrillos", "Gaseosas": "gaseosas", "Compras en plataformas": "plataformas"};
 
 const LOGOS = { caudal: new Image(), rr: new Image() }; LOGOS.caudal.src = 'imagenes/marca/caudal-logo-transparente.png'; LOGOS.rr.src = 'imagenes/marca/logo-ricardoruiz-claro.png';
+const VENUS = new Image(); VENUS.src = 'museo-rescate/obras/venus.webp';
 const OBRA = new Image(); OBRA.src = 'museo-rescate/obras/yeisongnz.webp';
+
+const F1 = "'HN','Helvetica Neue',Helvetica,Arial,sans-serif";
+const trazoCauce = (g, x, y, u, c) => { g.save(); g.translate(x, y); g.scale(u, u); g.strokeStyle = c; g.lineWidth = 6; g.lineCap = 'round'; g.lineJoin = 'round'; const arco = (cx, cy, r, a, b) => { g.beginPath(); g.arc(cx, cy, r, a, b); g.stroke(); }; arco(42, 42, 39, .62, 2 * PI - .62); g.beginPath(); g.moveTo(116, 80); g.lineTo(152, 4); g.lineTo(187, 80); g.stroke(); g.beginPath(); g.moveTo(168, 38); g.bezierCurveTo(200, 14, 232, 26, 258, 40); g.bezierCurveTo(290, 58, 318, 52, 342, 32); g.stroke(); g.beginPath(); g.moveTo(229, 4); g.lineTo(229, 44); g.arc(265, 44, 36, PI, 0, true); g.lineTo(301, 4); g.stroke(); arco(380, 42, 39, .62, 2 * PI - .62); g.beginPath(); g.moveTo(452, 47); g.lineTo(526, 47); g.arc(489, 42, 38, .13, .72, true); g.stroke(); g.restore(); };
+/* lo que se dibuja en las cabinas de los ascensores */
+export const carteles = M => ({
+  cauce(g, W, H, s0) { const s = s0 * 2.4 / 2.2; const q = g.createLinearGradient(0, 0, W, H); q.addColorStop(0, '#0c2f33'); q.addColorStop(1, '#06615a'); g.fillStyle = q; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(31,252,227,.35)'; g.lineWidth = .05 * s; for (let i = 0; i < 4; i++) { g.beginPath(); const y = H * (.8 + i * .06); g.moveTo(-10, y); g.bezierCurveTo(W * .3, y - .3 * s, W * .6, y + .3 * s, W + 10, y - .08 * s); g.stroke(); }
+        trazoCauce(g, .2 * s, .24 * s, 1.25 * s / 528, '#ffffff'); g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = `700 ${.25 * s}px ${F1}`; g.fillText('Somos Cauce', .2 * s, .86 * s); g.font = `400 ${.12 * s}px ${F1}`; g.fillStyle = '#e4f4f2'; ['Sabemos de materia regulatoria,', 'reputacional y de asuntos públicos.'].forEach((l, i) => g.fillText(l, .2 * s, (1.1 + i * .18) * s)); g.fillStyle = COL.cauce; g.beginPath(); g.roundRect(.2 * s, 1.45 * s, .98 * s, .28 * s, .14 * s); g.fill(); g.fillStyle = COL.tinta; g.font = `700 ${.135 * s}px ${F1}`; g.fillText('Conózcanos', .32 * s, 1.64 * s); },
+  rr(g, W, H, s0) { const s = s0 * 2.4 / 2.2; const q = g.createLinearGradient(0, 0, W, H); q.addColorStop(0, '#0b0e1a'); q.addColorStop(1, '#12235c'); g.fillStyle = q; g.fillRect(0, 0, W, H); const R = LOGOS.rr; if (R.naturalWidth) { const w = 1.7 * s; g.drawImage(R, .2 * s, .24 * s, w, w * R.naturalHeight / R.naturalWidth); }
+        g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = `700 ${.185 * s}px ${F1}`; ['Inteligencia artificial', 'para su trabajo'].forEach((l, i) => g.fillText(l, .2 * s, (.68 + i * .22) * s)); g.font = `400 ${.107 * s}px ${F1}`; g.fillStyle = '#d5dcf0'; ['Automatización y proyectos en materia', 'política, regulatoria y empresarial.'].forEach((l, i) => g.fillText(l, .2 * s, (1.12 + i * .175) * s)); g.fillStyle = '#3d6fff'; g.beginPath(); g.roundRect(.2 * s, 1.45 * s, 1.72 * s, .28 * s, .14 * s); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${.1 * s}px ${F1}`; g.fillText('Escríbame: hola@ricardoruiz.co', .3 * s, 1.63 * s);; if (!R.complete) R.addEventListener('load', () => M._ta && M._ta.rr.pinta(), { once: true }); },
+  tablero(g, W, H, s) { g.fillStyle = '#15171a'; g.fillRect(0, 0, W, H); const D = M.salas.map(x => x.def.n); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `700 ${.13 * s}px ${F1}`; g.fillText('¿A qué sala va?', W / 2, .17 * s);
+    D.forEach((n, i) => { const y = (.42 + i * .203) * s, on = M.rumbo === i, aqui = !on && M.actual === i; g.beginPath(); g.arc(.2 * s, y, .082 * s, 0, 7); g.fillStyle = on ? COL.cauce : '#2b2d31'; g.fill(); g.lineWidth = .013 * s; g.strokeStyle = aqui ? '#6b7178' : COL.cauce; g.stroke(); g.fillStyle = on ? COL.tinta : aqui ? '#9aa1ac' : '#fff'; g.textAlign = 'center'; g.font = `700 ${.092 * s}px ${F1}`; g.fillText(String(i + 1), .2 * s, y + .006 * s); g.textAlign = 'left'; g.fillStyle = on ? COL.cauce : aqui ? '#9aa1ac' : '#eef1f4'; const tx = aqui ? n + ' · aquí' : n; let a = .112 * s; do { g.font = `700 ${a}px ${F1}`; a *= .97; } while (g.measureText(tx).width > W - .42 * s); g.fillText(tx, .35 * s, y); }); },
+  pantalla(g, W, H, s) { g.fillStyle = '#0d0f11'; g.fillRect(0, 0, W, H); g.fillStyle = COL.cauce; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${.2 * s}px ${F1}`; g.fillText('Sala ' + (M._piso || '1'), W / 2, H / 2 + .01 * s); },
+  rotulo(g, W, H, s) { g.fillStyle = '#1d1f23'; g.fillRect(0, 0, W, H); g.fillStyle = COL.cauce; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${.27 * s}px ${F1}`; g.fillText('Ascensor', W / 2, H / 2 + .01 * s); },
+  llama(g, W, H, s) { g.fillStyle = '#1d1f23'; g.fillRect(0, 0, W, H); g.strokeStyle = COL.cauce; g.lineWidth = .014 * s; g.strokeRect(.02 * s, .02 * s, W - .04 * s, H - .04 * s); g.fillStyle = COL.cauce; for (const [x, k] of [[.22, -1], [.4, 1]]) { g.beginPath(); g.moveTo((x - .065) * s, (.17 - k * .05) * s); g.lineTo((x + .065) * s, (.17 - k * .05) * s); g.lineTo(x * s, (.17 + k * .06) * s); g.fill(); } g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${.1 * s}px ${F1}`; g.fillText('Suba aquí', W / 2, .37 * s); },
+  oCauce: { titulo: 'Somos Cauce', k: 'Conózcanos', texto: 'Sabemos de asuntos regulatorios, reputacionales y públicos. Caudal es la plataforma con la que leemos el Estado.', url: 'caudal-portada.html', enlace: 'Conozca Caudal y Cauce' },
+  oRr: { titulo: 'Ricardo Ruiz', k: 'Escríbame', texto: 'Trabajos y automatización con inteligencia artificial en materia política, regulatoria y empresarial. Escriba a hola@ricardoruiz.co.', url: 'mailto:hola@ricardoruiz.co', enlace: 'Escribir a hola@ricardoruiz.co' },
+});
 
 export function salas(E, LR) {
   const P = E.proyecto, A = E.analisis, F = A.fiscal, PR = A.propia;
@@ -21,7 +39,7 @@ export function salas(E, LR) {
 
   return [
   /* ───────────────── 1 · EL PROYECTO ───────────────── */
-  { n: 'El proyecto', luz: 'proyecto', focos: [[0,2.4,-7,-1.8,5.1,-3.6,420,64],[0,2.4,-7,1.8,5.1,-3.6,420,64],[4.5,1,-6.9,3.6,5.1,-4.6,260,44],[-5.8,1.6,-7,-3.2,5.1,-6,300,54],[-8.5,2,-3.4,-5.2,5.1,-2.9,200,36],[8.5,2,-3.7,5.4,5.1,-3.4,220,50]], w: 17, d: 13, h: 5.4, pared: '#efeeea', puerta: 0, mira: [0, -5], rio: [[-1.4, -3], [-4.35, -7.4], [-1.6, -11]],
+  { n: 'El proyecto', luz: 'proyecto', asc: ['izq', -9.2], focos: [[0,2.4,-7,-1.8,5.1,-3.6,420,64],[0,2.4,-7,1.8,5.1,-3.6,420,64],[4.5,1,-6.9,3.6,5.1,-4.6,260,44],[-7,1.8,-9.2,-4.2,5.1,-8.6,240,54],[-7,2,-3.4,-3.9,5.1,-2.9,200,36],[7,2,-3.7,4.2,5.1,-3.4,220,50]], w: 14, d: 13, h: 5.4, pared: '#efeeea', puerta: 0, mira: [0, -5], rio: [[-1.4, -3], [-4.35, -7.4], [-1.6, -11]],
     arma(S) {
       const m = S.m.mat;
       S.caja(6.8, 4.3, .45, 0, 2.15, -7.2, m.liso('#2b2d31', .8), { choque: true });
@@ -51,48 +69,13 @@ export function salas(E, LR) {
       const alPiso = (x, z, w, h, f) => S.panel({ x, y: .022, z, rx: -PI / 2, w, h, fondo: null, plano: true, osc: false, sinObra: true, dibuja(g, W, H, s) { g.font = `700 ${.3 * s}px 'HN',Helvetica,Arial`; g.textBaseline = 'middle'; f(g, W, H, s); } });
       alPiso(innerHeight > innerWidth * 1.25 ? .55 : -.6, -5.35, 3.6, .75, (g, W, H, s) => { g.font = `700 ${.4 * s}px 'HN',Helvetica,Arial`; g.fillStyle = COL.teal; g.fillText('← Siga el cauce', .02 * s, H / 2); });
 
-      // el ascensor: una cabina en la que se entra; adentro, el tablero de salas y dos carteles
-      const gr = m.liso('#2a2c31', .55), ac = m.liso('#c9ccd1', .4), AF = -5.75, AT = -8.5, AZ = -7, AW = 2.5, AX = (AF + AT) / 2, AD = AF - AT, F1 = "'HN',Helvetica,Arial";
-      S.caja(AD, 3.4, .14, AX, 1.7, AZ + AW / 2 + .07, gr); S.caja(AD, 3.4, .14, AX, 1.7, AZ - AW / 2 - .07, gr); S.caja(AD, .6, AW, AX, 3.1, AZ, gr); S.caja(.06, 2.8, AW, AT + .04, 1.4, AZ, ac); S.caja(AD - .04, .04, AW, AX, .02, AZ, m.liso('#4d5058', .6)).userData.piso = true;
-      for (const k of [-1, 1]) S.caja(.14, 2.8, .36, AF - .07, 1.4, AZ + k * (AW / 2 - .18), gr); S.pie(AX, AZ, AD, AW + .3);
-      S.choque(AT - .1, AF, AZ + AW / 2 - .1, AZ + AW / 2 + .14); S.choque(AT - .1, AF, AZ - AW / 2 - .14, AZ - AW / 2 + .1); for (const k of [-1, 1]) S.choque(AF - .14, AF, AZ + k * (AW / 2 - .18) - .18, AZ + k * (AW / 2 - .18) + .18); const hoja = [AF - .1, AF, S.z0 + AZ - .9, S.z0 + AZ + .9]; S.m.choques.push(hoja);
-      S.caja(1.6, .03, 1.5, AX, 2.785, AZ, m.luz('#fff6e6'), { sombra: false, golpe: false }).userData.lampara = 1.1;
-      for (const k of [-1, 1]) S.caja(AD - .5, .05, .05, AX, .62, AZ + k * (AW / 2 - .07), m.liso('#8a8f97', .3, .8), { sombra: false, golpe: false });
-      S.caja(.03, .03, 1.86, AF + .012, 2.83, AZ, m.luz(COL.cauce), { sombra: false, golpe: false }); for (const k of [-1, 1]) S.caja(.03, 2.83, .03, AF + .012, 1.415, AZ + k * .915, m.luz(COL.cauce), { sombra: false, golpe: false });
-      const pu = [-1, 1].map(k => { const p = S.caja(.05, 2.78, .9, AF - .1, 1.4, AZ - k * .45, m.liso('#b4b8be', .32, .75), { movil: true, sombra: false }); p.userData.k = k; return p; });
-      S.panel({ x: AF + .02, y: 3.08, z: AZ, ry: PI / 2, w: 2, h: .42, fondo: null, plano: true, osc: true, sinObra: true, centro: true, medio: true, margen: .01, bloques: [{ t: 'h2', s: 'Ascensor', s2: .25, c: COL.cauce }] });
-      const ob = { titulo: 'El ascensor', k: 'Vaya directo a una sala', texto: 'Entre a la cabina y toque el número de la sala a la que quiere ir. Si prefiere el recorrido completo, siga el cauce del piso.', centro: S.mundo(AF, 1.5, AZ), normal: V3(.94, 0, .34), dist: 2.6, parada: true }; S.obra(pu[0], ob); pu[1].userData.obra = pu[0].userData.obra;
-      // tablero de adentro
-      const tablero = (x, ry, w, h, t) => { const al = .203; const q = S.panel({ x, y: 1.6, z: AZ, ry, w, h, fondo: '#15171a', plano: true, osc: true, sinObra: true, dibuja(g, W, H, s) {
-        const D = S.m.salas.map(x => x.def.n); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `700 ${.13 * s}px ${F1}`; g.fillText(t, W / 2, .17 * s);
-        D.forEach((n, i) => { const y = (.42 + i * al) * s, on = S.m.rumbo === i; g.beginPath(); g.arc(.2 * s, y, .086 * s, 0, 7); g.fillStyle = on ? COL.cauce : '#2b2d31'; g.fill(); g.lineWidth = .013 * s; g.strokeStyle = COL.cauce; g.stroke(); g.fillStyle = on ? COL.tinta : '#fff'; g.textAlign = 'center'; g.font = `700 ${.095 * s}px ${F1}`; g.fillText(String(i + 1), .2 * s, y + .006 * s); g.textAlign = 'left'; g.fillStyle = on ? COL.cauce : '#eef1f4'; let a = .115 * s; do { g.font = `700 ${a}px ${F1}`; a *= .97; } while (g.measureText(n).width > W - .42 * s); g.fillText(n, .36 * s, y); });
-      } }); S.golpe.push(q); q.userData.porUv = uv => { const i = Math.round(((1 - uv.y) * h - .42) / al); return i >= 0 && i < S.m.salas.length ? { quieto: true, accion: () => S.m.alAscensor?.(i) } : null; }; return q; };
-      const tab = tablero(AT + .08, PI / 2, 1.4, 2.4, '¿A qué sala va?'); S.m.pintaTablero = () => S.cola.push(tab.pintar);
-      // pantalla de piso, sobre la puerta por dentro
-      let piso = '1'; const pan = S.panel({ x: AF - .16, y: 2.62, z: AZ, ry: -PI / 2, w: 1.1, h: .3, fondo: '#0d0f11', plano: true, osc: true, sinObra: true, dibuja(g, W, H, s) { g.fillStyle = COL.cauce; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${.19 * s}px ${F1}`; g.fillText(piso, W / 2, H / 2 + .01 * s); } }); S.m.pisoAscensor = t => { piso = t; pan.pintar(); };
-      // carteles: a la izquierda al entrar, Cauce; a la derecha, Ricardo Ruiz
-      const cartel = (k, o) => { const q = S.panel({ x: AX, y: 1.72, z: AZ + k * (AW / 2 - .02), ry: k > 0 ? PI : 0, w: 2.2, h: 1.9, plano: true, parada: false, oculta: true, quieto: true, ...o }); if (innerHeight > innerWidth * 1.25) q.scale.set(.74, .74, 1); return q; };
-      const trazoCauce = (g, x, y, u, c) => { g.save(); g.translate(x, y); g.scale(u, u); g.strokeStyle = c; g.lineWidth = 6; g.lineCap = 'round'; g.lineJoin = 'round'; const arco = (cx, cy, r, a, b) => { g.beginPath(); g.arc(cx, cy, r, a, b); g.stroke(); }; arco(42, 42, 39, .62, 2 * PI - .62); g.beginPath(); g.moveTo(116, 80); g.lineTo(152, 4); g.lineTo(187, 80); g.stroke(); g.beginPath(); g.moveTo(168, 38); g.bezierCurveTo(200, 14, 232, 26, 258, 40); g.bezierCurveTo(290, 58, 318, 52, 342, 32); g.stroke(); g.beginPath(); g.moveTo(229, 4); g.lineTo(229, 44); g.arc(265, 44, 36, PI, 0, true); g.lineTo(301, 4); g.stroke(); arco(380, 42, 39, .62, 2 * PI - .62); g.beginPath(); g.moveTo(452, 47); g.lineTo(526, 47); g.arc(489, 42, 38, .13, .72, true); g.stroke(); g.restore(); };
-      cartel(1, { fondo: '#0f3a3a', osc: true, titulo: 'Somos Cauce', k: 'Conózcanos', texto: 'Sabemos de asuntos regulatorios, reputacionales y públicos. Caudal es la plataforma con la que leemos el Estado.', url: 'caudal-portada.html', enlace: 'Conozca Caudal y Cauce', dibuja(g, W, H, s) {
-        const q = g.createLinearGradient(0, 0, W, H); q.addColorStop(0, '#0c2f33'); q.addColorStop(1, '#06615a'); g.fillStyle = q; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(31,252,227,.35)'; g.lineWidth = .05 * s; for (let i = 0; i < 4; i++) { g.beginPath(); const y = H * (.8 + i * .06); g.moveTo(-10, y); g.bezierCurveTo(W * .3, y - .3 * s, W * .6, y + .3 * s, W + 10, y - .08 * s); g.stroke(); }
-        trazoCauce(g, .2 * s, .24 * s, 1.25 * s / 528, '#ffffff'); g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = `700 ${.25 * s}px ${F1}`; g.fillText('Somos Cauce', .2 * s, .86 * s); g.font = `400 ${.12 * s}px ${F1}`; g.fillStyle = '#e4f4f2'; ['Sabemos de materia regulatoria,', 'reputacional y de asuntos públicos.'].forEach((l, i) => g.fillText(l, .2 * s, (1.1 + i * .18) * s)); g.fillStyle = COL.cauce; g.beginPath(); g.roundRect(.2 * s, 1.45 * s, .98 * s, .28 * s, .14 * s); g.fill(); g.fillStyle = COL.tinta; g.font = `700 ${.135 * s}px ${F1}`; g.fillText('Conózcanos', .32 * s, 1.64 * s);
-      } });
-      const car2 = cartel(-1, { fondo: '#10131f', osc: true, titulo: 'Ricardo Ruiz', k: 'Escríbame', texto: 'Trabajos y automatización con inteligencia artificial en materia política, regulatoria y empresarial. Escriba a hola@ricardoruiz.co.', url: 'mailto:hola@ricardoruiz.co', enlace: 'Escribir a hola@ricardoruiz.co', dibuja(g, W, H, s) {
-        const q = g.createLinearGradient(0, 0, W, H); q.addColorStop(0, '#0b0e1a'); q.addColorStop(1, '#12235c'); g.fillStyle = q; g.fillRect(0, 0, W, H); const R = LOGOS.rr; if (R.naturalWidth) { const w = 1.7 * s; g.drawImage(R, .2 * s, .24 * s, w, w * R.naturalHeight / R.naturalWidth); }
-        g.textBaseline = 'alphabetic'; g.fillStyle = '#fff'; g.font = `700 ${.185 * s}px ${F1}`; ['Inteligencia artificial', 'para su trabajo'].forEach((l, i) => g.fillText(l, .2 * s, (.68 + i * .22) * s)); g.font = `400 ${.107 * s}px ${F1}`; g.fillStyle = '#d5dcf0'; ['Automatización y proyectos en materia', 'política, regulatoria y empresarial.'].forEach((l, i) => g.fillText(l, .2 * s, (1.12 + i * .175) * s)); g.fillStyle = '#3d6fff'; g.beginPath(); g.roundRect(.2 * s, 1.45 * s, 1.72 * s, .28 * s, .14 * s); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${.1 * s}px ${F1}`; g.fillText('Escríbame: hola@ricardoruiz.co', .3 * s, 1.63 * s);
-      } });
-      if (!LOGOS.rr.complete) LOGOS.rr.addEventListener('load', () => S.cola.push(car2.pintar));
-      // luces que pasan por la ranura de la puerta mientras viaja
-      const ras = [0, 1, 2].map(() => { const q = S.caja(.012, .5, .03, AF - .13, 1.4, AZ, m.luz('#fff3d6'), { sombra: false, golpe: false }); q.userData.movil = true; q.visible = false; return q; });
-      let ab = 0, tv = 0; S.m.adentro = p => p.x < AF - .25 && p.x > AT && Math.abs(p.z - S.z0 - AZ) < AW / 2; S.m.cabina = { x: AT + 1.35, z: S.z0 + AZ }; S.m.puertas = () => ab;
-      S.m.lazos.push((dt, p) => { if (S.m.actual > 1) return; const v = !!S.m.viaje, cer = !v && Math.hypot(p.x - AF, p.z - S.z0 - AZ) < 3.3; ab = Math.max(0, Math.min(1, ab + (cer ? dt : -dt) * 1.15)); const e = ab * ab * (3 - 2 * ab); for (const q of pu) { q.scale.z = 1 - .88 * e; q.position.z = AZ - q.userData.k * (.45 + .396 * e); } hoja[0] = ab > .55 ? 1e4 : AF - .1; hoja[1] = ab > .55 ? 1e4 : AF; tv += dt; ras.forEach((q, i) => { q.visible = v && ab < .02; const u = (tv * 1.5 + i / 3) % 1; q.position.y = 2.5 - u * 2.2; }); });
-
+      const ob = { titulo: 'El ascensor', k: 'Vaya directo a una sala', texto: 'Cada sala tiene su ascensor. Entre a la cabina y toque el número de la sala a la que quiere ir. Si prefiere el recorrido completo, siga el cauce del piso.', sala: S.i, centro: S.mundo(-S.w / 2, 1.6, S.def.asc[1]), normal: V3(.94, 0, .34), dist: 2.7, parada: true }; S.obras.push(ob); S.m.obras.push(ob);
       // el cuadro, en el muro izquierdo, antes del ascensor
-      const QZ = -3.4, QY = 2.14, QT = 2.1, mad = m.liso('#5b3f2a', .55), bor = .13; S.caja(.05, QT + .06, QT + .1, -8.465, QY, QZ, m.liso('#f4f1ea', .9), { golpe: false });
-      for (const k of [-1, 1]) { S.caja(.11, bor, QT + .04 + bor * 2, -8.44, QY + k * (QT / 2 + bor / 2), QZ, mad, { golpe: false }); S.caja(.11, QT, bor, -8.44, QY, QZ + k * (QT / 2 + .02 + bor / 2), mad, { golpe: false }); }
-      const cuadro = S.panel({ x: -8.43, y: QY, z: QZ, ry: PI / 2, w: QT * 672 / 660, h: QT, fondo: '#e9e4da', plano: true, osc: false, titulo: 'Obra de @yeisongnz', k: 'Imagen invitada', texto: 'Imagen tomada de la cuenta de Instagram @yeisongnz.', fuente: 'Instagram @yeisongnz', url: 'https://www.instagram.com/yeisongnz/', parada: true, dist: 2.7, dibuja(g, W, H) { if (OBRA.naturalWidth) g.drawImage(OBRA, 0, 0, W, H); } });
+      const QZ = -3.4, QY = 2.14, QT = 2.1, mad = m.liso('#5b3f2a', .55), bor = .13; S.caja(.05, QT + .06, QT + .1, -6.965, QY, QZ, m.liso('#f4f1ea', .9), { golpe: false });
+      for (const k of [-1, 1]) { S.caja(.11, bor, QT + .04 + bor * 2, -6.94, QY + k * (QT / 2 + bor / 2), QZ, mad, { golpe: false }); S.caja(.11, QT, bor, -6.94, QY, QZ + k * (QT / 2 + .02 + bor / 2), mad, { golpe: false }); }
+      const cuadro = S.panel({ x: -6.93, y: QY, z: QZ, ry: PI / 2, w: QT * 672 / 660, h: QT, fondo: '#e9e4da', plano: true, osc: false, titulo: 'Obra de @yeisongnz', k: 'Imagen invitada', texto: 'Imagen tomada de la cuenta de Instagram @yeisongnz.', fuente: 'Instagram @yeisongnz', url: 'https://www.instagram.com/yeisongnz/', parada: true, dist: 2.7, dibuja(g, W, H) { if (OBRA.naturalWidth) g.drawImage(OBRA, 0, 0, W, H); } });
       if (!OBRA.complete) OBRA.addEventListener('load', () => S.cola.push(cuadro.pintar));
-      S.panel({ x: -8.46, y: .72, z: QZ, ry: PI / 2, w: 2.2, h: .3, fondo: null, plano: true, osc: false, sinObra: true, centro: true, medio: true, margen: .01, bloques: [{ t: 'p', s: 'Imagen tomada de la cuenta de Instagram @yeisongnz', s2: .088, c: '#2b2d31' }] });
+      S.panel({ x: -6.96, y: .72, z: QZ, ry: PI / 2, w: 2.2, h: .3, fondo: null, plano: true, osc: false, sinObra: true, centro: true, medio: true, margen: .01, bloques: [{ t: 'p', s: 'Imagen tomada de la cuenta de Instagram @yeisongnz', s2: .088, c: '#2b2d31' }] });
       const PX = 4.5, PZ = -6.9; // las 334 hojas
       const ped = S.caja(1.5, .8, 1.5, PX, .4, PZ, m.liso('#e3e1dc'), { choque: true }), N = P.paginas || 334;
       const pila = inst(S, new THREE.BoxGeometry(.72, .0026, .96), m.liso('#faf9f5', .9), N, (o, i) => { o.position.set(PX + (azar() - .5) * .02, .802 + i * .0029, PZ + (azar() - .5) * .02); o.rotation.y = .28 + (azar() - .5) * .05; });
@@ -111,7 +94,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 2 · POR QUÉ ESTA REFORMA ───────────────── */
-  { n: 'Por qué esta reforma', luz: 'porque', focos: [[2,.8,-8.4,.2,7.7,-4.6,300,56],[2,.8,-8.4,4.6,7.7,-11.6,200,56],[.2,1.6,-18,.2,7.7,-13.2,210,58],[3.4,1.6,-18,3.4,7.7,-13.2,210,58],[6.4,1.6,-18,6.4,7.7,-13.2,210,58],[8.8,2,-9,5.6,7.7,-8.6,260,56],[-8.8,2,-10,-5.8,7.7,-9.8,300,62],[-4,0,-5,-4,7.7,-5,260,88],[-4,0,-14,-4,7.7,-14,260,88],[5,0,-13.6,5,7.7,-13.6,220,88]], w: 18, d: 22, h: 8, pared: '#4b4e55', oscuro: true, puerta: -5, mira: [.6, -9], rio: [[-1.6, -3], [-3.2, -8.4], [-3.4, -14], [-5, -19]],
+  { n: 'Por qué esta reforma', luz: 'porque', asc: ['izq', -3], focos: [[2,.8,-8.4,.2,7.7,-4.6,300,56],[2,.8,-8.4,4.6,7.7,-11.6,200,56],[.2,1.6,-18,.2,7.7,-13.2,210,58],[3.4,1.6,-18,3.4,7.7,-13.2,210,58],[6.4,1.6,-18,6.4,7.7,-13.2,210,58],[8.8,2,-9,5.6,7.7,-8.6,260,56],[-9,3,-11,-4.8,7.7,-10.6,420,64],[-4,0,-5,-4,7.7,-5,260,88],[-4,0,-14,-4,7.7,-14,260,88],[5,0,-13.6,5,7.7,-13.6,220,88]], w: 18, d: 22, h: 8, pared: '#4b4e55', oscuro: true, puerta: -5, mira: [.6, -9], rio: [[-1.6, -3], [-3.2, -8.4], [-3.4, -14], [-5, -19]],
     arma(S) {
       const m = S.m.mat, ING = 16.3, GAS = 22.7, PRE = 6.4, CX = 2, CZ = -8.4, RB = 2.5, VERDE = '#2f9a78';
       titulo(S, 'der', -2.6, 'Sala 2', '¿Por qué esta reforma?', 'El Gobierno gasta más de lo que le entra y cubre la diferencia con deuda. Mire por dónde se va.', 3.8, 2.5);
@@ -163,19 +146,22 @@ export function salas(E, LR) {
       S.panel({ x: xs(6) - .9, y: 91.2 * K + .2, z: ZC + .2, w: 4, h: .3, fondo: null, plano: true, sinObra: true, osc: true, centro: true, margen: .01, bloques: [{ t: 'b', s: 'CARF: 78,1% con la ley, 91,2% sin ajuste', s2: .18, c: COL.ambar }] });
       S.panel({ ...S.muro('fondo', 3.2, 5.6), w: 9.2, h: 1.2, fondo: null, sinObra: true, centro: true, margen: .02, bloques: [{ t: 'h2', s: 'La deuda: dos caminos', s2: .4 }, { t: 'f', s: 'En rojo, sin la ley; en verde, con ella. % del PIB, cuentas de Hacienda. En amarillo, las del CARF, sobre el texto radicado', s2: .19, c: '#dfe3e8' }] });
 
-      // cien monedas de impuestos
-      const anios = F.intereses.filter(x => ['2014', '2024', '2026', '2030'].includes(x[0])), geo = new THREE.CylinderGeometry(.1, .1, .05, 20); geo.rotateZ(PI / 2);
-      anios.forEach(([y, v, t], k) => {
-        const zc = -3.2 - k * 3.9, mat = new THREE.MeshStandardMaterial({ roughness: .4, metalness: .35, envMapIntensity: .8 }), r = Math.round(v);
-        const mo = inst(S, geo, mat, 100, (o, i) => { o.position.set(-S.w / 2 + .12, 1.1 + Math.floor(i / 10) * .24, zc + 1.08 - (i % 10) * .24); }, i => i < r ? COL.rojo : '#d8c48a');
-        S.obra(mo, { titulo: `${y}: ${pct(v)} de los impuestos`, k: 'De cada 100 pesos de impuestos', texto: `En rojo, lo que se va en intereses de la deuda: ${n1(v)} de cada 100 pesos que recauda el Gobierno central.${t === 'sin' ? ' Es la proyección de Hacienda si no hay ley.' : t === 'proy' ? ' Es proyección.' : ''}`, fuente: 'Exposición de motivos, Gráficos 6 y 8, pp. 11 y 14', url: PDF, normal: V3(1, 0, 0), dist: 2.8, centro: S.mundo(-S.w / 2 + .1, 2.1, zc), parada: k === 3 });
-        S.panel({ ...S.muro('izq', zc, 3.95), w: 2.8, h: .7, fondo: null, sinObra: true, margen: .02, centro: true, bloques: [{ t: 'b', s: y + (t === 'sin' ? ' · sin ley' : ''), s2: .16 }, { t: 'n', s: pct(v), s2: .34, c: '#ff8f78' }] });
-      });
-      S.panel({ ...S.muro('izq', -9, 5.1), w: 9, h: .55, fondo: null, sinObra: true, centro: true, margen: .02, bloques: [{ t: 'h2', s: 'De cada 100 pesos de impuestos, cuántos se van en intereses', s2: .3 }] });
+      // el cuadro: cien pedazos, y en rojo los que se van en intereses; abajo, una barra que se arrastra
+      const AÑ = F.intereses.filter(x => ['2014', '2024', '2026', '2030'].includes(x[0])), VZ = -11, VW = 6.7, VH = VW * 1131 / 1800, VY = 3.02, vx = -S.w / 2, oro = m.liso('#a8803a', .4), NOTA = { obs: 'dato observado', proy: 'proyección de Hacienda', sin: 'proyección de Hacienda, sin la ley' };
+      for (const k of [-1, 1]) { S.caja(.16, .2, VW + .4, vx + .08, VY + k * (VH / 2 + .1), VZ, oro, { golpe: false }); S.caja(.16, VH, .2, vx + .08, VY, VZ + k * (VW / 2 + .1), oro, { golpe: false }); }
+      const lie = S.panel({ x: vx + .07, y: VY, z: VZ, ry: PI / 2, w: VW, h: VH, fondo: '#d8cfba', plano: true, osc: false, titulo: 'De cada 100 pesos de impuestos, cuántos se van en intereses', k: 'Arrastre la barra', parada: true, dist: 7.2, texto: AÑ.map(([y, v, q]) => `${y}: ${pct(v)} (${NOTA[q]}).`).join(' ') + ' El cuadro tiene cien pedazos; en rojo, los que se van en pagar intereses de la deuda. En 2026 bajó frente a 2024; desde 2027 Hacienda proyecta que suba si no hay ley.', fuente: 'Exposición de motivos, Gráficos 6 y 8, pp. 11 y 14 · Sandro Botticelli, El nacimiento de Venus (c. 1485)', url: PDF, dibuja(g, W, H) { if (VENUS.naturalWidth) g.drawImage(VENUS, 0, 0, W, H); } });
+      if (!VENUS.complete) VENUS.addEventListener('load', () => S.cola.push(lie.pintar));
+      const orden2 = [...Array(100).keys()]; for (let i = 99; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [orden2[i], orden2[j]] = [orden2[j], orden2[i]]; }
+      const peds = new THREE.InstancedMesh(new THREE.PlaneGeometry(VW / 10 - .02, VH / 10 - .02), new THREE.MeshBasicMaterial({ color: COL.rojo, transparent: true, opacity: .86, toneMapped: false }), 100), op3 = new THREE.Object3D(); peds.renderOrder = 4; S.add(peds); let vis = 0, meta = AÑ[0][1], tB = 0;
+      const pinta3 = () => { orden2.forEach((c, i) => { const e = Math.max(.0001, Math.min(1, vis - i)); op3.position.set(vx + .085, VY + VH / 2 - (Math.floor(c / 10) + .5) * VH / 10, VZ + VW / 2 - (c % 10 + .5) * VW / 10); op3.rotation.set(0, PI / 2, 0); op3.scale.set(e, e, 1); op3.updateMatrix(); peds.setMatrixAt(i, op3.matrix); }); peds.instanceMatrix.needsUpdate = true; }; peds.frustumCulled = false; pinta3();
+      S.m.lazos.push(dt => { if (S.m.actual !== 1 || Math.abs(meta - vis) < .01) return; vis += (meta - vis) * Math.min(1, dt * 5); if (Math.abs(meta - vis) < .05) vis = meta; pinta3(); });
+      const ley2 = S.panel({ x: vx + .06, y: 5.95, z: VZ, ry: PI / 2, w: 7.4, h: 1.5, fondo: null, sinObra: true, centro: true, medio: true, margen: .02, bloques: () => { const [y, v, q] = AÑ[Math.round(tB)]; return [{ t: 'b', s: `${y} · ${NOTA[q]}`, s2: .23 }, { t: 'n', s: pct(v), s2: .7, c: '#ff8f78' }, { t: 'f', s: 'de los impuestos se va en intereses de la deuda', s2: .2, c: '#e6e9ee' }]; } });
+      const barra = S.panel({ x: vx + .1, y: .42, z: VZ, ry: PI / 2, w: 6.7, h: .62, fondo: '#17181b', plano: true, osc: true, sinObra: true, dibuja(g, W, H, s) { const x0 = .5 * s, x1 = W - .5 * s, y = .2 * s, X = k => x0 + (x1 - x0) * k / 3; g.lineCap = 'round'; g.lineWidth = .06 * s; g.strokeStyle = '#4d525a'; g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke(); g.strokeStyle = '#ff8f78'; g.beginPath(); g.moveTo(x0, y); g.lineTo(X(tB), y); g.stroke(); AÑ.forEach(([a], k) => { const on = Math.round(tB) === k; g.fillStyle = on ? '#fff' : '#9aa1ac'; g.beginPath(); g.arc(X(k), y, .045 * s, 0, 7); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${.16 * s}px ${F1}`; g.fillText(a, X(k), .46 * s); }); g.fillStyle = '#ff8f78'; g.beginPath(); g.arc(X(tB), y, .12 * s, 0, 7); g.fill(); g.fillStyle = '#17181b'; for (const d of [-.03, .03]) g.fillRect(X(tB) + d * s - 1, y - .05 * s, 2, .1 * s); } });
+      S.golpe.push(barra); barra.userData.arrastra = uv => { const t0 = Math.max(0, Math.min(3, (uv.x * 6.7 - .5) / 5.7 * 3)), an = Math.round(tB); if (Math.abs(t0 - tB) < .01) return; tB = t0; const k = Math.min(2, Math.floor(tB)); meta = AÑ[k][1] + (AÑ[k + 1][1] - AÑ[k][1]) * (tB - k); barra.pintar(); if (Math.round(tB) !== an) ley2.pintar(); }; vis = 0;
     } },
 
   /* ───────────────── 3 · DE DÓNDE SALE LA PLATA ───────────────── */
-  { n: 'De dónde sale', luz: 'dedonde', focos: [[-4.6,1.2,-8.2,-4.6,6.3,-5.2,420,50],[-1.85,1.2,-8.2,-1.85,6.3,-5.2,420,50],[0.9,1.6,-8.2,0.9,6.3,-4.8,460,52],[3.65,2.4,-8.2,3.65,6.3,-5.2,420,52],[6.4,1,-8.2,6.4,6.3,-5.2,380,50]], w: 19, d: 15, h: 6.6, pared: '#e7e9e8', puerta: 5, mira: [1, -8], rio: [[-4, -3], [-6.6, -7.6], [-2, -12.4], [4.4, -12.8]],
+  { n: 'De dónde sale', luz: 'dedonde', asc: ['izq', -2.4], focos: [[-4.6,1.2,-8.2,-4.6,6.3,-5.2,420,50],[-1.85,1.2,-8.2,-1.85,6.3,-5.2,420,50],[0.9,1.6,-8.2,0.9,6.3,-4.8,460,52],[3.65,2.4,-8.2,3.65,6.3,-5.2,420,52],[6.4,1,-8.2,6.4,6.3,-5.2,380,50]], w: 19, d: 15, h: 6.6, pared: '#e7e9e8', puerta: 5, mira: [1, -8], rio: [[-4, -3], [-6.6, -7.6], [-2, -12.4], [4.4, -12.8]],
     arma(S) {
       const m = S.m.mat, G = P.ajuste.grupos, K = 1.35, cols = ['#1c8046', '#3d6eb8', COL.rojo, '#6b6f78', '#d9a441'], an = P.ajuste.anios;
       titulo(S, 'der', -2.9, 'Sala 3', 'De dónde sale la plata', `Cada bloque es un pedazo del ajuste: ${pct2(P.ajuste.total[0])} del PIB en 2027 y ${pct2(P.ajuste.total[3])} en 2030. Un punto del PIB son unos $24 billones al año.`, 4, 2.7);
@@ -196,7 +182,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 4 · EL MERCADO ───────────────── */
-  { n: 'El mercado', luz: 'mercado', focos: [[-1.6, .7, -7.4, -2.6, 5.3, -3.6, 420, 58], [2.4, .7, -7.4, 3.6, 5.3, -3.6, 420, 58], [.4, 1.2, -7.4, .4, 5.3, -11.5, 260, 60], [-5, 2.4, -16.8, -5, 5.3, -13.6, 240, 56]], w: 20, d: 17, h: 5.6, pared: '#f3efe6', puerta: -5, mira: [0, -8], rio: [[4, -3], [4.6, -8], [0, -12.6], [-4.6, -14.4]],
+  { n: 'El mercado', luz: 'mercado', asc: ['der', -8.8], focos: [[-1.6, .7, -7.4, -2.6, 5.3, -3.6, 420, 58], [2.4, .7, -7.4, 3.6, 5.3, -3.6, 420, 58], [.4, 1.2, -7.4, .4, 5.3, -11.5, 260, 60], [-5, 2.4, -16.8, -5, 5.3, -13.6, 240, 56]], w: 20, d: 17, h: 5.6, pared: '#f3efe6', puerta: -5, mira: [0, -8], rio: [[4, -3], [4.6, -8], [0, -12.6], [-4.6, -14.4]],
     arma(S) {
       const m = S.m.mat, mad = m.liso('#c9ae87', .8), esf = (r, c) => new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), m.liso(c, .55)), cil = (r, h, c, r2) => new THREE.Mesh(new THREE.CylinderGeometry(r2 ?? r, r, h, 18), m.liso(c, .5)), caj = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m.liso(c, .7));
       const pon = (o, x, y, z) => { o.position.set(x, y, z); o.castShadow = true; return o; }, grupo = f => { const g = new THREE.Group(); f(g); return g; };
@@ -255,7 +241,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 5 · LOS HOGARES ───────────────── */
-  { n: 'Los hogares', luz: 'hogares', focos: [[-5.5,1.2,-8.6,-5.5,6.1,-5.4,420,54],[-2.5,1.2,-8.6,-2.5,6.1,-5.4,420,54],[0.5,1.2,-8.6,0.5,6.1,-5.4,420,54],[3.5,1.2,-8.6,3.5,6.1,-5.4,420,54],[6.4,1.2,-8.6,6.4,6.1,-5.4,420,54]], w: 20, d: 17, h: 6.4, pared: '#dfe8e6', puerta: 4, mira: [0, -8], rio: [[-5, -2.6], [-7.6, -8.4], [-4, -13.2], [3.4, -14.2]],
+  { n: 'Los hogares', luz: 'hogares', asc: ['izq', -3.6], focos: [[-5.5,1.2,-8.6,-5.5,6.1,-5.4,420,54],[-2.5,1.2,-8.6,-2.5,6.1,-5.4,420,54],[0.5,1.2,-8.6,0.5,6.1,-5.4,420,54],[3.5,1.2,-8.6,3.5,6.1,-5.4,420,54],[6.4,1.2,-8.6,6.4,6.1,-5.4,420,54]], w: 20, d: 17, h: 6.4, pared: '#dfe8e6', puerta: 4, mira: [0, -8], rio: [[-5, -2.6], [-7.6, -8.4], [-4, -13.2], [3.4, -14.2]],
     arma(S) {
       const m = S.m.mat, K = .27, BASE = 1.15, z = -8.6, X = i => -6.3 + i * 1.5;
       const MODOS = [
@@ -294,7 +280,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 6 · LOS 106 ARTÍCULOS ───────────────── */
-  { n: 'Los 106 artículos', luz: 'articulos', focos: [[-3.3,1,-4.6,-2,5.7,-3,240,42],[-3.5,1,-7.5,-2.2,5.7,-5.9,240,42],[-3.7,1,-10.4,-2.4,5.7,-8.8,240,42]], w: 17, d: 15, h: 6, pared: '#f1f1ef', puerta: -3.6, mira: [4, -7], rio: [[3.4, -3], [1, -8], [-3, -12]],
+  { n: 'Los 106 artículos', luz: 'articulos', asc: ['izq', -12], focos: [[-3.3,1,-4.6,-2,5.7,-3,240,42],[-3.5,1,-7.5,-2.2,5.7,-5.9,240,42],[-3.7,1,-10.4,-2.4,5.7,-8.8,240,42]], w: 17, d: 15, h: 6, pared: '#f1f1ef', puerta: -3.6, mira: [4, -7], rio: [[3.4, -3], [1, -8], [-3, -12]],
     arma(S) {
       const corto = t => String(t || '').split(/,? (?:el|la|los|las) cual(?:es)? |,? así:|\. /)[0].replace(/[,:;…]+$/, ''), m = S.m.mat, N = E.articulos.length, cols = 18, filas = Math.ceil(N / cols), W = 12.6, H = 4.3, cT = ['#1c8046', COL.rojo, '#3d6eb8', '#b07d12', '#6b2d8b', '#4d5462', '#8a919c'];
       const rango = P.titulos.map(t => { const a = t[2].match(/\d+/g).map(Number); return [a[0], a[1] || a[0]]; }), deT = n => Math.max(0, rango.findIndex(r => n >= r[0] && n <= r[1]));
@@ -313,7 +299,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 7 · EL CONGRESO ───────────────── */
-  { n: 'El Congreso', luz: 'congreso', w: 22, d: 25, h: 7, pared: '#a5835d', techo: '#2b231c', piso: '#9a7466', oscuro: true, iluminada: true, puerta: 0, mira: [0, -9], rio: [[-.4, -3], [.3, -9], [-.3, -16], [.2, -22]], luces: [-5.6, 5.6],
+  { n: 'El Congreso', luz: 'congreso', asc: ['izq', -6.6], w: 22, d: 25, h: 7, pared: '#a5835d', techo: '#2b231c', piso: '#9a7466', oscuro: true, iluminada: true, puerta: 0, mira: [0, -9], rio: [[-.4, -3], [.3, -9], [-.3, -16], [.2, -22]], luces: [-5.6, 5.6],
     focos: [[-5.6, .8, -9.5, -5.6, 6.6, -4.6, 900, 70], [5.6, .8, -9.5, 5.6, 6.6, -4.6, 1100, 75], [-5.6, .8, -20.5, -5.6, 6.6, -15.4, 900, 70], [5.6, .8, -20.5, 5.6, 6.6, -15.4, 1100, 75]],
     arma(S) {
       const m = S.m.mat, VC = E.votos, C = VC.camaras, cen = { senado: [-5.6, -8], camara: [5.6, -8], senado4: [-5.6, -19], camara4: [5.6, -19] };
@@ -343,7 +329,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 8 · LAS VOCES ───────────────── */
-  { n: 'Las voces', luz: 'voces', focos: [[0,0.8,-8.6,0,5.1,-6,420,60]], w: 15, d: 19, h: 5.4, pared: '#ece9e3', puerta: -4, mira: [0, -8], rio: [[3.6, -3], [2.4, -9], [-1, -15]],
+  { n: 'Las voces', luz: 'voces', asc: ['der', -18, true], focos: [[0,0.8,-8.6,0,5.1,-6,420,60]], w: 15, d: 19, h: 5.4, pared: '#ece9e3', puerta: -4, mira: [0, -8], rio: [[3.6, -3], [2.4, -9], [-1, -15]],
     arma(S) {
       const m = S.m.mat, quien = ['Miguel Gómez Martínez', 'Álvaro Uribe', 'David Racero', 'José Manuel Restrepo', 'ANDI', 'Fabio Arias', 'Sara Castellanos', 'Carlos Alberto Cuenca', 'Deisy Osorio', 'Fondo Monetario Internacional', 'Juan Carlos Ramírez', 'Iván Cepeda'];
       const por = { a: 0, m: 0, r: 0, i: 0 }; E.voces.forEach(v => por[v.p]++);
@@ -363,7 +349,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 9 · LAS ANTERIORES ───────────────── */
-  { n: 'Las anteriores', luz: 'anteriores', focos: [[-6.2,1.2,-3.8,-3.844,6.3,-2.4,480,58],[6.2,1.2,-3.8,3.844,6.3,-2.4,480,58],[-6.2,1.2,-8,-3.844,6.3,-6.6,480,58],[6.2,1.2,-8,3.844,6.3,-6.6,480,58],[-6.2,1.2,-12.2,-3.844,6.3,-10.799999999999999,480,58],[6.2,1.2,-12.2,3.844,6.3,-10.799999999999999,480,58],[-6.2,1.2,-16.4,-3.844,6.3,-14.999999999999998,480,58],[6.2,1.2,-16.4,3.844,6.3,-14.999999999999998,480,58],[1,1.8,-10.6,-0.6,6.3,-8.2,380,46]], w: 20, d: 20, h: 6.6, pared: '#e4e2dd', puerta: 0, mira: [.6, -10], rio: [[-2.6, -3], [-2, -9.5], [-.4, -15.5]],
+  { n: 'Las anteriores', luz: 'anteriores', asc: ['izq', -3], focos: [[-6.2,1.2,-3.8,-3.844,6.3,-2.4,480,58],[6.2,1.2,-3.8,3.844,6.3,-2.4,480,58],[-6.2,1.2,-8,-3.844,6.3,-6.6,480,58],[6.2,1.2,-8,3.844,6.3,-6.6,480,58],[-6.2,1.2,-12.2,-3.844,6.3,-10.799999999999999,480,58],[6.2,1.2,-12.2,3.844,6.3,-10.799999999999999,480,58],[-6.2,1.2,-16.4,-3.844,6.3,-14.999999999999998,480,58],[6.2,1.2,-16.4,3.844,6.3,-14.999999999999998,480,58],[1,1.8,-10.6,-0.6,6.3,-8.2,380,46]], w: 20, d: 20, h: 6.6, pared: '#e4e2dd', puerta: 0, mira: [.6, -10], rio: [[-2.6, -3], [-2, -9.5], [-.4, -15.5]],
     arma(S) {
       const m = S.m.mat, L = Array.isArray(E.tributarias) ? E.tributarias : E.tributarias?.lista || [], K = .155, RES = { aprobada: ['Aprobada', '#0c9c8f'], caida: ['Aprobada; la tumbó la Corte', COL.ambar], retirada: ['Retirada', COL.rojo], hundida: ['Hundida en el Congreso', COL.rojo] };
       titulo(S, 'der', -3, 'Sala 9', 'Las que vinieron antes', 'Ocho tributarias desde 2016. Las que siguen de pie se aprobaron. La altura es lo que buscaba cada una, en billones de su año.', 4, 2.9);
@@ -386,7 +372,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 10 · EL RELOJ ───────────────── */
-  { n: 'El reloj', luz: 'reloj', focos: [[0,0,-6,0,6.1,-5.2,240,70],[0,0,-12,0,6.1,-11.2,240,70],[0,0,-18,0,6.1,-17.2,240,70]], w: 15, d: 26, h: 6.4, pared: '#42454b', oscuro: true, puerta: 0, mira: [0, -12], rio: [[2, -2.6], [0, -5], [0, -12], [0, -21.5]], luces: [-6, 6],
+  { n: 'El reloj', luz: 'reloj', asc: ['izq', -9], focos: [[0,0,-6,0,6.1,-5.2,240,70],[0,0,-12,0,6.1,-11.2,240,70],[0,0,-18,0,6.1,-17.2,240,70]], w: 15, d: 26, h: 6.4, pared: '#42454b', oscuro: true, puerta: 0, mira: [0, -12], rio: [[2, -2.6], [0, -5], [0, -12], [0, -21.5]], luces: [-6, 6],
     arma(S) {
       const m = S.m.mat, et = LR.etapas(E), falta = LR.dias(E.hoy, LR.CIERRE);
       et.forEach((e, i) => {
@@ -402,7 +388,7 @@ export function salas(E, LR) {
     } },
   ];
 }
-import { maqueta as maq } from './motor.js?v=38';
+import { maqueta as maq } from './motor.js?v=45';
 function fusion(gs) {                  // une geometrías con índice en una sola
   const pos = [], nor = [], uv = [], ind = []; let b = 0;
   for (const g of gs) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const i of g.index.array) ind.push(i + b); b += g.attributes.position.count; }

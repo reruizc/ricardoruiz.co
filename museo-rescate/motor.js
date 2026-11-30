@@ -104,7 +104,7 @@ export class Museo {
       if (sig) this.caminable.push([s.def.puerta - 1.45, s.def.puerta + 1.45, s.z0 - s.d - GR - .6, s.z0 - s.d + .6]);
       s.def.arma(s);
     });
-    this.rio(rio);
+    this.salas.forEach(s => { if (s.def.asc) s.ascensor(); }); this.lazos.push((dt, p) => this.puertas(dt, p)); this.rio(rio);
   }
   rio(pts) {                         // el cauce: una cinta de luz en el piso que lleva de sala en sala
     const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], .014, p[1])), false, 'centripetal'), n = Math.round(c.getLength() * 3), P = [], U = [], I = [], an = .34;
@@ -134,6 +134,18 @@ export class Museo {
     const c = [b]; for (let k = ven[fin]; k !== ini; k = ven[k]) c.unshift(xz(k));
     const out = []; let p = a, i = 0; while (i < c.length) { let j = c.length - 1; while (j > i && !this.recto(p, c[j])) j--; out.push(c[j]); p = c[j]; i = j + 1; } return out;
   }
+  /* ───────── ascensores: una cabina detrás del muro de cada sala, todas iguales ───────── */
+  texAsc() {
+    if (this._ta) return this._ta; const T = {}, C = this.carteles, mate = (w, h, f, px = 300) => { const c = document.createElement('canvas'); c.width = Math.round(w * px); c.height = Math.round(h * px); const t = texLienzo(c), q = { t, pinta: () => { f(c.getContext('2d'), c.width, c.height, px); t.needsUpdate = true; }, m: new THREE.MeshBasicMaterial({ map: t, toneMapped: false }) }; q.pinta(); return q; };
+    const acero = (g, W, H, s) => { const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#c3c7cc'); q.addColorStop(.35, '#a3a8af'); q.addColorStop(1, '#6d727a'); g.fillStyle = q; g.fillRect(0, 0, W, H); for (let i = 0; i < 500; i++) { g.fillStyle = i % 2 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)'; g.fillRect(azar() * W, 0, 1 + azar() * 1.5, H); } const b = g.createLinearGradient(0, 0, W, 0); b.addColorStop(0, 'rgba(0,0,0,.35)'); b.addColorStop(.12, 'rgba(0,0,0,0)'); b.addColorStop(.88, 'rgba(0,0,0,0)'); b.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = b; g.fillRect(0, 0, W, H); };
+    T.acero = mate(3, 2.9, acero, 160); T.hoja = mate(.93, 2.86, acero, 220);
+    T.piso = mate(3, 3.4, (g, W, H) => { g.fillStyle = '#3b3f45'; g.fillRect(0, 0, W, H); for (let i = 0; i < 1500; i++) { g.fillStyle = azar() > .5 ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.1)'; g.fillRect(azar() * W, azar() * H, 2, 2); } const q = g.createRadialGradient(W / 2, H / 2, W * .2, W / 2, H / 2, W * .75); q.addColorStop(0, 'rgba(255,245,225,.16)'); q.addColorStop(1, 'rgba(0,0,0,.45)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }, 150);
+    T.techo = mate(3, 3.4, (g, W, H) => { g.fillStyle = '#24262a'; g.fillRect(0, 0, W, H); g.shadowColor = '#fff3dc'; g.shadowBlur = 60; g.fillStyle = '#fffaf0'; g.fillRect(W * .2, H * .2, W * .6, H * .6); }, 120);
+    T.cauce = mate(2.4, 2.07, C.cauce); T.rr = mate(2.4, 2.07, C.rr); T.tab = mate(1.4, 2.4, C.tablero); T.piso2 = mate(1.1, .3, C.pantalla); T.rot = mate(2, .42, C.rotulo); T.llama = mate(.62, .5, C.llama);
+    this.pintaTablero = T.tab.pinta; this.pisoAscensor = t => { this._piso = t; T.piso2.pinta(); }; return this._ta = T;
+  }
+  precarga(i) { const s = this.salas[i]; if (s.def.luz && this.luzBase && !s._pl) { s._pl = 1; aplicaLuz(this, s, this.luzBase); } }
+  puertas(dt) { const s = this.salas[this.actual], a = s && s.asc; for (const x of this.salas) if (x.asc && x !== s && x.asc.ab) { x.asc.ab = 0; x.asc.mueve(); } if (!a) return; const p = this.pos, c = a.local(p.x, p.z), cer = !this.viaje && Math.hypot(c[0], c[1]) < (c[1] < 0 ? 4 : 4.1); const ab = Math.max(0, Math.min(1, a.ab + (cer ? dt : -dt) * 1.15)); if (ab !== a.ab) { a.ab = ab; a.mueve(); } a.luces(dt, !!this.viaje && ab < .02); }
   camina(q) { this.cola = this.ruta(q); const s = this.cola.shift(); this.destino = { x: s[0], z: s[1] }; this.atasco = 0; }
   ir(i, sinMirar) {                  // saltar a la entrada de una sala
     const s = this.salas[clamp(i, 0, this.salas.length - 1)], pe = i ? this.salas[i - 1].def.puerta : 0, q = this.cerca(pe, s.z0 - 1.1);
@@ -167,12 +179,13 @@ export class Museo {
     if (o) { if (o.accion) o.accion(); if (!o.quieto) this.visita(o); this.alTocar(o); return; }
     if (u.piso) { const q = this.cerca(h.point.x, h.point.z); this.foco = null; this.camina(q); this.aro(q); }
   }
+  bajo(cx, cy, solo) { const b = this.canvas.getBoundingClientRect(), r = new THREE.Raycaster(); r.setFromCamera({ x: (cx - b.left) / b.width * 2 - 1, y: -((cy - b.top) / b.height * 2 - 1) }, this.cam); const h = r.intersectObjects(solo ? [solo] : this.salas.filter(s => s.g.visible).flatMap(s => s.golpe), false)[0]; if (!h || !h.object.userData.arrastra || h.distance > 9) return null; h.object.userData.arrastra(h.uv); return h.object; }
   aro(q) { if (!this._aro) { this._aro = new THREE.Mesh(new THREE.RingGeometry(.17, .23, 40), new THREE.MeshBasicMaterial({ color: COL.cauce, transparent: true, depthWrite: false, toneMapped: false })); this._aro.rotation.x = -PI / 2; this.escena.add(this._aro); } this._aro.position.set(q[0], .03, q[1]); this._aro.material.opacity = 1; }
 
   controles(palanca, perilla) {
     const c = this.canvas; let ges = null;
-    c.addEventListener('pointerdown', e => { if (!this.dentro) return; ges = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), arr: false }; try { c.setPointerCapture(e.pointerId); } catch (_) {} });
-    c.addEventListener('pointermove', e => { if (!ges || e.pointerId !== ges.id) return; const dx = e.clientX - ges.x, dy = e.clientY - ges.y; ges.x = e.clientX; ges.y = e.clientY; if (!ges.arr && Math.hypot(e.clientX - ges.x0, e.clientY - ges.y0) > 7) { ges.arr = true; this.foco = null; c.classList.add('arrastra'); } if (ges.arr) { const k = TACTIL ? .005 : .0032; this.pos.yaw += dx * k; this.pos.pitch = clamp(this.pos.pitch + dy * k, -1.15, 1.15); } });
+    c.addEventListener('pointerdown', e => { if (!this.dentro) return; ges = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), arr: false }; const bar = this.bajo(e.clientX, e.clientY); if (bar) { ges.barra = bar; ges.arr = true; } try { c.setPointerCapture(e.pointerId); } catch (_) {} });
+    c.addEventListener('pointermove', e => { if (!ges || e.pointerId !== ges.id) return; if (ges.barra) { this.bajo(e.clientX, e.clientY, ges.barra); return; } const dx = e.clientX - ges.x, dy = e.clientY - ges.y; ges.x = e.clientX; ges.y = e.clientY; if (!ges.arr && Math.hypot(e.clientX - ges.x0, e.clientY - ges.y0) > 7) { ges.arr = true; this.foco = null; c.classList.add('arrastra'); } if (ges.arr) { const k = TACTIL ? .005 : .0032; this.pos.yaw += dx * k; this.pos.pitch = clamp(this.pos.pitch + dy * k, -1.15, 1.15); } });
     const fin = e => { if (!ges || e.pointerId !== ges.id) return; const g = ges; ges = null; c.classList.remove('arrastra'); if (!g.arr && performance.now() - g.t < 600 && e.type === 'pointerup') this.tocar(e.clientX, e.clientY); };
     c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', fin); c.addEventListener('contextmenu', e => e.preventDefault());
     const USA = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'];
@@ -197,7 +210,7 @@ export class Museo {
 /* ───────── objetos modelados en Blender (tools/museo-rescate/objetos.py) ───────── */
 let LIB = null;
 export async function cargaObjetos(base) { try { const [j, b] = await Promise.all([fetch(base + 'objetos.json' + VL).then(r => r.ok ? r.json() : Promise.reject(r.status)), fetch(base + 'objetos.binz' + VL).then(r => r.arrayBuffer()).then(async a => { const u = new Uint8Array(a); return u[0] === 0x1f && u[1] === 0x8b ? await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : a; })]); LIB = { j, b, tex: {}, mat: {} }; } catch (e) { console.warn('objetos', e); } }
-const VL = '?v=17';
+const VL = '?v=20';
 function etiqueta(t, c) {
   return LIB.tex[t + c] || (LIB.tex[t + c] = texLienzo(lienzo(256, 256, (g, w, h) => {
     g.fillStyle = c; g.fillRect(0, 0, w, h); const luz = (n => ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11))(parseInt(c.slice(1).length === 3 ? c.slice(1).replace(/./g, '$&$&') : c.slice(1), 16)), k = luz > 150 ? '#23262b' : '#ffffff';
@@ -284,8 +297,10 @@ export class Sala {
     const piso = new THREE.Mesh(new THREE.PlaneGeometry(w, d), osc && !def.piso ? m.mat.pisoOsc() : m.mat.piso(def.piso)); piso.material.map.repeat.set(w / 4, d / 4); piso.material.map.wrapS = piso.material.map.wrapT = THREE.RepeatWrapping;
     piso.rotation.x = -PI / 2; piso.position.set(0, 0, -d / 2); piso.receiveShadow = true; piso.userData.piso = piso.userData.atlas = true; this.add(piso, true);
     const c = new THREE.Mesh(new THREE.PlaneGeometry(w, d), techo); c.rotation.x = PI / 2; c.position.set(0, h, -d / 2); c.userData.atlas = true; this.add(c);
-    const lado = (x, ry) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(d, h), muro); q.rotation.y = ry; q.position.set(x, h / 2, -d / 2); q.receiveShadow = q.userData.atlas = true; this.add(q, true); };
-    lado(-w / 2, PI / 2); lado(w / 2, -PI / 2);
+    const HA = 2.86, hz = def.asc ? [def.asc[1] + .93, def.asc[1] - .93] : null;      // el hueco del ascensor
+    const tira = (x, ry, a, b, y0, y1) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(a - b, y1 - y0), muro), uv = q.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setY(k, (y0 + (y1 - y0) * uv.getY(k)) / h); q.rotation.y = ry; q.position.set(x, (y0 + y1) / 2, (a + b) / 2); q.receiveShadow = q.userData.atlas = true; this.add(q, true); };
+    const lado = (x, ry, n) => { if (!hz || def.asc[0] !== n) return tira(x, ry, 0, -d, 0, h); tira(x, ry, 0, hz[0], 0, h); tira(x, ry, hz[1], -d, 0, h); tira(x, ry, hz[0], hz[1], HA, h); };
+    lado(-w / 2, PI / 2, 'izq'); lado(w / 2, -PI / 2, 'der');
     const frente = (z, ry, px, hay) => {
       const trozo = (x0, x1, y0, y1) => { if (x1 - x0 < .01) return; const q = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), muro), uv = q.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setY(k, (y0 + (y1 - y0) * uv.getY(k)) / h); q.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); q.rotation.y = ry; q.receiveShadow = q.userData.atlas = true; this.add(q, true); };
       if (!hay) return trozo(-w / 2, w / 2, 0, h); trozo(-w / 2, px - AP / 2, 0, h); trozo(px + AP / 2, w / 2, 0, h); trozo(px - AP / 2, px + AP / 2, HP, h);
@@ -297,8 +312,27 @@ export class Sala {
       const u = this.caja(AP, .02, GR, x, -.009, z, gm, { sombra: false }); u.userData.piso = true;
       this.panel({ x, y: HP + .42, z: -d + .03, w: 2.7, h: .42, fondo: null, sinObra: true, margen: .02, centro: true, medio: true, bloques: [{ t: 'k', s: 'Sala ' + (sig.i + 1), c: osc ? COL.cauce : COL.teal }, { t: 'h2', s: sig.def.n, s2: .17, c: osc ? '#fff' : COL.tinta }] });
     }
-    const zoc = m.mat.liso(osc ? '#101114' : '#77797c', .8); for (const x of [-w / 2 + .02, w / 2 - .02]) this.caja(.04, .1, d, x, .05, -d / 2, zoc, { sombra: false, golpe: false });
+    const zoc = m.mat.liso(osc ? '#101114' : '#77797c', .8); for (const [x, n] of [[-w / 2 + .02, 'izq'], [w / 2 - .02, 'der']]) for (const [a, b] of hz && def.asc[0] === n ? [[0, hz[0]], [hz[1], -d]] : [[0, -d]]) this.caja(.04, .1, a - b, x, .05, (a + b) / 2, zoc, { sombra: false, golpe: false });
     for (const x of def.luces || [-w / 4, w / 4]) { this.caja(.16, .05, d - 2.4, x, h - .04, -d / 2, m.mat.luz(osc && !def.iluminada ? '#6b7f84' : osc ? '#fff0da' : '#ffffff'), { sombra: false, golpe: false }).userData.lampara = 1; }
+  }
+  ascensor() {
+    const [lado, z] = this.def.asc, m = this.m, T = m.texAsc(), W = 3, D = 3.4, H = 2.9, th = lado === 'izq' ? PI / 2 : -PI / 2, px = (lado === 'izq' ? -1 : 1) * this.w / 2, G = new THREE.Group(); G.position.set(px, 0, z); G.rotation.y = th; this.g.add(G);
+    const osc = new THREE.MeshBasicMaterial({ color: '#1d1f23' }), luz = m.mat.luz(COL.cauce), pon = (geo, mat, x, y, zz, rx = 0, ry = 0) => { const q = new THREE.Mesh(geo, mat); q.position.set(x, y, zz); q.rotation.set(rx, ry, 0); G.add(q); return q; }, pl = (w, h) => new THREE.PlaneGeometry(w, h), bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), toca = (q, f) => { Object.assign(q.userData, f); this.golpe.push(q); return q; };
+    toca(pon(pl(W, D), T.piso.m, 0, .012, -D / 2 - .16, -PI / 2), { piso: true }); toca(pon(pl(1.86, .34), T.piso.m, 0, .012, -.1, -PI / 2), { piso: true }); pon(pl(W, D), T.techo.m, 0, H, -D / 2 - .16, PI / 2);
+    pon(pl(W, H), T.acero.m, 0, H / 2, -D - .16); pon(pl(D, H), T.acero.m, -W / 2, H / 2, -D / 2 - .16, 0, PI / 2); pon(pl(D, H), T.acero.m, W / 2, H / 2, -D / 2 - .16, 0, -PI / 2);
+    for (const k of [-1, 1]) { pon(pl(W / 2 - .93, H), T.acero.m, k * (W / 2 + .93) / 2, H / 2, -.17, 0, PI); pon(bx(.04, 2.86, .18), osc, k * .94, 1.43, -.085); pon(bx(.14, 3, .06), osc, k * 1, 1.5, .02); pon(bx(.03, 2.9, .03), luz, k * .925, 1.45, .055); pon(bx(.05, .05, D - .5), T.acero.m, k * (W / 2 - .06), .5, -D / 2 - .16); }
+    pon(bx(2.14, .62, .06), osc, 0, 3.16, .02); pon(bx(1.86, .03, .03), luz, 0, 2.885, .055); pon(pl(2, .42), T.rot.m, 0, 3.18, .055);
+    const abre = () => m.alLlamar && m.alLlamar(this.i); if (!this.def.asc[2]) toca(pon(pl(.62, .5), T.llama.m, 1.5, 1.35, .03), { obra: { quieto: true, accion: abre } });
+    const pu = [-1, 1].map(k => toca(pon(bx(.93, 2.86, .05), T.hoja.m, k * .465, 1.43, -.1), { obra: { quieto: true, accion: abre } }));
+    pon(bx(1.5, 2.5, .04), osc, 0, 1.6, -D - .13); toca(pon(pl(1.4, 2.4), T.tab.m, 0, 1.6, -D - .105), { porUv: uv => { const i = Math.round(((1 - uv.y) * 2.4 - .42) / .203); return i >= 0 && i < m.salas.length ? { quieto: true, accion: () => m.alAscensor && m.alAscensor(i) } : null; } });
+    pon(pl(1.1, .3), T.piso2.m, 0, 2.72, -.175, 0, PI);
+    for (const [k, t, o] of [[-1, T.cauce, m.carteles.oCauce], [1, T.rr, m.carteles.oRr]]) { const ec = innerHeight > innerWidth * 1.25 ? .84 : 1; pon(bx(.04, 2.17 * ec, 2.5 * ec), osc, k * (W / 2 - .02), 1.72, -D / 2 - .16); toca(pon(pl(2.4 * ec, 2.07 * ec), t.m, k * (W / 2 - .045), 1.72, -D / 2 - .16, 0, -k * PI / 2), { obra: { sala: this.i, quieto: true, oculta: true, ...o } }); }
+    const ras = [0, 1, 2].map(() => { const q = pon(bx(.03, .5, .012), m.mat.luz('#fff3d6'), 0, 1.4, -.13); q.visible = false; return q; });
+    const zw = this.z0 + z, sg = lado === 'izq' ? 1 : -1, rect = (l0, l1, a) => { const x0 = px + sg * l0, x1 = px + sg * l1; return [Math.min(x0, x1), Math.max(x0, x1), zw - a, zw + a]; };
+    m.caminable.push(rect(-D + .25, -.5, W / 2 - .4), rect(-1, .7, .52)); const hoja = rect(-.16, -.04, .93), hj = [...hoja]; m.choques.push(hoja); let tv = 0;
+    const A = this.asc = { ab: 0, D, W, th, local: (x, zz) => { const dx = x - px, dz = zz - zw; return [dx * Math.cos(th) - dz * Math.sin(th), dx * Math.sin(th) + dz * Math.cos(th)]; }, mundo: (lx, lz) => ({ x: px + lx * Math.cos(th) + lz * Math.sin(th), z: zw - lx * Math.sin(th) + lz * Math.cos(th) }), adentro: p => { const c = A.local(p.x, p.z); return c[1] < -.4 && c[1] > -D && Math.abs(c[0]) < W / 2; },
+      mueve: () => { const e = A.ab * A.ab * (3 - 2 * A.ab); pu.forEach((q, j) => { const k = j ? 1 : -1; q.scale.x = 1 - .93 * e; q.position.x = k * (.465 + .43 * e); }); if (A.ab > .55) hoja[0] = hoja[1] = 1e4; else { hoja[0] = hj[0]; hoja[1] = hj[1]; } },
+      luces: (dt, v) => { tv += dt; ras.forEach((q, i) => { q.visible = v; q.position.y = 2.6 - (tv * 1.5 + i / 3) % 1 * 2.3; }); } };
   }
   muro(lado, u, y = 1.65) { const w2 = this.w / 2 - .06; return lado === 'izq' ? { x: -w2, y, z: u, ry: PI / 2 } : lado === 'der' ? { x: w2, y, z: u, ry: -PI / 2 } : lado === 'frente' ? { x: u, y, z: -.06, ry: PI } : { x: u, y, z: -this.d + .06, ry: 0 }; }
   mundo(x, y, z) { return new THREE.Vector3(x, y, this.z0 + z); }

@@ -20,3 +20,5 @@
 - **Viaje en el ascensor:** `viaja(i)` en el HTML (9 s, con música y los dos carteles; «Llegar ya» y «Silenciar»). La música es `museo-rescate/audio/ascensor.mp3`: 10 s de un video de YouTube sin licencia declarada; para cambiarla basta reemplazar ese archivo.
 - **Cuadro de la entrada:** `museo-rescate/obras/yeisongnz.webp`, imagen tomada de la cuenta de Instagram @yeisongnz.
 - **Precios del mercado:** `PRE` en `salas.js`. Los de hoy son de referencia; el resultado sale de las tarifas del proyecto (arts. 27-37, 42, 45, 46, 56 y 106) y del Estatuto vigente (22 UVT celular, 50 UVT computador, internet estratos 1-3). Cerveza: Fedecom vía RCN. Licores y cigarrillos: exposición, pp. 66 y 71.
+- **Ascensores:** `asc: [muro, z]` en cada sala; la cabina (3 × 3,4 m) la arma `Sala.ascensor()` en motor.js detrás del muro, con las mismas texturas en todas. `viaja(i)` pasa de una cabina a otra a mitad del viaje, con las puertas cerradas. Si se mueve un ascensor hay que rehacer la luz de esa sala (el muro cambia).
+- **Cuadro de la sala 2:** `obras/venus.webp` (Botticelli, dominio público) y una barra que se arrastra; cien pedazos, en rojo los que se van en intereses.
