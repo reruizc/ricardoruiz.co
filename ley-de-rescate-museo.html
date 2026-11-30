@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Museo de la Ley de Rescate · Caudal × Cauce</title>
+  <meta name="description" content="Recorra en 3D la Ley de Rescate: la deuda, el IVA, los hogares, los 106 artículos y las noventa sillas que la votan. Cada pieza con su fuente." />
+  <link rel="canonical" href="https://ricardoruiz.co/ley-de-rescate-museo.html" />
+  <meta property="og:title" content="Museo de la Ley de Rescate" />
+  <meta property="og:description" content="Diez salas en 3D para entender el proyecto de ley, pieza por pieza y con su fuente." />
+  <meta property="og:image" content="https://ricardoruiz.co/imagenes/museo-ley-de-rescate.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#15171a" />
+  <style>
+    @font-face{font-family:'HN';src:url('fonts/helveticaneue.woff2') format('woff2');font-weight:400;font-display:swap}
+    @font-face{font-family:'HN';src:url('fonts/helveticaneue-bold.woff2') format('woff2');font-weight:700;font-display:swap}
+    :root{--noche:#15171a;--grafito:#2b2d31;--papel:#f0f0f0;--tinta:#14161c;--cauce:#1ffce3;--teal:#008074;--gris:#9aa1ac;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px)}
+    *{box-sizing:border-box;margin:0}html,body{height:100%}[hidden]{display:none!important}
+    body{font-family:'HN','Helvetica Neue',Helvetica,Arial,sans-serif;background:var(--noche);color:#fff;overflow:hidden;-webkit-tap-highlight-color:transparent}
+    button,a{font:inherit;color:inherit}button{cursor:pointer}
+    :focus-visible{outline:2px solid var(--cauce);outline-offset:3px}
+    #museo{position:fixed;inset:0;height:100dvh;overflow:hidden}
+    #lienzo{display:block;width:100%;height:100%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}#lienzo.arrastra{cursor:grabbing}
+    .barra{position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-start;gap:1rem;padding:14px calc(16px + var(--sr)) 40px calc(18px + var(--sl));pointer-events:none;background:linear-gradient(rgba(10,11,13,.62),rgba(10,11,13,0))}
+    .barra .donde{flex:1;min-width:0}.barra small{display:block;color:var(--cauce);font-size:.8rem;font-weight:700}.barra b{display:block;font-size:1.2rem;line-height:1.2;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+    .barra .bs{display:flex;gap:8px;pointer-events:auto}
+    .bt{border:1px solid rgba(255,255,255,.28);background:rgba(21,23,26,.78);color:#fff;border-radius:99px;padding:.55rem .95rem;font-size:.86rem;font-weight:700;text-decoration:none;white-space:nowrap}
+    .bt:hover{border-color:var(--cauce);color:var(--cauce)}.bt.lleno{background:var(--cauce);border-color:var(--cauce);color:var(--tinta)}.bt.lleno:hover{background:#fff;border-color:#fff;color:var(--tinta)}
+    .pasos{position:absolute;left:50%;bottom:calc(20px + var(--sb));transform:translateX(-50%);display:flex;gap:8px}
+    #pista{position:absolute;left:50%;bottom:calc(78px + var(--sb));transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);background:rgba(21,23,26,.82);padding:.55rem 1rem;border-radius:99px;font-size:.9rem;pointer-events:none;transition:opacity .8s;text-align:center}
+    #palanca{position:absolute;left:calc(20px + var(--sl));bottom:calc(84px + var(--sb));width:112px;height:112px;border-radius:50%;background:rgba(21,23,26,.5);border:1.5px solid rgba(31,252,227,.6);touch-action:none}#perilla{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:var(--cauce);opacity:.9}
+    /* ficha de la pieza */
+    .ficha{position:absolute;right:calc(18px + var(--sr));bottom:calc(20px + var(--sb));width:min(390px,calc(100% - 36px));max-height:min(62dvh,560px);overflow:auto;background:#fff;color:var(--tinta);border-radius:14px;padding:1.15rem 1.25rem 1.2rem;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+    .ficha .k{color:var(--teal);font-weight:700;font-size:.8rem;padding-right:2.2rem}.ficha h2{font-size:1.28rem;line-height:1.18;margin:.25rem 1.6rem .55rem 0;text-wrap:balance}.ficha p{font-size:.95rem;line-height:1.5;color:#3b414d}
+    .ficha img{float:right;width:84px;height:100px;object-fit:cover;object-position:50% 15%;border-radius:8px;margin:.2rem 0 .5rem .9rem}
+    .ficha .fu{font-size:.8rem;color:#667085;margin-top:.8rem;line-height:1.4;clear:both}.ficha .fu a{color:var(--teal)}
+    .ficha .ir{display:inline-block;margin-top:.85rem;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;font-size:.88rem;padding:.55rem 1rem;border-radius:99px}.ficha .ir:hover{background:var(--tinta)}
+    .x{position:absolute;top:.7rem;right:.75rem;width:34px;height:34px;border-radius:50%;border:0;background:#eceef1;font-size:1.15rem;line-height:1;color:var(--tinta)}.x:hover{background:var(--cauce)}
+    /* plano de salas */
+    .cajon{position:absolute;top:0;right:0;bottom:0;width:min(430px,100%);background:var(--papel);color:var(--tinta);overflow:auto;padding:1.4rem calc(1.4rem + var(--sr)) 2rem 1.4rem;box-shadow:-20px 0 60px rgba(0,0,0,.45)}
+    .cajon h2{font-size:1.5rem;margin-bottom:.9rem}.cajon ol{list-style:none;padding:0;border-left:4px solid var(--cauce);margin-left:.35rem}
+    .cajon li{padding:.1rem 0 .1rem .9rem}.cajon li>button{width:100%;text-align:left;border:0;background:none;padding:.55rem .6rem;border-radius:8px;font-size:1.02rem;font-weight:700;display:flex;gap:.7rem}.cajon li>button i{font-style:normal;color:var(--teal);min-width:1.4em}.cajon li>button:hover,.cajon li.on>button{background:#fff}
+    .cajon details{margin:0 0 .4rem 2.7rem;font-size:.9rem}.cajon summary{cursor:pointer;color:#667085;padding:.15rem 0}.cajon details button{display:block;width:100%;border:0;background:none;text-align:left;padding:.28rem 0;color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+    /* portada */
+    #portada{position:absolute;inset:0;overflow:auto;display:grid;align-items:center;background:linear-gradient(90deg,rgba(15,17,20,.95) 0%,rgba(15,17,20,.86) 45%,rgba(15,17,20,.25) 100%);transition:opacity .7s;padding:28px calc(24px + var(--sr)) 28px calc(24px + var(--sl))}#portada.fuera{opacity:0;pointer-events:none}
+    .caja{position:relative;width:min(720px,100%);margin:0 auto 0 clamp(0px,7vw,120px)}
+    .caja img{height:34px;display:block;margin-bottom:2rem}
+    .caja h1{font-size:clamp(2.5rem,8.2vw,5.2rem);line-height:.95;letter-spacing:-.03em;text-wrap:balance}.caja h1 em{font-style:normal;color:var(--cauce)}
+    .caja .lead{font-size:clamp(1.02rem,2.3vw,1.25rem);line-height:1.5;color:#d4d8de;margin:1.2rem 0 1.6rem;max-width:34em}
+    #prog{height:4px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden;max-width:360px}#prog i{display:block;height:100%;width:0;background:var(--cauce);transition:width .3s}
+    #estado{font-size:.9rem;color:var(--gris);margin:.6rem 0 1rem;min-height:1.3em}
+    .acc{display:flex;flex-wrap:wrap;gap:10px}.acc .bt{font-size:1rem;padding:.85rem 1.4rem}
+    .como{margin-top:1.8rem;font-size:.93rem;line-height:1.6;color:#b9bfc8;max-width:40em}.como kbd{font:inherit;font-weight:700;color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:4px;padding:0 .4em}
+    /* versión en lista */
+    #lista{position:fixed;inset:0;overflow:auto;background:var(--papel);color:var(--tinta);padding:1.6rem}#lista .in{max-width:760px;margin:0 auto}#lista h1{font-size:2rem;margin:1rem 0}#lista h2{margin:2rem 0 .6rem;font-size:1.35rem}#lista article{padding:.9rem 0;border-top:1px solid rgba(17,20,28,.14)}#lista h3{font-size:1.05rem}#lista p{line-height:1.55;color:#3b414d;margin-top:.3rem}#lista small,#lista small a{color:#667085}
+    #lista .bt{background:var(--tinta)}
+    #fundido{position:absolute;inset:0;background:#15171a;opacity:0;pointer-events:none;transition:opacity .28s}
+    @media(max-width:720px){.caja{margin:0}#portada{background:linear-gradient(rgba(15,17,20,.72),rgba(15,17,20,.94) 40%)}#pista{bottom:auto;top:84px}.ficha{right:10px;left:10px;width:auto;bottom:calc(72px + var(--sb));max-height:44dvh;padding:1rem 1.05rem}.barra b{font-size:1.05rem}.barra .bt.sec{display:none}#palanca{bottom:calc(78px + var(--sb))}body.conficha #palanca{display:none}.ficha img{width:70px;height:84px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+  </style>
+  <script defer src="/track.js"></script>
+</head>
+<body>
+  <div id="museo">
+    <canvas id="lienzo" aria-label="Recorrido en 3D por el museo de la Ley de Rescate"></canvas>
+    <header class="barra" id="barra" hidden><div class="donde"><small id="d-k"></small><b id="d-n"></b></div><div class="bs"><button class="bt" id="b-salas" type="button">Salas</button><button class="bt sec" id="b-ayuda" type="button">Ayuda</button><a class="bt sec" href="ley-de-rescate-avance.html">Salir</a></div></header>
+    <div class="pasos" id="pasos" hidden><button class="bt" id="b-ant" type="button" aria-label="Sala anterior">←</button><button class="bt lleno" id="b-sig" type="button">Siguiente pieza</button><button class="bt" id="b-des" type="button" aria-label="Sala siguiente">→</button></div>
+    <p id="pista" hidden></p>
+    <div id="palanca" hidden><div id="perilla"></div></div>
+    <aside class="ficha" id="ficha" aria-live="polite" hidden></aside>
+    <aside class="cajon" id="cajon" aria-label="Salas del museo" hidden></aside>
+    <div id="fundido"></div>
+    <section id="portada">
+      <div class="caja">
+        <img src="imagenes/marca/caudal-logo-transparente.png" alt="Caudal //cauce" />
+        <h1>Museo de la <em>Ley de Rescate</em></h1>
+        <p class="lead">Diez salas para caminar por el proyecto que discute el Congreso: la deuda, el mercado, los hogares, los artículos y las noventa sillas que lo votan. Cada pieza lleva su fuente.</p>
+        <div id="prog" aria-hidden="true"><i></i></div><p id="estado" role="status">Abriendo las salas…</p>
+        <div class="acc"><button class="bt lleno" id="b-entrar" type="button" hidden>Entrar al museo</button><button class="bt" id="b-lista" type="button" hidden>Leerlo en lista</button></div>
+        <p class="como" id="como"></p>
+      </div>
+    </section>
+  </div>
+  <section id="lista" hidden></section>
+
+  <script src="ley-rescate-base.js?v=90261130"></script>
+  <script type="module">
+    import { Museo, TACTIL, esc } from './museo-rescate/motor.js?v=9';
+    import { salas } from './museo-rescate/salas.js?v=9';
+    const $ = s => document.querySelector(s), LR = window.LR, espera = ms => new Promise(r => setTimeout(r, ms));
+    const prog = (p, t) => { $('#prog i').style.width = p + '%'; if (t) $('#estado').textContent = t; };
+    $('#como').innerHTML = TACTIL ? 'Camine con la palanca, arrastre para mirar y toque una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.' : 'Camine con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o las flechas, arrastre para mirar y haga clic en una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.';
+    let M, defs, E, iPar = -1;
+
+    function ficha(o) {
+      if (o.antes) o.antes(o);
+      const f = $('#ficha'); if (!o.titulo) return;
+      const ext = u => /^https?:/.test(u || '') ? ' target="_blank" rel="noopener"' : ' target="_blank"', ir = o.url2 || (o.enlace && o.url);
+      f.innerHTML = `<button class="x" type="button" aria-label="Cerrar">×</button><div class="k">${esc(o.k || '')}</div><h2>${esc(o.titulo)}</h2>${o.foto ? `<img src="${esc(o.foto)}" alt="" />` : ''}<p>${esc(o.texto || '')}</p>${o.fuente ? `<p class="fu">Fuente: ${o.url && !(o.enlace && !o.url2) ? `<a href="${esc(o.url)}"${ext(o.url)}>${esc(o.fuente)}</a>` : esc(o.fuente)}</p>` : ''}${ir && o.enlace ? `<a class="ir" href="${esc(ir)}"${ext(ir)}>${esc(o.enlace)}</a>` : ''}`;
+      f.hidden = false; f.scrollTop = 0; document.body.classList.add('conficha'); f.querySelector('.x').onclick = cierra; const i = paradas().indexOf(o); if (i >= 0) iPar = i;
+    }
+    const cierra = () => { $('#ficha').hidden = true; document.body.classList.remove('conficha'); };
+    const paradas = () => M.obras.filter(o => o.parada !== false && o.parada !== undefined && o.parada);
+    async function saltar(i) { $('#fundido').style.opacity = 1; await espera(300); M.ir(i); M.salas[i].pintaTodo(); $('#fundido').style.opacity = 0; }
+    async function verPieza(o) { if (o.sala !== M.actual) await saltar(o.sala); if (o.alParar) o.alParar(); M.visita(o); ficha(o); }
+    function cajon(abre) {
+      const c = $('#cajon'); c.hidden = !abre; if (!abre) return; cierra();
+      c.innerHTML = `<button class="x" type="button" aria-label="Cerrar">×</button><h2>Las diez salas</h2><ol>${defs.map((d, i) => `<li class="${i === M.actual ? 'on' : ''}"><button type="button" data-s="${i}"><i>${i + 1}</i>${esc(d.n)}</button><details><summary>${M.salas[i].obras.filter(o => o.parada).length} piezas del recorrido</summary>${M.salas[i].obras.map((o, k) => o.parada ? `<button type="button" data-o="${i}.${k}">${esc(o.titulo)}</button>` : '').join('')}</details></li>`).join('')}</ol><p style="margin-top:1.2rem"><a href="ley-de-rescate-avance.html" style="color:var(--teal)">Salir al seguimiento de la ley</a></p>`;
+      c.querySelector('.x').onclick = () => cajon(false);
+      c.onclick = e => { const s = e.target.closest('[data-s]'), o = e.target.closest('[data-o]'); if (s) { cajon(false); saltar(Number(s.dataset.s)); } else if (o) { const [a, b] = o.dataset.o.split('.').map(Number); cajon(false); verPieza(M.salas[a].obras[b]); } };
+      c.querySelector('button').focus();
+    }
+    function lista() {
+      const L = $('#lista'); L.innerHTML = `<div class="in"><button class="bt" type="button" id="l-volver">Volver al museo</button><h1>El museo, en lista</h1>${defs.map((d, i) => `<h2>${i + 1}. ${esc(d.n)}</h2>${M.salas[i].obras.map(o => { if (o.antes) o.antes(o); return `<article><h3>${esc(o.titulo)}</h3><p>${esc(o.texto || '')}</p>${o.fuente ? `<small>Fuente: ${o.url ? `<a href="${esc(o.url)}">${esc(o.fuente)}</a>` : esc(o.fuente)}</small>` : ''}</article>`; }).join('')}`).join('')}</div>`;
+      L.hidden = false; $('#l-volver').onclick = () => { L.hidden = true; };
+    }
+    function entrar() { M.dentro = true; $('#portada').classList.add('fuera'); setTimeout(() => $('#portada').style.visibility = 'hidden', 750); for (const s of ['#barra', '#pasos', '#pista']) $(s).hidden = false; $('#palanca').hidden = !TACTIL; $('#pista').textContent = TACTIL ? 'Palanca para caminar · arrastre para mirar' : 'W A S D para caminar · arrastre para mirar · clic en una pieza'; setTimeout(() => { $('#pista').style.opacity = 0; }, 6500); setTimeout(() => { $('#pista').hidden = true; }, 7500); }
+
+    try {
+      prog(12, 'Leyendo el seguimiento de la ley…');
+      const [r] = await Promise.all([fetch('ley-rescate-data/estado.json?v=' + Math.floor(Date.now() / 6e5)), Promise.race([Promise.all([document.fonts.load('400 20px HN'), document.fonts.load('700 20px HN')]), espera(2500)])]);
+      if (!r.ok) throw new Error('estado ' + r.status); E = await r.json();
+      const hb = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10); E.dato = E.hoy; if (hb > E.hoy) E.hoy = hb;
+      prog(48, 'Levantando las salas…'); await espera(30);
+      M = new Museo($('#lienzo')); defs = salas(E, LR); M.levanta(defs); prog(82, 'Colgando las piezas…'); await espera(30);
+      M.alCambiar = i => { $('#d-k').textContent = `Sala ${i + 1} de ${defs.length}`; $('#d-n').textContent = defs[i].n; if (M.dentro) history.replaceState(null, '', '#sala=' + (i + 1)); $('#b-ant').disabled = i === 0; $('#b-des').disabled = i === defs.length - 1; };
+      M.alTocar = ficha; M.controles($('#palanca'), $('#perilla'));
+      const h = location.hash.match(/sala=(\d+)/), ini = h ? Math.min(defs.length, Math.max(1, Number(h[1]))) - 1 : 0; M.salas[1].pintaTodo(); M.ir(1); let tp = 0; const mov = !matchMedia('(prefers-reduced-motion:reduce)').matches; M.paseo = (dt, p) => { if (mov) tp += dt; p.x = -.2 + Math.sin(tp * .16) * .5; p.z = M.salas[1].z0 - 4 - (1 - Math.cos(tp * .12)) * 3.2; p.yaw = Math.sin(tp * .1) * .12 - .02; p.pitch = .05; }; M.arranca();
+      let ya = false; $('#b-entrar').onclick = () => { if (!ya) { ya = true; M.paseo = null; M.ir(ini); M.salas[ini].pintaTodo(); } entrar(); }; $('#b-lista').onclick = lista; $('#b-salas').onclick = () => cajon($('#cajon').hidden); $('#b-ayuda').onclick = () => { $('#portada').style.visibility = ''; $('#portada').classList.remove('fuera'); M.dentro = false; M.teclas.clear(); $('#b-entrar').textContent = 'Volver al museo'; };
+      $('#b-ant').onclick = () => { cierra(); saltar(Math.max(0, M.actual - 1)); }; $('#b-des').onclick = () => { cierra(); saltar(Math.min(defs.length - 1, M.actual + 1)); };
+      $('#b-sig').onclick = () => { const P = paradas(); let i = iPar + 1; const cur = P[iPar]; if (!cur || cur.sala !== M.actual) { i = P.findIndex(o => o.sala >= M.actual); } if (i >= P.length || i < 0) i = 0; iPar = i; verPieza(P[i]); };
+      addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#cajon').hidden) cajon(false); else cierra(); } });
+      prog(100, 'El museo está listo.'); $('#prog').hidden = true; $('#b-entrar').hidden = $('#b-lista').hidden = false;
+      window.__museo = M;
+    } catch (e) {
+      console.error(e); $('#prog').hidden = true; $('#estado').innerHTML = M ? 'Este navegador no pudo abrir el recorrido en 3D.' : 'No se pudo abrir el museo. Pruebe con Chrome o Safari actualizados, o lea <a href="ley-de-rescate-avance.html" style="color:var(--cauce)">el seguimiento de la ley</a>.';
+    }
+  </script>
+</body>
+</html>

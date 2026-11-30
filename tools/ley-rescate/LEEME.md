@@ -154,3 +154,11 @@ canasta, insumos, prepagada y mascotas, la renta de empresas en 35 % y la votaci
 - El hub llamaba «sesión» y «orden del día» a la citación de ponentes a Hacienda. Ahora distingue reunión, agenda semanal y orden del día.
 - ⚠ Desde el 25-nov DeepSeek responde 402 (sin saldo): los titulares entran al corpus sin leer su postura y el hub lo avisa. Al recargar, la corrida siguiente
   clasifica lo pendiente. Las redes están apagadas desde el 24 con la variable `LR_REDES=off`.
+
+## Museo en 3D (30-nov-2026)
+
+`ley-de-rescate-museo.html` + `museo-rescate/` (`motor.js` = salas, paneles, caminar, rutas · `salas.js` = las diez salas y sus
+textos · `three.module.min.js` r170, MIT). Lee `ley-rescate-data/estado.json`: etapas, votos, voces, cambios y artículos se actualizan
+solos. ⚠ Van escritas a mano en `salas.js` y hay que revisarlas cuando llegue la ponencia: los estantes del mercado (sala 4), la
+balanza (19,2 contra 10,4) y las columnas del CARF (sala 2). Al tocar `motor.js` o `salas.js`, subir el `?v=` en el HTML y en los
+dos `import` de `salas.js` (si no coinciden, se cargan dos copias del motor). `window.__museo` queda expuesto para depurar.
