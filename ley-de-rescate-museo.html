@@ -83,10 +83,10 @@
   </div>
   <section id="lista" hidden></section>
 
-  <script src="ley-rescate-base.js?v=90261130"></script>
+  <script src="ley-rescate-base.js?v=20261130"></script>
   <script type="module">
-    import { Museo, TACTIL, esc } from './museo-rescate/motor.js?v=9';
-    import { salas } from './museo-rescate/salas.js?v=9';
+    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=24';
+    import { salas } from './museo-rescate/salas.js?v=24';
     const $ = s => document.querySelector(s), LR = window.LR, espera = ms => new Promise(r => setTimeout(r, ms));
     const prog = (p, t) => { $('#prog i').style.width = p + '%'; if (t) $('#estado').textContent = t; };
     $('#como').innerHTML = TACTIL ? 'Camine con la palanca, arrastre para mirar y toque una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.' : 'Camine con <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> o las flechas, arrastre para mirar y haga clic en una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.';
@@ -122,16 +122,16 @@
       if (!r.ok) throw new Error('estado ' + r.status); E = await r.json();
       const hb = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10); E.dato = E.hoy; if (hb > E.hoy) E.hoy = hb;
       prog(48, 'Levantando las salas…'); await espera(30);
-      M = new Museo($('#lienzo')); defs = salas(E, LR); M.levanta(defs); prog(82, 'Colgando las piezas…'); await espera(30);
+      await Promise.all([cargaObjetos('museo-rescate/luz/'), cargaCaras('museo-rescate/luz/')]); M = new Museo($('#lienzo')); defs = salas(E, LR); M.levanta(defs); prog(82, 'Colgando las piezas…'); await espera(30);
       M.alCambiar = i => { $('#d-k').textContent = `Sala ${i + 1} de ${defs.length}`; $('#d-n').textContent = defs[i].n; if (M.dentro) history.replaceState(null, '', '#sala=' + (i + 1)); $('#b-ant').disabled = i === 0; $('#b-des').disabled = i === defs.length - 1; };
       M.alTocar = ficha; M.controles($('#palanca'), $('#perilla'));
-      const h = location.hash.match(/sala=(\d+)/), ini = h ? Math.min(defs.length, Math.max(1, Number(h[1]))) - 1 : 0; M.salas[1].pintaTodo(); M.ir(1); let tp = 0; const mov = !matchMedia('(prefers-reduced-motion:reduce)').matches; M.paseo = (dt, p) => { if (mov) tp += dt; p.x = -.2 + Math.sin(tp * .16) * .5; p.z = M.salas[1].z0 - 4 - (1 - Math.cos(tp * .12)) * 3.2; p.yaw = Math.sin(tp * .1) * .12 - .02; p.pitch = .05; }; M.arranca();
+      const h = location.hash.match(/sala=(\d+)/), ini = h ? Math.min(defs.length, Math.max(1, Number(h[1]))) - 1 : 0; M.salas[1].pintaTodo(); M.ir(1); let tp = 0; const mov = !matchMedia('(prefers-reduced-motion:reduce)').matches; M.paseo = (dt, p) => { if (mov) tp += dt; p.x = -.2 + Math.sin(tp * .16) * .5; p.z = M.salas[1].z0 - 4 - (1 - Math.cos(tp * .12)) * 3.2; p.yaw = Math.sin(tp * .1) * .12 - .02; p.pitch = .05; }; M.luzBase = /sinluz/.test(location.search) ? null : 'museo-rescate/luz/'; M.arranca();
       let ya = false; $('#b-entrar').onclick = () => { if (!ya) { ya = true; M.paseo = null; M.ir(ini); M.salas[ini].pintaTodo(); } entrar(); }; $('#b-lista').onclick = lista; $('#b-salas').onclick = () => cajon($('#cajon').hidden); $('#b-ayuda').onclick = () => { $('#portada').style.visibility = ''; $('#portada').classList.remove('fuera'); M.dentro = false; M.teclas.clear(); $('#b-entrar').textContent = 'Volver al museo'; };
       $('#b-ant').onclick = () => { cierra(); saltar(Math.max(0, M.actual - 1)); }; $('#b-des').onclick = () => { cierra(); saltar(Math.min(defs.length - 1, M.actual + 1)); };
       $('#b-sig').onclick = () => { const P = paradas(); let i = iPar + 1; const cur = P[iPar]; if (!cur || cur.sala !== M.actual) { i = P.findIndex(o => o.sala >= M.actual); } if (i >= P.length || i < 0) i = 0; iPar = i; verPieza(P[i]); };
       addEventListener('keydown', e => { if (e.key === 'Escape') { if (!$('#cajon').hidden) cajon(false); else cierra(); } });
       prog(100, 'El museo está listo.'); $('#prog').hidden = true; $('#b-entrar').hidden = $('#b-lista').hidden = false;
-      window.__museo = M;
+      window.__museo = M; M.exportaLuz = i => exportaLuz(M, M.salas[i]);
     } catch (e) {
       console.error(e); $('#prog').hidden = true; $('#estado').innerHTML = M ? 'Este navegador no pudo abrir el recorrido en 3D.' : 'No se pudo abrir el museo. Pruebe con Chrome o Safari actualizados, o lea <a href="ley-de-rescate-avance.html" style="color:var(--cauce)">el seguimiento de la ley</a>.';
     }

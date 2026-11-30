@@ -1,13 +1,15 @@
 /* Las diez salas del museo de la Ley de Rescate. Cada pieza lleva su fuente.
    Lo que cambia a diario (etapas, votos, voces, cambios anunciados) se lee de ley-rescate-data/estado.json;
    las cifras de la exposición de motivos y del CARF vienen de estado.json o van escritas con su página. */
-import { THREE, COL, esc, azar, TACTIL } from './motor.js?v=9';
+import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=24';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const n1 = n => Number(n).toLocaleString('es-CO', { minimumFractionDigits: n % 1 ? 1 : 0, maximumFractionDigits: 1 }), n2 = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 const pct = n => n1(n) + '%', pct2 = n => n2(n) + '%', sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + n1(Math.abs(n)) + '%';
 const PDF = 'https://www.camara.gov.co/wp-content/uploads/2026/10/proyectos-ley/documentos/proyecto-36548/PROYECTO-DE-LEY-Rescate-Economico-2026-VSD-RADICADA-1.pdf';
 const CARF = 'https://www.carf.gov.co/documents/d/guest/pronunciamiento-ley-de-rescate-economico?download=true';
 const POST = { a: ['Apoya', COL.teal], m: ['Con reparos', '#a87a1f'], r: ['Rechaza', COL.rojo], i: ['Sin definir', '#667085'] };
+
+const MODELO = {"Frutas": "frutas", "Verduras": "verduras", "Fríjol": "frijol", "Lenteja": "lenteja", "Sal": "sal", "Café": "cafe", "Azúcar": "azucar", "Aceite": "aceite", "Pasta": "pasta", "Harina": "harina", "Arroz": "arroz", "Papa": "papa", "Pan": "pan", "Carne": "carne", "Leche": "leche", "Huevos": "huevos", "Celulares": "celular", "Computadores": "computador", "Internet": "internet", "Licores y vinos": "licores", "Cerveza": "cerveza", "Cigarrillos y vapeadores": "cigarrillos", "Gaseosas": "gaseosas", "Compras en plataformas": "plataformas"};
 
 export function salas(E, LR) {
   const P = E.proyecto, A = E.analisis, F = A.fiscal, PR = A.propia;
@@ -16,7 +18,7 @@ export function salas(E, LR) {
 
   return [
   /* ───────────────── 1 · EL PROYECTO ───────────────── */
-  { n: 'El proyecto', w: 14, d: 13, h: 5.4, pared: '#efeeea', puerta: 0, mira: [0, -5], rio: [[-1.2, -3], [-4.4, -6.8], [-1.6, -10.4]],
+  { n: 'El proyecto', luz: 'proyecto', focos: [[0,2.4,-7,-1.8,5.1,-3.6,420,64],[0,2.4,-7,1.8,5.1,-3.6,420,64],[3.5,1,-4.3,3.2,5.1,-2.4,260,44]], w: 14, d: 13, h: 5.4, pared: '#efeeea', puerta: 0, mira: [0, -5], rio: [[-1.2, -3], [-4.4, -6.8], [-1.6, -10.4]],
     arma(S) {
       const m = S.m.mat;
       S.caja(6.4, 4, .45, 0, 2, -7.2, m.liso('#2b2d31', .8), { choque: true });
@@ -39,7 +41,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 2 · LA DEUDA ───────────────── */
-  { n: 'La deuda', w: 18, d: 21, h: 8, pared: '#4b4e55', oscuro: true, puerta: -4, mira: [0, -9], rio: [[1.2, -3], [0, -8], [0, -15], [-2.6, -19]],
+  { n: 'La deuda', luz: 'deuda', focos: [[-3.3,2,-5,-0.6,7.7,-4,420,60],[3.3,2,-5,0.6,7.7,-4,420,60],[-3.3,2,-11,-0.6,7.7,-10,420,60],[3.3,2,-11,0.6,7.7,-10,420,60],[-3.3,2,-16,-0.6,7.7,-15,420,60],[3.3,2,-16,0.6,7.7,-15,420,60]], w: 18, d: 21, h: 8, pared: '#4b4e55', oscuro: true, puerta: -4, mira: [0, -9], rio: [[1.2, -3], [0, -8], [0, -15], [-2.6, -19]],
     arma(S) {
       const m = S.m.mat, K = .062, x0 = 3.3, zs = i => -4.2 - i * 2.15, mr = m.liso(COL.rojo, .7), mt = m.liso('#0c9c8f', .6);
       const fila = (serie, x, mat, nom, ry) => serie.forEach((v, i) => {
@@ -74,7 +76,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 3 · DE DÓNDE SALE LA PLATA ───────────────── */
-  { n: 'De dónde sale', w: 19, d: 15, h: 6.6, pared: '#e7e9e8', puerta: 5, mira: [1, -8], rio: [[-4, -3], [-6.6, -7.6], [-2, -12.4], [4.4, -12.8]],
+  { n: 'De dónde sale', luz: 'dedonde', focos: [[-4.6,1.2,-8.2,-4.6,6.3,-5.2,420,50],[-1.85,1.2,-8.2,-1.85,6.3,-5.2,420,50],[0.9,1.6,-8.2,0.9,6.3,-4.8,460,52],[3.65,2.4,-8.2,3.65,6.3,-5.2,420,52],[6.4,1,-8.2,6.4,6.3,-5.2,380,50]], w: 19, d: 15, h: 6.6, pared: '#e7e9e8', puerta: 5, mira: [1, -8], rio: [[-4, -3], [-6.6, -7.6], [-2, -12.4], [4.4, -12.8]],
     arma(S) {
       const m = S.m.mat, G = P.ajuste.grupos, K = 1.35, cols = ['#1c8046', '#3d6eb8', COL.rojo, '#6b6f78', '#d9a441'], an = P.ajuste.anios;
       titulo(S, 'der', -2.9, 'Sala 3', 'De dónde sale la plata', `Cada bloque es un pedazo del ajuste: ${pct2(P.ajuste.total[0])} del PIB en 2027 y ${pct2(P.ajuste.total[3])} en 2030. Un punto del PIB son unos $24 billones al año.`, 4, 2.7);
@@ -95,7 +97,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 4 · EL MERCADO ───────────────── */
-  { n: 'El mercado', w: 20, d: 17, h: 5.6, pared: '#f3efe6', puerta: -5, mira: [0, -8], rio: [[4, -3], [4.6, -8], [0, -12.6], [-4.6, -14.4]],
+  { n: 'El mercado', luz: 'mercado', focos: [[-1.6, .7, -7.4, -2.6, 5.3, -3.6, 420, 58], [2.4, .7, -7.4, 3.6, 5.3, -3.6, 420, 58], [.4, 1.2, -7.4, .4, 5.3, -11.5, 260, 60], [-5, 2.4, -16.8, -5, 5.3, -13.6, 240, 56]], w: 20, d: 17, h: 5.6, pared: '#f3efe6', puerta: -5, mira: [0, -8], rio: [[4, -3], [4.6, -8], [0, -12.6], [-4.6, -14.4]],
     arma(S) {
       const m = S.m.mat, mad = m.liso('#c9ae87', .8), esf = (r, c) => new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), m.liso(c, .55)), cil = (r, h, c, r2) => new THREE.Mesh(new THREE.CylinderGeometry(r2 ?? r, r, h, 18), m.liso(c, .5)), caj = (w, h, d, c) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m.liso(c, .7));
       const pon = (o, x, y, z) => { o.position.set(x, y, z); o.castShadow = true; return o; }, grupo = f => { const g = new THREE.Group(); f(g); return g; };
@@ -103,11 +105,11 @@ export function salas(E, LR) {
       const pila = (c, r = .085, n = 9) => grupo(g => { for (let i = 0; i < n; i++) g.add(pon(esf(r, Array.isArray(c) ? c[i % c.length] : c), -.2 + (i % 3) * .19 + (i > 5 ? .09 : 0), r + (i > 5 ? r * 1.5 : 0), -.08 + (Math.floor(i / 3) % 2) * .18)); });
       const botella = (c, t) => grupo(g => { for (const x of [-.17, 0, .17]) { g.add(pon(cil(.065, .3, c), x, .15, 0)); g.add(pon(cil(.024, .12, c), x, .36, 0)); g.add(pon(cil(.03, .04, t || '#333'), x, .43, 0)); } });
       const estante = (lado, z0, t, col, items) => {
-        const s = lado === 'izq' ? -1 : 1, x = s * (S.w / 2 - .42), cols = Math.ceil(items.length / 2), an = 1.12, largo = cols * an;
-        for (const y of [.62, 1.5]) S.caja(.72, .06, largo + .1, x, y, z0 - largo / 2, mad); S.caja(.05, 2.2, largo + .1, x + s * .36, 1.1, z0 - largo / 2, mad); for (const e of [.02, -largo - .02]) S.caja(.72, 2.2, .05, x, 1.1, z0 + e, mad); S.choque(x - .4, x + .4, z0 - largo, z0);
+        const s = lado === 'izq' ? -1 : 1, x = s * (S.w / 2 - .42), cols = Math.ceil(items.length / 2), an = 1.26, largo = cols * an;
+        for (const y of [.62, 1.5]) S.caja(.72, .06, largo + .1, x, y, z0 - largo / 2, mad); S.caja(.72, .06, largo + .1, x, 2.2, z0 - largo / 2, mad); S.caja(.05, 2.2, largo + .1, x + s * .36, 1.1, z0 - largo / 2, mad); for (const e of [.02, -largo - .02]) S.caja(.72, 2.2, .05, x, 1.1, z0 + e, mad); S.choque(x - .4, x + .4, z0 - largo, z0);
         S.panel({ ...S.muro(lado, z0 - largo / 2, 2.72), w: largo, h: .85, fondo: col, osc: true, sinObra: true, medio: true, margen: .14, bloques: [{ t: 'h', s: t[0], s2: .25, c: '#fff' }, { t: 'p', s: t[1], s2: .12, c: '#fff' }] });
-        items.forEach((it, i) => { const c = i % cols, y = i < cols ? 1.53 : .65, z = z0 - an * (c + .5), g = it.o(); g.position.set(x - s * .06, y, z); g.rotation.y = -s * PI / 2; S.add(g);
-          const q = S.panel({ x: x - s * .375, y: y - .13, z, ry: -s * PI / 2, w: 1.06, h: .2, plano: true, osc: false, fondo: '#fff', centro: true, medio: true, margen: .02, titulo: it.n, k: t[0], texto: it.x, fuente: it.f, url: it.u, dist: 1.8, parada: it.parada, bloques: [{ t: 'b', s: it.n, s2: .105, c: COL.tinta }] });
+        items.forEach((it, i) => { it.m = MODELO[it.n]; const c = i % cols, y = i < cols ? 1.53 : .65, z = z0 - an * (c + .5), g = objeto(it.m, { copias: [[-.3, 0, .05, 1.02], [.3, -.02, -.1, 1.02]] }) || it.o(); g.position.set(x - s * .06, y, z); g.rotation.y = -s * PI / 2; S.add(g);
+          const q = S.panel({ x: x - s * .375, y: y - .13, z, ry: -s * PI / 2, w: 1.18, h: .2, plano: true, osc: false, fondo: '#fff', centro: true, medio: true, margen: .02, titulo: it.n, k: t[0], texto: it.x, fuente: it.f, url: it.u, dist: 1.8, parada: it.parada, bloques: [{ t: 'b', s: it.n, s2: .105, c: COL.tinta }] });
           g.traverse(b => { if (b.isMesh) { b.userData.obra = q.userData.obra; S.golpe.push(b); } }); });
       };
       const fu = 'Texto radicado, arts. 42 y 46 · anuncio del 15-nov-2026', sale = (n, o, extra) => ({ n, o, f: fu, u: 'https://www.noticiasrcn.com/economia/presidente-dice-que-productos-de-la-canasta-familiar-no-tendran-iva-y-estudian-bajar-el-impuesto-del-19-al-17-1082498', x: `El proyecto radicado lo pasaba al 19% de IVA desde 2028. El 15 de noviembre el presidente anunció que la canasta no paga IVA nuevo.${extra || ''} El texto radicado todavía no ha cambiado.` });
@@ -144,7 +146,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 5 · LOS HOGARES ───────────────── */
-  { n: 'Los hogares', w: 20, d: 17, h: 6.4, pared: '#dfe8e6', puerta: 4, mira: [0, -8], rio: [[-5, -2.6], [-7.6, -8.4], [-4, -13.2], [3.4, -14.2]],
+  { n: 'Los hogares', luz: 'hogares', focos: [[-5.5,1.2,-8.6,-5.5,6.1,-5.4,420,54],[-2.5,1.2,-8.6,-2.5,6.1,-5.4,420,54],[0.5,1.2,-8.6,0.5,6.1,-5.4,420,54],[3.5,1.2,-8.6,3.5,6.1,-5.4,420,54],[6.4,1.2,-8.6,6.4,6.1,-5.4,420,54]], w: 20, d: 17, h: 6.4, pared: '#dfe8e6', puerta: 4, mira: [0, -8], rio: [[-5, -2.6], [-7.6, -8.4], [-4, -13.2], [3.4, -14.2]],
     arma(S) {
       const m = S.m.mat, K = .27, BASE = 1.15, z = -8.6, X = i => -6.3 + i * 1.5;
       const MODOS = [
@@ -159,7 +161,7 @@ export function salas(E, LR) {
       const torres = [];
       for (let i = 0; i < 10; i++) {
         const t = new THREE.Group(); t.position.set(X(i), 0, z); S.add(t); const mat = m.liso('#9aa1ac', .7), col = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1, 1.05), mat); col.castShadow = col.receiveShadow = true; t.add(col); S.golpe.push(col);
-        const p = new THREE.Group(), ro = m.liso(rop[i], .8), pi = m.liso(piel[i % 5], .7); const cu = new THREE.Mesh(new THREE.CapsuleGeometry(.17, .42, 6, 14), ro); cu.position.y = .52; const ca = new THREE.Mesh(new THREE.SphereGeometry(.135, 20, 16), pi); ca.position.y = 1.06; for (const dx of [-.23, .23]) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .36, 4, 8), ro); b.position.set(dx, .56, 0); b.rotation.z = dx > 0 ? .16 : -.16; p.add(b); } p.add(cu, ca); p.traverse(q => { if (q.isMesh) { q.castShadow = true; S.golpe.push(q); } }); t.add(p);
+        const p = new THREE.Group(), ro = m.liso(rop[i], .8), pi = m.liso(piel[i % 5], .7); const cu = new THREE.Mesh(new THREE.CapsuleGeometry(.17, .42, 6, 14), ro); cu.position.y = .52; const ca = new THREE.Mesh(new THREE.SphereGeometry(.135, 20, 16), pi); ca.position.y = 1.06; for (const dx of [-.23, .23]) { const b = new THREE.Mesh(new THREE.CapsuleGeometry(.05, .36, 4, 8), ro); b.position.set(dx, .56, 0); b.rotation.z = dx > 0 ? .16 : -.16; p.add(b); } p.add(cu, ca); const fig = objeto('p' + i, { movil: true }); if (fig) { while (p.children.length) p.remove(p.children[0]); fig.scale.setScalar(.76); p.add(fig); } p.traverse(q => { if (q.isMesh) { q.castShadow = true; S.golpe.push(q); } }); t.add(p);
         const et = S.panel({ x: X(i), y: .42, z: z + .54, w: 1.02, h: .62, fondo: null, plano: true, osc: true, sinObra: true, centro: true, medio: true, margen: .02, bloques: () => { const v = MODOS[modo].s[i]; return [{ t: 'b', s: 'Grupo ' + (i + 1), s2: .115, c: '#fff' }, { t: 'n', s: v == null ? 'sin dato' : sg(v), s2: v == null ? .15 : .24, c: '#fff' }]; } });
         const dg = PR.deciles_gasto.d[i], ob = S.obra(col, { titulo: '', k: '', texto: '', centro: S.mundo(X(i), 1.5, z), dist: 2.6, parada: false, oculta: true });
         const vista = o => { const M = MODOS[modo], v = M.s[i]; o.titulo = `Grupo ${i + 1} de 10: ${v == null ? 'sin dato publicado' : sg(v)}`; o.k = M.n; o.texto = `${M.d} Cifra en ${M.u}. En este grupo se gastan unos $${Math.round(dg[3] / 1000).toLocaleString('es-CO')} mil por persona al mes.`; o.fuente = M.f; o.url = 'ley-de-rescate-analisis.html'; };
@@ -183,7 +185,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 6 · LOS 106 ARTÍCULOS ───────────────── */
-  { n: 'Los 106 artículos', w: 17, d: 15, h: 6, pared: '#f1f1ef', puerta: -3.6, mira: [4, -7], rio: [[3.4, -3], [1, -8], [-3, -12]],
+  { n: 'Los 106 artículos', luz: 'articulos', focos: [[-3.3,1,-4.6,-2,5.7,-3,240,42],[-3.5,1,-7.5,-2.2,5.7,-5.9,240,42],[-3.7,1,-10.4,-2.4,5.7,-8.8,240,42]], w: 17, d: 15, h: 6, pared: '#f1f1ef', puerta: -3.6, mira: [4, -7], rio: [[3.4, -3], [1, -8], [-3, -12]],
     arma(S) {
       const corto = t => String(t || '').split(/,? (?:el|la|los|las) cual(?:es)? |,? así:|\. /)[0].replace(/[,:;…]+$/, ''), m = S.m.mat, N = E.articulos.length, cols = 18, filas = Math.ceil(N / cols), W = 12.6, H = 4.3, cT = ['#1c8046', COL.rojo, '#3d6eb8', '#b07d12', '#6b2d8b', '#4d5462', '#8a919c'];
       const rango = P.titulos.map(t => { const a = t[2].match(/\d+/g).map(Number); return [a[0], a[1] || a[0]]; }), deT = n => Math.max(0, rango.findIndex(r => n >= r[0] && n <= r[1]));
@@ -202,27 +204,37 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 7 · EL CONGRESO ───────────────── */
-  { n: 'El Congreso', w: 20, d: 20, h: 7, pared: '#54575e', oscuro: true, puerta: 4.6, mira: [0, -8], rio: [[-2, -3], [0, -9], [0, -15], [3.6, -18.2]],
+  { n: 'El Congreso', luz: 'congreso', w: 22, d: 25, h: 7, pared: '#a5835d', techo: '#2b231c', piso: '#9a7466', oscuro: true, iluminada: true, puerta: 0, mira: [0, -9], rio: [[-.4, -3], [.3, -9], [-.3, -16], [.2, -22]], luces: [-5.6, 5.6],
+    focos: [[-5.6, .8, -9.5, -5.6, 6.6, -4.6, 900, 70], [5.6, .8, -9.5, 5.6, 6.6, -4.6, 1100, 75], [-5.6, .8, -20.5, -5.6, 6.6, -15.4, 900, 70], [5.6, .8, -20.5, 5.6, 6.6, -15.4, 1100, 75]],
     arma(S) {
-      const m = S.m.mat, VC = E.votos, C = VC.camaras, cen = { senado: [-5.2, -7.2], camara: [5.2, -7.2], senado4: [-5.2, -16], camara4: [5.2, -16] };
-      const CL = { si: '#12b5a4', no: COL.rojo, sin: '#aeb4be', tsi: '#b4cfcc', tno: '#e3a697' }, ROT = { si: 'Su bancada apoya', no: 'Su bancada rechaza', sin: 'Su bancada no ha definido el voto' };
-      const geoA = new THREE.BoxGeometry(.4, .1, .4), geoR = new THREE.BoxGeometry(.4, .46, .08); geoR.translate(0, .24, .18); const geo = fusion([geoA, geoR, new THREE.BoxGeometry(.08, .34, .08).translate(0, -.2, 0)]);
+      const m = S.m.mat, VC = E.votos, C = VC.camaras, cen = { senado: [-5.6, -8], camara: [5.6, -8], senado4: [-5.6, -19], camara4: [5.6, -19] };
+      const CL = { si: '#0fae9e', no: COL.rojo, sin: '#b4bac4', tsi: '#b4cfcc', tno: '#e3a697' }, ROT = { si: 'Su bancada apoya', no: 'Su bancada rechaza', sin: 'Su bancada no ha definido el voto' }, T = [];
+      const nomDe = x => E.personas[x]?.n || x.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' '), corto = n => { const w = n.split(/\s+/); return w.length > 4 ? [w[0], ...w.slice(2, -1)].join(' ') : w.length === 4 ? w[0] + ' ' + w[2] : w.slice(0, 2).join(' '); };
       for (const [id, [cx, cz]] of Object.entries(cen)) {
-        const ms = VC.bloques.flatMap(b => (b.plantilla?.[id] || []).map(s => { const iv = VC.individuales?.[s], est = iv?.post || b.post; return { s, b, est, por: iv?.por, v: est === 'sin' && b.tiende ? (b.tiende === 'no' ? 'tno' : 'tsi') : est }; })), ord = ['si', 'tsi', 'sin', 'tno', 'no']; ms.sort((a, b) => ord.indexOf(a.v) - ord.indexOf(b.v));
-        const radios = ms.length > 20 ? [1.5, 2.15, 2.8] : [1.5, 2.15], sum = radios.reduce((a, b) => a + b), pos = []; radios.forEach((r, k) => { const n = k === radios.length - 1 ? ms.length - pos.length : Math.round(ms.length * r / sum); for (let i = 0; i < n; i++) { const a = n === 1 ? PI / 2 : PI * .04 + PI * .92 * i / (n - 1); pos.push([a, r, k]); } }); pos.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
-        for (let k = radios.length - 1; k >= 0; k--) { const r = radios[k], al = .16 * k + .06, an = new THREE.Mesh(new THREE.RingGeometry(r - .32, r + .33, 48, 1, 0, PI), m.liso('#2f3237', .85)); an.rotation.x = -PI / 2; an.position.set(cx, al, cz); an.receiveShadow = true; S.add(an, true); if (k) { const pa = new THREE.Mesh(new THREE.CylinderGeometry(r - .32, r - .32, .16, 48, 1, true, PI / 2, PI), m.liso('#26282c', .85)); pa.material.side = THREE.DoubleSide; pa.position.set(cx, al - .08, cz); S.add(pa); } }
-        const sil = inst(S, geo, new THREE.MeshStandardMaterial({ roughness: .6, envMapIntensity: .5 }), ms.length, (o, i) => { const [a, r, k] = pos[i]; o.position.set(cx + Math.cos(a) * r, .16 * k + .46, cz - Math.sin(a) * r); o.rotation.y = a + PI / 2; }, i => CL[ms[i].v]);
-        const cuenta = { si: 0, no: 0, sin: 0 }; ms.forEach(x => cuenta[x.est]++); S.choque(cx - 2.5, cx + 2.5, cz - 2.9, cz - .9);
-        const nombre = C[id].nombre, ob = S.obra(sil, { titulo: nombre, k: 'Una de las cuatro que votan', texto: `${C[id].total} integrantes; hacen falta ${C[id].mayoria} votos si asisten todos. Por lo que ha dicho cada bancada: ${cuenta.si} apoyan, ${cuenta.no} rechazan y ${cuenta.sin} no han definido. Nadie ha votado todavía.`, fuente: 'Seguimiento de votos, posturas con su fuente', url: 'ley-de-rescate-votos.html', enlace: 'Armar su escenario', centro: S.mundo(cx, .9, cz - 1.4), dist: 4.2, parada: id === 'camara' || id === 'senado' });
-        sil.userData.porInstancia = i => { const x = ms[i]; if (!x) return null; const pe = E.personas[x.s], q = pos[i], nom = pe?.n || x.s.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' '); return { titulo: nom, k: `${x.b.nombre} · ${nombre}`, foto: pe?.foto, texto: `${x.por || ROT[x.est] + '.'}${x.est === 'sin' && x.b.tiende ? ` Inclinación: ${x.b.tiende === 'no' ? 'al no' : x.b.tiende === 'aj' ? 'al sí con ajustes' : 'al sí'}. ${x.b.por || ''}` : ''}`, fuente: 'Postura de bancada, no voto personal', url: 'ley-de-rescate-votos.html', centro: S.mundo(cx + Math.cos(q[0]) * q[1], .9, cz - Math.sin(q[0]) * q[1]), normal: V3(0, 0, 1), dist: 3.2, sala: S.i }; };
-        S.panel({ x: cx, y: 2.9, z: cz - 3.1, w: 4.6, h: 1.15, fondo: null, plano: true, sinObra: true, centro: true, margen: .02, doble: true, bloques: [{ t: 'h2', s: nombre, s2: .24 }, { t: 'p', s: `${cuenta.si} apoyan · ${cuenta.no} rechazan · ${cuenta.sin} sin definir · mayoría: ${C[id].mayoria}`, s2: .15 }] });
+        const ms = VC.bloques.flatMap(b => (b.plantilla?.[id] || []).map(s => { const iv = VC.individuales?.[s], est = iv?.post || b.post; return { s, b, est, por: iv?.por, id, v: est === 'sin' && b.tiende ? (b.tiende === 'no' ? 'tno' : 'tsi') : est }; })), ord = ['si', 'tsi', 'sin', 'tno', 'no']; ms.sort((a, b) => ord.indexOf(a.v) - ord.indexOf(b.v));
+        const radios = ms.length > 20 ? [1.9, 2.95, 4] : [1.9, 2.95], sum = radios.reduce((a, b) => a + b), pos = []; radios.forEach((r, k) => { const n = k === radios.length - 1 ? ms.length - pos.length : Math.round(ms.length * r / sum); for (let i = 0; i < n; i++) pos.push([PI * .05 + PI * .9 * i / (n - 1), r, k]); }); pos.sort((a, b) => b[0] - a[0] || a[1] - b[1]);
+        const mad = m.liso('#6a4b33', .7), alf = m.liso('#62453c', .95);
+        for (let k = radios.length - 1; k >= 0; k--) { const r = radios[k], al = .24 * k + .05, an = new THREE.Mesh(new THREE.RingGeometry(r - .66, r + .42, 40, 1, -.12, PI + .24), alf); an.rotation.x = -PI / 2; an.position.set(cx, al, cz); an.receiveShadow = an.userData.atlas = true; S.add(an, true); const pa = new THREE.Mesh(new THREE.CylinderGeometry(r - .66, r - .66, k ? .24 : .05, 40, 1, true, PI / 2 - .12, PI + .24), mad); pa.material.side = THREE.DoubleSide; pa.position.set(cx, al - (k ? .12 : .025), cz); pa.userData.atlas = true; S.add(pa); }
+        const cuenta = { si: 0, no: 0, sin: 0 }, nombre = C[id].nombre; ms.forEach((x, i) => { cuenta[x.est]++; const [a, r, k] = pos[i], px = cx + Math.cos(a) * r, pz = cz - Math.sin(a) * r; T.push({ ...x, nombre, n: nomDe(x.s), px, py: .24 * k + .05, pz, ry: a - PI / 2 }); S.choque(px - .42, px + .42, pz - .42, pz + .42); });
+        const hito = S.caja(.5, .02, .5, cx, .012, cz + .2, mad, { sombra: false }); S.obra(hito, { titulo: nombre, k: 'Una de las cuatro que votan', texto: `${C[id].total} integrantes; hacen falta ${C[id].mayoria} votos si asisten todos. Por lo que ha dicho cada bancada: ${cuenta.si} apoyan, ${cuenta.no} rechazan y ${cuenta.sin} no han definido. Nadie ha votado todavía.`, fuente: 'Seguimiento de votos, posturas con su fuente', url: 'ley-de-rescate-votos.html', enlace: 'Armar su escenario', centro: S.mundo(cx, 1.15, cz - 2), dist: 4.4, parada: id === 'camara' || id === 'senado' });
+        S.panel({ x: cx, y: 3.7, z: cz - radios[radios.length - 1] - .8, w: 5.2, h: 1.25, fondo: null, plano: true, sinObra: true, centro: true, margen: .02, doble: true, bloques: [{ t: 'h2', s: nombre, s2: .27 }, { t: 'p', s: `${cuenta.si} apoyan · ${cuenta.no} rechazan · ${cuenta.sin} sin definir · mayoría: ${C[id].mayoria}`, s2: .17 }] });
       }
+      // noventa personas en un solo juego de mallas repetidas
+      const N = T.length, tr = ['#2a2e37', '#3a3f4a', '#23262c', '#4a4f58', '#2f3a4f', '#37332f'], o3 = new THREE.Object3D(), pone = (g, mat, col, filtro) => { if (!g) return null; const q = new THREE.InstancedMesh(g, mat, N), c = new THREE.Color(); T.forEach((x, i) => { o3.position.set(x.px, x.py, x.pz); o3.rotation.y = x.ry; o3.scale.setScalar(filtro && !filtro(x) ? .0001 : 1); o3.updateMatrix(); q.setMatrixAt(i, o3.matrix); if (col) q.setColorAt(i, c.set(col(x, i))); }); q.castShadow = q.receiveShadow = true; q.computeBoundingSphere(); S.add(q, true); q.userData.porInstancia = ficha; return q; };
+      const ficha = i => { const x = T[i]; if (!x) return null; return { titulo: x.n, k: `${x.b.nombre} · ${x.nombre}`, foto: E.personas[x.s]?.foto, texto: `${x.por || ROT[x.est] + '.'}${x.est === 'sin' && x.b.tiende ? ` Inclinación: ${x.b.tiende === 'no' ? 'al no' : x.b.tiende === 'aj' ? 'al sí con ajustes' : 'al sí'}. ${x.b.por || ''}` : ''}`, fuente: 'Postura de bancada, no voto personal' + (E.personas[x.s]?.fuente ? ' · foto: ' + E.personas[x.s].fuente : ''), url: 'ley-de-rescate-votos.html', centro: S.mundo(x.px, x.py + 1.12, x.pz), normal: V3(Math.sin(x.ry), 0, Math.cos(x.ry)), dist: 2, sala: S.i }; };
+      const ca = x => CARAS?.c[x.s], std = (r, vc) => new THREE.MeshStandardMaterial({ roughness: r, vertexColors: !!vc, envMapIntensity: .2 });
+      pone(geoDe('c_traje'), std(.85), (x, i) => tr[i * 7 % tr.length]); pone(geoDe('c_camisa'), std(.7)); pone(geoDe('c_piel'), std(.6), x => ca(x)?.piel || '#b98a68'); pone(geoDe('c_mesa'), std(.45, 1)); pone(geoDe('c_silla'), std(.5, 1)); pone(geoDe('c_frente'), std(.6), x => CL[x.v]); pone(geoDe('c_melena'), std(.55), x => ca(x)?.pelo || '#2b1d14', x => ca(x)?.largo);
+      const gc = geoDe('c_cabeza'); if (gc && CARAS) { const at = new Float32Array(N), pe = new Float32Array(N * 3), pi = new Float32Array(N * 3); T.forEach((x, i) => { const c = ca(x); at[i] = c ? c.i : -1; new THREE.Color(c?.pelo || '#2b1d14').toArray(pe, i * 3); new THREE.Color(c?.piel || '#b98a68').toArray(pi, i * 3); }); gc.setAttribute('aTile', new THREE.InstancedBufferAttribute(at, 1)); gc.setAttribute('aPelo', new THREE.InstancedBufferAttribute(pe, 3)); gc.setAttribute('aPiel', new THREE.InstancedBufferAttribute(pi, 3)); pone(gc, materialCara()); }
+      // placas con el nombre
+      const pw = 256, ph = 48, pc = 6, pf = Math.ceil(N / pc), cv = document.createElement('canvas'); cv.width = pw * pc; cv.height = ph * pf; const g2 = cv.getContext('2d'); T.forEach((x, i) => { const X = i % pc * pw, Y = Math.floor(i / pc) * ph; g2.fillStyle = '#f7f6f1'; g2.fillRect(X, Y, pw, ph); g2.fillStyle = COL.tinta; let z = 28; const t = corto(x.n); do { g2.font = `700 ${z}px HN,Helvetica,Arial`; z -= 1; } while (g2.measureText(t).width > pw - 22); g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText(t, X + pw / 2, Y + ph / 2 + 1); });
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; const gp = new THREE.PlaneGeometry(.6, .1125); gp.translate(0, .6, .612); const ap = new Float32Array(N * 2); T.forEach((x, i) => { ap[i * 2] = i % pc / pc; ap[i * 2 + 1] = 1 - (Math.floor(i / pc) + 1) / pf; }); gp.setAttribute('aP', new THREE.InstancedBufferAttribute(ap, 2));
+      const mp = new THREE.MeshBasicMaterial({ map: tx, toneMapped: false }); mp.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aP;').replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv=uv*vec2(${(1 / pc).toFixed(6)},${(1 / pf).toFixed(6)})+aP;`); }; const pq = pone(gp, mp); if (pq) pq.castShadow = false;
       titulo(S, 'izq', -2.6, 'Sala 7', 'Las noventa sillas', 'Cuatro comisiones votan el primer debate, juntas pero cada una por su cuenta. Con que una lo niegue, se hunde.', 3.6, 2.6);
-      S.panel({ ...S.muro('der', -2.9, 1.9), w: 3.4, h: 2.5, titulo: 'Qué dice cada color', k: 'Leyenda', texto: VC.aviso, fuente: 'Resolución 160 del 12-nov-2026 · ficha de la Cámara', url: 'ley-de-rescate-votos.html', parada: true, bloques: [{ t: 'k', s: 'Cada silla, un congresista' }, { t: 'b', s: 'Su bancada apoya', c: CL.si, s2: .14 }, { t: 'b', s: 'Sin definir, se inclina al sí', c: CL.tsi, s2: .14 }, { t: 'b', s: 'Sin definir, sin señal', c: CL.sin, s2: .14 }, { t: 'b', s: 'Su bancada rechaza', c: '#ff8f78', s2: .14 }, { t: 'f', s: 'Son posturas de bancada. Nadie ha votado. Toque una silla.', s2: .095 }] });
+      S.panel({ ...S.muro('der', -2.9, 1.9), w: 3.4, h: 2.5, titulo: 'Qué dice cada color', k: 'Leyenda', texto: VC.aviso, fuente: 'Resolución 160 del 12-nov-2026 · ficha de la Cámara', url: 'ley-de-rescate-votos.html', parada: true, bloques: [{ t: 'k', s: 'El color del escritorio' }, { t: 'b', s: 'Su bancada apoya', c: CL.si, s2: .14 }, { t: 'b', s: 'Sin definir, se inclina al sí', c: CL.tsi, s2: .14 }, { t: 'b', s: 'Sin definir, sin señal', c: CL.sin, s2: .14 }, { t: 'b', s: 'Su bancada rechaza', c: '#ff8f78', s2: .14 }, { t: 'f', s: 'Son posturas de bancada. Nadie ha votado. Toque a una persona.', s2: .095 }] });
     } },
 
   /* ───────────────── 8 · LAS VOCES ───────────────── */
-  { n: 'Las voces', w: 15, d: 19, h: 5.4, pared: '#ece9e3', puerta: -4, mira: [0, -8], rio: [[3.6, -3], [2.4, -9], [-1, -15]],
+  { n: 'Las voces', luz: 'voces', focos: [[0,0.8,-8.6,0,5.1,-6,420,60]], w: 15, d: 19, h: 5.4, pared: '#ece9e3', puerta: -4, mira: [0, -8], rio: [[3.6, -3], [2.4, -9], [-1, -15]],
     arma(S) {
       const m = S.m.mat, quien = ['Miguel Gómez Martínez', 'Álvaro Uribe', 'David Racero', 'José Manuel Restrepo', 'ANDI', 'Fabio Arias', 'Sara Castellanos', 'Carlos Alberto Cuenca', 'Deisy Osorio', 'Fondo Monetario Internacional', 'Juan Carlos Ramírez', 'Iván Cepeda'];
       const por = { a: 0, m: 0, r: 0, i: 0 }; E.voces.forEach(v => por[v.p]++);
@@ -242,18 +254,21 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 9 · LAS ANTERIORES ───────────────── */
-  { n: 'Las anteriores', w: 20, d: 20, h: 6.6, pared: '#e4e2dd', puerta: 0, mira: [.6, -10], rio: [[-2.6, -3], [-2, -9.5], [-.4, -15.5]],
+  { n: 'Las anteriores', luz: 'anteriores', focos: [[-6.2,1.2,-3.8,-3.844,6.3,-2.4,480,58],[6.2,1.2,-3.8,3.844,6.3,-2.4,480,58],[-6.2,1.2,-8,-3.844,6.3,-6.6,480,58],[6.2,1.2,-8,3.844,6.3,-6.6,480,58],[-6.2,1.2,-12.2,-3.844,6.3,-10.799999999999999,480,58],[6.2,1.2,-12.2,3.844,6.3,-10.799999999999999,480,58],[-6.2,1.2,-16.4,-3.844,6.3,-14.999999999999998,480,58],[6.2,1.2,-16.4,3.844,6.3,-14.999999999999998,480,58],[1,1.8,-10.6,-0.6,6.3,-8.2,380,46]], w: 20, d: 20, h: 6.6, pared: '#e4e2dd', puerta: 0, mira: [.6, -10], rio: [[-2.6, -3], [-2, -9.5], [-.4, -15.5]],
     arma(S) {
       const m = S.m.mat, L = Array.isArray(E.tributarias) ? E.tributarias : E.tributarias?.lista || [], K = .155, RES = { aprobada: ['Aprobada', '#0c9c8f'], caida: ['Aprobada; la tumbó la Corte', COL.ambar], retirada: ['Retirada', COL.rojo], hundida: ['Hundida en el Congreso', COL.rojo] };
       titulo(S, 'der', -3, 'Sala 9', 'Las que vinieron antes', 'Ocho tributarias desde 2016. Las que siguen de pie se aprobaron. La altura es lo que buscaba cada una, en billones de su año.', 4, 2.9);
       L.forEach((t, i) => {
-        const izq = i % 2 === 0, x = izq ? -6.4 : 6.4, z = -3.8 - Math.floor(i / 2) * 4.2, al = t.busca ? t.busca * K : .5, [rn, rc] = RES[t.res], cae = t.res !== 'aprobada', geo = new THREE.CylinderGeometry(.48, .54, al, 28), mat = m.liso(cae ? '#b7b1a6' : '#f7f5ef', .8), c = new THREE.Mesh(geo, mat); c.castShadow = c.receiveShadow = true;
+        const izq = i % 2 === 0, x = izq ? -6.6 : 6.6, z = -3.8 - Math.floor(i / 2) * 4.2, al = Math.max(1.25, (t.busca || 0) * K), [rn, rc] = RES[t.res], cae = t.res !== 'aprobada', sg2 = izq ? 1 : -1, PZ = [];
         S.caja(1.6, .35, 1.6, x, .175, z, m.liso('#cfcbc2', .9), { choque: true });
-        if (cae) { c.rotation.z = PI / 2; c.rotation.y = izq ? .25 : -.2; c.position.set(x + (izq ? .95 + al / 2 : -.95 - al / 2) * .9, .5, z + .1); const q = new THREE.Mesh(new THREE.CylinderGeometry(.5, .54, .34, 28), mat); q.position.set(x, .52, z); q.rotation.z = .06; q.castShadow = true; S.add(q, true); const lx = c.position.x; S.choque(lx - al / 2, lx + al / 2, z - .45, z + .6); } else c.position.set(x, .35 + al / 2, z);
-        const an = new THREE.Mesh(new THREE.TorusGeometry(.56, .035, 10, 40), m.luz(rc)); an.rotation.x = PI / 2; an.position.set(x, .38, z); S.add(an); S.add(c, true);
-        const d = LR.dias(t.rad, t.fin), ob = S.obra(c, { titulo: `${t.nombre}, ${t.rad.slice(0, 4)}`, k: `${t.ley} · Gobierno ${t.gobierno}`, texto: `${rn}. ${d} días entre la radicación y el final. ${t.busca ? `Buscaba $${n1(t.busca)} billones${t.bn ? ` (${t.bn.toLowerCase()})` : ''}.` : t.bn || ''} ${t.nota || ''}`, fuente: t.f + (t.bf ? ' · ' + t.bf : ''), url: t.u, normal: V3(izq ? 1 : -1, 0, .6).normalize(), dist: 4, centro: S.mundo(x, cae ? 1 : Math.min(2, al * .5 + .5), z), parada: i === 3 || i === 5 || i === 7 });
+        const pie = (n, px, py, pz, ry = 0, ex = 1, ey = 1, ez = 1) => { const g = objeto(n); if (!g) return; g.position.set(px, py, pz); g.rotation.y = ry; g.scale.set(ex, ey, ez); S.add(g); g.traverse(q => { if (q.isMesh) { PZ.push(q); S.golpe.push(q); } }); };
+        pie('col_basa', x, .35, z, 0, .95, 1, .95);
+        if (!cae) { pie('col_fuste', x, .65, z, 0, 1, al - .9, 1); pie('col_capitel', x, al - .25, z); }
+        else { pie(i % 4 === 1 ? 'col_tocon' : 'col_tocon2', x, .65, z, i * 1.7); const lar = Math.max(.75, al - 2.1), x1 = x + sg2 * 1.15; pie('col_echada', x1, 0, z + .15, izq ? .14 : PI + .12, lar, 1, 1); pie('col_tambor', x1 + sg2 * (lar + .5), 0, z - .35, izq ? -.5 : PI + .45); pie('col_capcaido', x + sg2 * .4, 0, z + 1.5, izq ? .4 : PI - .4); pie('col_escombro', x + sg2 * 1.1, 0, z - .6, i); pie('col_escombro', x + sg2 * (1.6 + lar), 0, z + .5, i * 2 + 1, .7, .7, .7); const xa = Math.min(x1, x1 + sg2 * (lar + 1.2)), xb = Math.max(x1, x1 + sg2 * (lar + 1.2)); S.choque(xa, xb, z - .75, z + .65); S.choque(x + sg2 * .4 - .5, x + sg2 * .4 + .5, z + 1.1, z + 2); }
+        const an = new THREE.Mesh(new THREE.TorusGeometry(.62, .03, 10, 48), m.luz(rc)); an.rotation.x = PI / 2; an.position.set(x, .37, z); S.add(an); const c = PZ[0] || an;
+        const d = LR.dias(t.rad, t.fin), ob = S.obra(c, { titulo: `${t.nombre}, ${t.rad.slice(0, 4)}`, k: `${t.ley} · Gobierno ${t.gobierno}`, texto: `${rn}. ${d} días entre la radicación y el final. ${t.busca ? `Buscaba $${n1(t.busca)} billones${t.bn ? ` (${t.bn.toLowerCase()})` : ''}.` : t.bn || ''} ${t.nota || ''}`, fuente: t.f + (t.bf ? ' · ' + t.bf : ''), url: t.u, normal: V3(izq ? 1 : -1, 0, .6).normalize(), dist: 4, centro: S.mundo(x, cae ? .9 : Math.min(2, al * .5 + .5), z), parada: i === 3 || i === 5 || i === 7 }); PZ.forEach(q => { q.userData.obra = ob; });
         const pl = S.panel({ x, y: .2, z: z + .81, w: 1.55, h: .32, fondo: null, plano: true, sinObra: true, centro: true, medio: true, margen: .02, bloques: [{ t: 'b', s: `${t.gobierno} · ${t.rad.slice(0, 4)}`, s2: .12 }] }); pl.userData.obra = ob; S.golpe.push(pl);
-        S.panel({ x, y: cae ? 1.12 : al + .78, z, w: 2.5, h: .62, fondo: null, plano: true, sinObra: true, doble: true, centro: true, margen: .01, bloques: [{ t: 'n', s: t.busca ? `$${n1(t.busca)}` : 'sin meta', s2: .24, c: COL.tinta }, { t: 'b', s: rn, s2: .12, c: rc === COL.ambar ? '#9a6f14' : rc }] });
+        S.panel({ x, y: cae ? 2.05 : al + .5, z, w: 2.5, h: .62, fondo: null, plano: true, sinObra: true, doble: true, centro: true, margen: .01, bloques: [{ t: 'n', s: t.busca ? `$${n1(t.busca)}` : 'sin meta', s2: .24, c: COL.tinta }, { t: 'b', s: rn, s2: .12, c: rc === COL.ambar ? '#9a6f14' : rc }] });
       });
       const x = 1, z = -10.6, e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.CylinderGeometry(.6, .66, 3.6, 18)), new THREE.LineBasicMaterial({ color: COL.teal })); e.position.set(x, 2.15, z); S.add(e); const ped = S.caja(1.8, .35, 1.8, x, .175, z, m.liso('#2b2d31', .7), { choque: true }); const nuc = new THREE.Mesh(new THREE.CylinderGeometry(.5, .56, 3.5, 24), m.vidrio(COL.cauce, .25)); nuc.position.set(x, 2.15, z); S.add(nuc, true);
       const o9 = S.obra(nuc, { titulo: 'Ley de Rescate: en trámite', k: 'La novena', texto: `${P.ajuste.prensa} No la dibujamos con altura propia porque el proyecto no da una meta en pesos.`, fuente: 'Seguimiento diario', url: 'ley-de-rescate-historico.html', enlace: 'Ver qué entró y qué salió en cada una', dist: 3, centro: S.mundo(x, 1.7, z), parada: true }); ped.userData.obra = o9;
@@ -262,7 +277,7 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 10 · EL RELOJ ───────────────── */
-  { n: 'El reloj', w: 15, d: 26, h: 6.4, pared: '#42454b', oscuro: true, puerta: 0, mira: [0, -12], rio: [[2, -2.6], [0, -5], [0, -12], [0, -21.5]], luces: [-6, 6],
+  { n: 'El reloj', luz: 'reloj', focos: [[0,0,-6,0,6.1,-5.2,240,70],[0,0,-12,0,6.1,-11.2,240,70],[0,0,-18,0,6.1,-17.2,240,70]], w: 15, d: 26, h: 6.4, pared: '#42454b', oscuro: true, puerta: 0, mira: [0, -12], rio: [[2, -2.6], [0, -5], [0, -12], [0, -21.5]], luces: [-6, 6],
     arma(S) {
       const m = S.m.mat, et = LR.etapas(E), falta = LR.dias(E.hoy, LR.CIERRE);
       et.forEach((e, i) => {
@@ -278,7 +293,7 @@ export function salas(E, LR) {
     } },
   ];
 }
-import { maqueta as maq } from './motor.js?v=9';
+import { maqueta as maq } from './motor.js?v=24';
 function fusion(gs) {                  // une geometrías con índice en una sola
   const pos = [], nor = [], uv = [], ind = []; let b = 0;
   for (const g of gs) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const i of g.index.array) ind.push(i + b); b += g.attributes.position.count; }
