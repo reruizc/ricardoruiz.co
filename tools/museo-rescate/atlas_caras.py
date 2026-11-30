@@ -6,6 +6,11 @@ from PIL import Image, ImageFilter
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); F = R + '/Bases de datos/museo-rescate/fotos/'; MK = R + '/Bases de datos/museo-rescate/mascaras/'
 K = {os.path.basename(x['f'])[:-4]: x for x in map(json.loads, open(sys.argv[1])) if 'oi' in x}; L = json.load(open(sys.argv[2])); TW, TH, COL = 128, 168, 10
 out = Image.new('RGB', (TW * COL, TH * math.ceil(len(L) / COL)), (150, 130, 115)); J = {}
+# revisado a ojo: pelo largo que la regla no detecta, y foto donde la cara llena el cuadro
+LARGO = {'juliana-aray-franco', 'maria-camila-salas-salas', 'karen-juliana-lopez-salazar', 'francy-natalia-moreno-puin', 'rosita-rosaurina-guevara-rosero', 'andrea-padilla-villarraga', 'laura-cristina-ahumada-garcia'}
+TINTE = {'alfredo-ape-cuello-baute', 'carlos-alberto-cuenca-chaux'}      # media cara con luz morada: se corrige pixel a pixel
+PELO = {'juliana-aray-franco': (134, 88, 48)}
+ESCALA = {'maria-camila-salas-salas': 1.2}
 def relleno(a, m):                      # el fondo toma el color del pixel de persona más cercano
     a = a.astype('f4').copy(); m = m.copy()
     for _ in range(140):
@@ -25,6 +30,7 @@ for i, s in enumerate(L):
     k = K[s]; im = Image.open(F + s + '.jpg').convert('RGB'); ms = Image.open(MK + s + '.png').convert('L').resize(im.size); oi, od = sorted([k['oi'], k['od']]); e = math.dist(oi, od); ang = math.degrees(math.atan2(od[1] - oi[1], od[0] - oi[0])); cx, cy = (oi[0] + od[0]) / 2, (oi[1] + od[1]) / 2
     if abs(k['yaw']) > .4: e *= 1.28                                  # de medio lado los ojos se ven más juntos
     e = max(e, math.dist((cx, cy), k['boca']) * .92) if k['boca'] else e
+    e *= ESCALA.get(s, 1)
     im = im.rotate(ang, Image.BICUBIC, center=(cx, cy), fillcolor=(128, 128, 128)); ms = ms.rotate(ang, Image.BICUBIC, center=(cx, cy))
     w, h = 3.0 * e, 3.0 * e * TH / TW; caja = (cx - w / 2, cy - h * .47, cx + w / 2, cy + h * .53); t = im.transform((TW * 2, TH * 2), Image.EXTENT, caja, Image.BICUBIC).resize((TW, TH), Image.LANCZOS); m = np.asarray(ms.transform((TW, TH), Image.EXTENT, caja, Image.BILINEAR))
     a = np.asarray(t); fg = np.asarray(Image.fromarray(m).filter(ImageFilter.MinFilter(3))) > 150; px = TW / 3.0; ox, oy = TW / 2, TH * .47
@@ -32,11 +38,21 @@ for i, s in enumerate(L):
     Y, X = np.mgrid[:TH, :TW]; dx, dy = (X - ox) / px, (Y - oy) / px
     zona = lambda c: a[c & fg] if (c & fg).sum() > 12 else a[fg]
     piel = np.median(zona(((np.abs(dx) > .3) & (np.abs(dx) < .62) & (dy > .35) & (dy < .75))), 0); cue = np.median(zona((np.abs(dx) < .3) & (dy > 1.95) & (dy < 2.1)), 0)
+    # luz morada de escenario: si mejilla y frente tienen más azul que verde se corrige el tinte; si solo la mejilla, son las gafas
+    fr = np.median(zona((np.abs(dx) < .4) & (dy > -.75) & (dy < -.45)), 0)
+    if piel[2] > piel[1] + 1 and fr[2] <= fr[1]: piel = fr
+    elif piel[2] > piel[1] + 1:
+        q = (piel + fr) / 2; gan = np.clip((q @ [.3, .59, .11]) * np.array([1.24, .93, .78]) / q, .55, 1.5); gan = 1 + (gan - 1) * .9; a = (a * gan).clip(0, 255).astype('u1'); piel = piel * gan; cue = cue * gan; print('tinte', s, gan.round(2))
+    if s in TINTE:
+        af = a.astype('f4'); w2 = np.clip((af[..., 2] - af[..., 1] * .86) / 22, 0, 1)[..., None]; tono = (af @ [.3, .59, .11])[..., None] * np.array([1.22, .93, .8]); a = (af * (1 - w2) + tono * w2).clip(0, 255).astype('u1')
+        piel = np.median(a[fg & (np.abs(dx) < .7) & (dy > -.6) & (dy < .9)], 0)
     fi = np.asarray(Image.fromarray((fg * 255).astype('u1')).filter(ImageFilter.MinFilter(5))) > 128
     zp = fi & (((np.abs(dx) < .85) & (dy < -.98) & (dy > -1.7)) | ((np.abs(dx) > .9) & (np.abs(dx) < 1.2) & (dy < -.3) & (dy > -.95))); pp = a[zp].astype('f4') if zp.sum() > 60 else a[fg].astype('f4'); lu0 = pp @ [.3, .59, .11]; pelo = pp[lu0 <= np.percentile(lu0, 45)].mean(0)      # la mitad más oscura de coronilla y sienes
     lado = [((np.sign(dx) == sg) & (np.abs(dx) > 1.22) & (np.abs(dx) < 1.46) & (dy > .75) & (dy < 1.35)) for sg in (-1, 1)]; lg = [fg[z].mean() if z.any() else 0 for z in lado]; colp = [np.median(a[z & fg], 0) if (z & fg).sum() > 8 else piel for z in lado]
     largo = all(x > .5 for x in lg) and np.mean([np.linalg.norm(c - piel) for c in colp]) > 45 and np.mean([np.linalg.norm(c - pelo) for c in colp]) < 95
-    if largo: pelo = np.mean([pelo] + colp, 0)
+    largo = bool(largo) or s in LARGO
+    if largo and s not in LARGO: pelo = np.mean([pelo] + colp, 0)
+    if s in PELO: pelo = np.array(PELO[s], 'f4')
     lum = lambda c: c @ [.3, .59, .11]
     if lum(piel) < 95 and lum(pelo) > lum(piel) * 1.2: pelo = piel * .92      # fondo o calva, no canas
     # fuera de la persona: pelo arriba, piel abajo (la cabeza 3D puede ser más grande que el pelo de la foto)
