@@ -1,6 +1,6 @@
 /* Sala 3 · «hagamos una vaca»: de cada $100 que el Gobierno espera juntar, quién pone. Todo sale de proyecto.ajuste (Tabla 14, p. 204).
    Aparte, el cuadro del corredor entre las salas 2 y 3: a quién le debe el Estado. */
-import { THREE, COL, azar, objeto } from './motor.js?v=74';
+import { THREE, COL, azar, objeto } from './motor.js?v=75';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z), F1 = "'HN','Helvetica Neue',Helvetica,Arial,sans-serif", quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const n1 = v => v.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 let ac = null; const muge = M => { if (M.mudo && M.mudo()) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(112, t); o.frequency.linearRampToValueAtTime(168, t + .35); o.frequency.linearRampToValueAtTime(98, t + 1.35); f.type = 'lowpass'; f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(820, t + .4); f.frequency.linearRampToValueAtTime(300, t + 1.3); f.Q.value = 5; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.2, t + .15); g.gain.setValueAtTime(.2, t + .85); g.gain.exponentialRampToValueAtTime(.0008, t + 1.45); o.connect(f).connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.5); } catch (_) {} };

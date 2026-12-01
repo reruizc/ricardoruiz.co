@@ -94,12 +94,18 @@
   </div>
   <section id="lista" hidden></section>
 
+  <script>
+    /* si el módulo no alcanza a correr (archivo bloqueado, navegador viejo), el «try» de abajo no se entera */
+    window.__falla = function (q) { var e = document.getElementById('estado'), p = document.getElementById('prog'); if (!e || window.__museo) return; if (p) p.hidden = true; e.innerHTML = 'No se pudo abrir el museo en este navegador. Si tiene un bloqueador de contenido, desactívelo para esta página y recargue, o lea <a href="ley-de-rescate-avance.html" style="color:var(--cauce)">el seguimiento de la ley</a>.<br><small style="opacity:.6">' + String(q || '').replace(/[<&]/g, '').slice(0, 160) + '</small>'; };
+    addEventListener('error', function (e) { var s = e.target && e.target.tagName === 'SCRIPT'; if (!window.__museo && !window.__arranco && (s || e.message)) __falla(s ? 'no cargó ' + (e.target.src || 'un archivo del museo') : e.message); }, true);
+    addEventListener('unhandledrejection', function (e) { if (!window.__museo && !window.__arranco) __falla(e.reason && e.reason.message || e.reason); });
+  </script>
   <script src="legislativo-electos.js?v=20261130"></script>
   <script src="ley-rescate-base.js?v=20261130"></script>
   <script type="module">
-    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=74';
-    import { salas, carteles, PLANO } from './museo-rescate/salas.js?v=74';
-    import { secretos, hallados } from './museo-rescate/secretos.js?v=74';
+    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=75';
+    import { salas, carteles, PLANO } from './museo-rescate/salas.js?v=75';
+    import { secretos, hallados } from './museo-rescate/secretos.js?v=75';
     const $ = s => document.querySelector(s), LR = window.LR, espera = ms => new Promise(r => setTimeout(r, ms));
     const prog = (p, t) => { $('#prog i').style.width = p + '%'; if (t) $('#estado').textContent = t; };
     $('#como').innerHTML = TACTIL ? 'Camine con la palanca, arrastre para mirar y toque una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.' : 'Camine con <kbd>W</kbd> y <kbd>S</kbd>, gire con <kbd>A</kbd> y <kbd>D</kbd> (o con las flechas), arrastre para mirar y haga clic en una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.';
@@ -199,12 +205,14 @@
     }
     function entrar() { M.dentro = true; setTimeout(ambiente, 50); $('#portada').classList.add('fuera'); setTimeout(() => $('#portada').style.visibility = 'hidden', 750); for (const s of ['#barra', '#pasos', '#pista']) $(s).hidden = false; $('#palanca').hidden = !TACTIL; $('#pista').textContent = TACTIL ? 'Palanca para caminar · arrastre para mirar' : 'W y S para caminar · A y D para girar · clic en una pieza'; setTimeout(() => { $('#pista').style.opacity = 0; }, 6500); setTimeout(() => { $('#pista').hidden = true; }, 7500); }
 
+    window.__arranco = true;
     try {
       prog(12, 'Leyendo el seguimiento de la ley…');
       const [r] = await Promise.all([fetch('ley-rescate-data/estado.json?v=' + Math.floor(Date.now() / 6e5)), Promise.race([Promise.all([document.fonts.load('400 20px HN'), document.fonts.load('700 20px HN')]), espera(2500)])]);
-      if (!r.ok) throw new Error('estado ' + r.status); E = await r.json(); E.electos = typeof ELECTOS !== 'undefined' ? ELECTOS : []; E.bancadaOf = typeof bancadaOf !== 'undefined' ? bancadaOf : null; E.llano = await fetch('museo-rescate/articulos.json?v=74').then(x => x.ok ? x.json() : null).catch(() => null);
+      if (!r.ok) throw new Error('estado ' + r.status); E = await r.json(); E.electos = typeof ELECTOS !== 'undefined' ? ELECTOS : []; E.bancadaOf = typeof bancadaOf !== 'undefined' ? bancadaOf : null; E.llano = await fetch('museo-rescate/articulos.json?v=75').then(x => x.ok ? x.json() : null).catch(() => null);
       const hb = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10); E.dato = E.hoy; if (hb > E.hoy) E.hoy = hb;
       prog(48, 'Levantando las salas…'); await espera(30);
+      { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw Object.assign(new Error('WebGL no disponible'), { webgl: true }); }
       await Promise.all([cargaObjetos('museo-rescate/luz/'), cargaCaras('museo-rescate/luz/')]); M = new Museo($('#lienzo')); defs = salas(E, LR); M.carteles = carteles(M); M.rumbo = -1; M.levanta(defs, PLANO); secretos(M, () => mudo, E); M.mudo = () => mudo; prog(82, 'Colgando las piezas…'); await espera(30);
       M.alCambiar = i => { $('#d-k').textContent = `Sala ${i + 1} de ${defs.length}`; $('#d-n').textContent = defs[i].n; if (!M.viaje) { M.pisoAscensor(String(i + 1)); } M.pintaTablero(); ambiente(); if (M.dentro) history.replaceState(null, '', '#sala=' + (i + 1)); $('#b-ant').disabled = i === 0; $('#b-des').disabled = i === defs.length - 1; };
       M.alAscensor = viaja; M.alLlamar = () => { if (!M.viaje) { cierra(); entraCabina(); } }; $('#lienzo').addEventListener('pointerdown', () => { M.miro = true; }); $('#b-asc').onclick = subir; $('#v-son').onclick = cambiaSon; $('#b-son').onclick = cambiaSon; pintaSon(); document.addEventListener('visibilitychange', () => { if (acA) document.hidden ? acA.suspend() : acA.resume(); }); M.alTocar = ficha; M.controles($('#palanca'), $('#perilla'));
@@ -217,7 +225,8 @@
       prog(100, 'El museo está listo.'); $('#prog').hidden = true; $('#b-entrar').hidden = $('#b-lista').hidden = false;
       window.__museo = M; M.exportaLuz = i => exportaLuz(M, M.salas[i]);
     } catch (e) {
-      console.error(e); $('#prog').hidden = true; $('#estado').innerHTML = M ? 'Este navegador no pudo abrir el recorrido en 3D.' : 'No se pudo abrir el museo. Pruebe con Chrome o Safari actualizados, o lea <a href="ley-de-rescate-avance.html" style="color:var(--cauce)">el seguimiento de la ley</a>.';
+      console.error(e); $('#prog').hidden = true; const sinGL = e && (e.webgl || /webgl|context/i.test(e.message || '')), sig = ' O lea <a href="ley-de-rescate-avance.html" style="color:var(--cauce)">el seguimiento de la ley</a>.';
+      $('#estado').innerHTML = (sinGL ? 'Este navegador tiene apagados los gráficos 3D (WebGL). Active la aceleración por hardware en la configuración del navegador, reinícielo y vuelva a entrar.' : 'No se pudo abrir el museo. Pruebe con Chrome o Safari actualizados.') + sig + `<br><small style="opacity:.6">${esc(String(e && e.message || e).slice(0, 160))}</small>`;
     }
   </script>
 </body>
