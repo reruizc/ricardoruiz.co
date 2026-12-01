@@ -97,9 +97,9 @@
   <script src="legislativo-electos.js?v=20261130"></script>
   <script src="ley-rescate-base.js?v=20261130"></script>
   <script type="module">
-    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=70';
-    import { salas, carteles, PLANO } from './museo-rescate/salas.js?v=70';
-    import { secretos, hallados } from './museo-rescate/secretos.js?v=70';
+    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=71';
+    import { salas, carteles, PLANO } from './museo-rescate/salas.js?v=71';
+    import { secretos, hallados } from './museo-rescate/secretos.js?v=71';
     const $ = s => document.querySelector(s), LR = window.LR, espera = ms => new Promise(r => setTimeout(r, ms));
     const prog = (p, t) => { $('#prog i').style.width = p + '%'; if (t) $('#estado').textContent = t; };
     $('#como').innerHTML = TACTIL ? 'Camine con la palanca, arrastre para mirar y toque una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.' : 'Camine con <kbd>W</kbd> y <kbd>S</kbd>, gire con <kbd>A</kbd> y <kbd>D</kbd> (o con las flechas), arrastre para mirar y haga clic en una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.';
@@ -202,10 +202,10 @@
     try {
       prog(12, 'Leyendo el seguimiento de la ley…');
       const [r] = await Promise.all([fetch('ley-rescate-data/estado.json?v=' + Math.floor(Date.now() / 6e5)), Promise.race([Promise.all([document.fonts.load('400 20px HN'), document.fonts.load('700 20px HN')]), espera(2500)])]);
-      if (!r.ok) throw new Error('estado ' + r.status); E = await r.json(); E.electos = typeof ELECTOS !== 'undefined' ? ELECTOS : []; E.bancadaOf = typeof bancadaOf !== 'undefined' ? bancadaOf : null; E.llano = await fetch('museo-rescate/articulos.json?v=70').then(x => x.ok ? x.json() : null).catch(() => null);
+      if (!r.ok) throw new Error('estado ' + r.status); E = await r.json(); E.electos = typeof ELECTOS !== 'undefined' ? ELECTOS : []; E.bancadaOf = typeof bancadaOf !== 'undefined' ? bancadaOf : null; E.llano = await fetch('museo-rescate/articulos.json?v=71').then(x => x.ok ? x.json() : null).catch(() => null);
       const hb = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10); E.dato = E.hoy; if (hb > E.hoy) E.hoy = hb;
       prog(48, 'Levantando las salas…'); await espera(30);
-      await Promise.all([cargaObjetos('museo-rescate/luz/'), cargaCaras('museo-rescate/luz/')]); M = new Museo($('#lienzo')); defs = salas(E, LR); M.carteles = carteles(M); M.rumbo = -1; M.levanta(defs, PLANO); secretos(M, () => mudo); prog(82, 'Colgando las piezas…'); await espera(30);
+      await Promise.all([cargaObjetos('museo-rescate/luz/'), cargaCaras('museo-rescate/luz/')]); M = new Museo($('#lienzo')); defs = salas(E, LR); M.carteles = carteles(M); M.rumbo = -1; M.levanta(defs, PLANO); secretos(M, () => mudo); M.mudo = () => mudo; prog(82, 'Colgando las piezas…'); await espera(30);
       M.alCambiar = i => { $('#d-k').textContent = `Sala ${i + 1} de ${defs.length}`; $('#d-n').textContent = defs[i].n; if (!M.viaje) { M.pisoAscensor(String(i + 1)); } M.pintaTablero(); ambiente(); if (M.dentro) history.replaceState(null, '', '#sala=' + (i + 1)); $('#b-ant').disabled = i === 0; $('#b-des').disabled = i === defs.length - 1; };
       M.alAscensor = viaja; M.alLlamar = () => { if (!M.viaje) { cierra(); entraCabina(); } }; $('#lienzo').addEventListener('pointerdown', () => { M.miro = true; }); $('#b-asc').onclick = subir; $('#v-son').onclick = cambiaSon; $('#b-son').onclick = cambiaSon; pintaSon(); document.addEventListener('visibilitychange', () => { if (acA) document.hidden ? acA.suspend() : acA.resume(); }); M.alTocar = ficha; M.controles($('#palanca'), $('#perilla'));
       const h = location.hash.match(/sala=(\d+)/), ini = h ? Math.min(defs.length, Math.max(1, Number(h[1]))) - 1 : 0; M.salas[1].pintaTodo(); M.ir(1); let tp = 0; const mov = !matchMedia('(prefers-reduced-motion:reduce)').matches; M.paseo = (dt, p) => { if (mov) tp += dt; p.x = -.2 + Math.sin(tp * .16) * .5; p.z = M.salas[1].z0 - 4 - (1 - Math.cos(tp * .12)) * 3.2; p.yaw = Math.sin(tp * .1) * .12 - .02; p.pitch = .05; }; M.luzBase = /sinluz/.test(location.search) ? null : 'museo-rescate/luz/'; M.arranca();

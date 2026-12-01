@@ -155,7 +155,11 @@ def x_cuerpo():
     for s in (-1, 1): tubo([(s * .115, -.125, 1.3), (s * .12, -.1, 1.39), (s * .085, .01, 1.45), (s * .05, .075, 1.43)], [.011] * 4, d, 6)
     tubo([(.175 * math.cos(a), .015 + .135 * math.sin(a), .965) for a in [2 * math.pi * k / 26 for k in range(27)]], [.011] * 27, d, 6)
 nuevo('x_cuerpo', x_cuerpo); nuevo('x_sup', lambda: g_sup()); nuevo('x_ant', lambda: g_ant('#9c6a48')); nuevo('x_pelo', lambda: peinado('largo', '#22150e', '#9c6a48'))
-nuevo('u_cuerpo', lambda: g_cuerpo('#c08a64', '#2a2d36', True, '#1d2027')); nuevo('u_sup', lambda: g_sup('#2a2d36')); nuevo('u_ant', lambda: g_ant('#c08a64', '#2a2d36')); nuevo('u_pelo', lambda: peinado('corto', '#3a3a3c', '#c08a64'))
+nuevo('u_cuerpo', lambda: g_cuerpo('#d3b79c', '#4b4a52', True, '#3a3a42')); nuevo('u_sup', lambda: g_sup('#4b4a52')); nuevo('u_ant', lambda: g_ant('#d3b79c', '#4b4a52')); 
+def u_pelo():      # canas y sombrero de fieltro
+    c = mat('#b9b5ad', .8); [esfera(.02, mat('#d3b79c', .6), (s * .081, .008, -.006), (.4, .8, 1.15), seg=10) for s in (-1, 1)]; esfera(.1, c, (0, .016, .02), (.92, 1.03, .98), (-.42, 0, 0), seg=24, def_=lambda v: v if v.z > .004 else Vector((v.x * .93, v.y * .92, v.z * .45 + .002)))
+    H = mat('#3a3630', .9); torno([(.178, .064), (.182, .07), (.15, .071), (.103, .068), (.1, .1), (.097, .15), (.085, .172), (.05, .168), (0, .158)], H, (0, .012, 0), seg=32); torno([(.104, .07), (.1045, .098), (.1, .1)], mat('#14120f', .6), (0, .012, 0), seg=32); esfera(.03, H, (0, -.05, .165), (1, 1.4, .4), seg=12)
+nuevo('u_pelo', u_pelo)
 def w_cuerpo():
     g_cuerpo('#8a5639', '#f4f3ee', False, '#17181b')
     for k in range(-3, 4):
@@ -181,9 +185,12 @@ def s_publico():
 nuevo('s_publico', s_publico)
 def s_piernas():
     c = mat('#2c3038', .85)
-    for s in (-1, 1): miembro([(s * .09, .02, .46), (s * .105, -.22, .5), (s * .11, -.4, .46), (s * .11, -.42, .24), (s * .11, -.4, .06)], [.095, .085, .064, .052, .042], c, 1, 6); caja(.085, .22, .06, mat('#15161a', .5), (s * .11, -.46, 0), bis=0); esfera(.038, mat('#b98a68', .6), (s * .12, -.31, .555), (.9, 1.3, .7), seg=6)
-    anillos([(0, .03, 1.02, .055, .052), (0, .025, 1.11, .05, .05)], mat('#b98a68', .6), 10)
+    for s in (-1, 1): miembro([(s * .09, .02, .46), (s * .105, -.22, .5), (s * .11, -.4, .46), (s * .11, -.42, .24), (s * .11, -.4, .06)], [.095, .085, .064, .052, .042], c, 1, 6); caja(.085, .22, .06, mat('#15161a', .5), (s * .11, -.46, 0), bis=0)
 nuevo('s_piernas', s_piernas)
+def s_piel():
+    p = mat('#ffffff', .6); anillos([(0, .03, 1.0, .062, .056), (0, .024, 1.06, .056, .054), (0, .02, 1.13, .056, .056)], p, 12)
+    for s in (-1, 1): esfera(.038, p, (s * .12, -.31, .555), (.9, 1.3, .7), seg=8)
+nuevo('s_piel', s_piel)
 def s_vip():
     r, o = mat('#7d1f2c', .75, 0, None, 0, '#651623', 'n'), mat('#d9b45a', .3, .8); caja(.56, .54, .12, r, (0, .02, .32), bis=.03); s = caja(.56, .1, .66, r, (0, .29, .4), (-.12, 0, 0), bis=.035); [caja(.07, .5, .2, r, (k * .3, .02, .38), bis=.028) for k in (-1, 1)]; [tubo([(k * .24, j, 0), (k * .24, j, .33)], [.018, .024], o, 8) for k in (-1, 1) for j in (-.2, .24)]
 nuevo('s_vip', s_vip)

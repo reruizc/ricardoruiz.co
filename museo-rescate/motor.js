@@ -229,7 +229,7 @@ export class Museo {
 /* ───────── objetos modelados en Blender (tools/museo-rescate/objetos.py) ───────── */
 let LIB = null;
 export async function cargaObjetos(base) { try { const [j, b] = await Promise.all([fetch(base + 'objetos.json' + VL).then(r => r.ok ? r.json() : Promise.reject(r.status)), fetch(base + 'objetos.binz' + VL).then(r => r.arrayBuffer()).then(async a => { const u = new Uint8Array(a); return u[0] === 0x1f && u[1] === 0x8b ? await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : a; })]); LIB = { j, b, tex: {}, mat: {} }; } catch (e) { console.warn('objetos', e); } }
-const VL = '?v=34';
+const VL = '?v=37';
 function etiqueta(t, c) {
   return LIB.tex[t + c] || (LIB.tex[t + c] = texLienzo(lienzo(256, 256, (g, w, h) => {
     g.fillStyle = c; g.fillRect(0, 0, w, h); const luz = (n => ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11))(parseInt(c.slice(1).length === 3 ? c.slice(1).replace(/./g, '$&$&') : c.slice(1), 16)), k = luz > 150 ? '#23262b' : '#ffffff';
@@ -265,10 +265,11 @@ export function objeto(n, o = {}) {
 /* ───────── caras: un atlas de fotos alineadas, proyectado sobre la cabeza de cada instancia ───────── */
 export let CARAS = null;
 export async function cargaCaras(base) { try { const [j, t] = await Promise.all([fetch(base + 'caras.json' + VL).then(r => r.ok ? r.json() : Promise.reject(r.status)), new THREE.TextureLoader().loadAsync(base + 'caras.webp' + VL)]); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; CARAS = { ...j, t }; } catch (e) { console.warn('caras', e); } }
-export function materialCara() {
+export async function cargaAtlas(base, n) { const [j, t] = await Promise.all([fetch(base + n + '.json' + VL).then(r => r.ok ? r.json() : Promise.reject(r.status)), new THREE.TextureLoader().loadAsync(base + n + '.webp' + VL)]); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { ...j, t }; }
+export function materialCara(C = CARAS) {
   const m = new THREE.MeshStandardMaterial({ roughness: .75, envMapIntensity: .15 });
   m.onBeforeCompile = s => {
-    s.uniforms.tC = { value: CARAS.t }; s.uniforms.gr = { value: new THREE.Vector2(CARAS.col, CARAS.fil) };
+    s.uniforms.tC = { value: C.t }; s.uniforms.gr = { value: new THREE.Vector2(C.col, C.fil) };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aTile;attribute vec3 aPelo;attribute vec3 aPiel;varying vec2 vU;varying vec3 vNo;varying float vT;varying vec3 vPe;varying vec3 vPi;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvU=uv;vNo=normal;vT=aTile;vPe=aPelo;vPi=aPiel;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tC;uniform vec2 gr;varying vec2 vU;varying vec3 vNo;varying float vT;varying vec3 vPe;varying vec3 vPi;').replace('#include <color_fragment>', `
       vec3 lado=mix(vPi,vPe,smoothstep(.14,.3,vU.y)*smoothstep(.35,-.1,vNo.z)+smoothstep(.7,.79,vU.y)*(1.-smoothstep(.35,-.1,vNo.z)));

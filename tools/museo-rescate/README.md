@@ -70,3 +70,13 @@ Huevo de oro (sala 4, encima del estante), mico (sala 6, colgado de la lámpara 
 - **Ujier (`ujier.js`, sala 7):** busca entre los 285 de `legislativo-electos.js`; responde con la voz propia, si no con `votos.individuales` y si no con la postura de la bancada. El diálogo admite un paso con `campo` (texto libre) y `responde(texto) → pasos`.
 - **Sala 2:** los billetes suben por un tubo y una banda colgada del techo se los lleva a Don Déficit; todo se anima por código.
 - **Don Déficit (`deficit.py`):** `carne()` junta formas, las rehace como una sola piel (remesh), sube arrugas y verrugas y guarda la hondura en el atributo `cav` (color `h`). La cabeza gira sobre la bisagra de la quijada. El globo va sin prueba de profundidad para que la bandeja no lo tape.
+
+## Caras del ring, vaca y cuadros (30-nov-2026)
+
+- **Caras del ring:** `fotos_voces.py` (Senado, Cámara, Wikimedia libre; a Miguel Gómez Martínez, la del Banco de la República) → `caras.swift` y `mascara.swift` → `SALE=caras-voces atlas_caras.py caras-voces.jsonl slugs-voces.json`. Quien no tiene foto verificable lleva rostro de estatua (clave `_`): nunca se inventa una cara. Fuentes en `Bases de datos/museo-rescate/voces.json`.
+- **Logos:** `atlas_logos.py` → `luz/logos-voces.{webp,json}`. Cada logo salió de la página de la organización (`Bases de datos/museo-rescate/logos/`); sin logo, sale el nombre. Las camisetas de partido se definen en `PAR` (ring.js). Cuidado: cgtcolombia.org y academiacolombianadecine.org ya no son de esas organizaciones.
+- **Sala 3, la vaca (`vaca.js`, `vaca.py`):** cien monedas repartidas según `proyecto.ajuste` (Tabla 14, 2030), sobre la suma de lo que aporta; las rebajas van en el balde. Mover una mesa exige hornear `dedonde`.
+- **La República (corredor 2→3):** cifras en `republica()`: TES a agosto de 2026 (El Nuevo Siglo), deuda a septiembre (El Colombiano), PIMCO y JP Morgan (Portafolio, 25-nov). Se actualizan a mano.
+- **Horizontes (sala 6):** DANE, ECV 2025. Lo de las mascotas (67%) es de prensa; no se halló la tabla del DANE.
+- **Goyeneche (`ujier.js`):** sátira. Vivió de 1886 a 1978 y fue candidato entre 1958 y 1974. Los datos de la ley no son palabras suyas.
+- **Archivista:** `FAMILIA` y `DEFAM` en personajes.js; si la ponencia cambia un artículo, cambiar su texto.

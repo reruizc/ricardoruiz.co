@@ -210,6 +210,7 @@ exec(open(os.path.join(os.path.dirname(__file__), 'figuras.py')).read())
 exec(open(os.path.join(os.path.dirname(__file__), 'personajes.py')).read())
 exec(open(os.path.join(os.path.dirname(__file__), 'deficit.py')).read())
 exec(open(os.path.join(os.path.dirname(__file__), 'mercado2.py')).read())
+exec(open(os.path.join(os.path.dirname(__file__), 'vaca.py')).read())
 
 # ── exportar
 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); BIN = bytearray(); IDX = {}
@@ -224,6 +225,7 @@ def mezcla(k, p, vi, nv, z0, z1, o):
     elif g == 'n': f = .5 + .9 * noise.noise(p * 34) + .35 * noise.noise(p * 90)
     elif g == 'm': f = max(0, 1.25 * noise.noise(p * 13) + .5 * (t - .55))
     elif g == 'p': u = vi / nv; f = max(0, 1 - min(u, 1 - u) * 11)
+    elif g == 'v': f = max(0, min(1, (noise.noise(p * 3.1 + Vector((3.7, 1.2, 8.1))) - .06) * 14))
     elif g == 'h': a = o.data.attributes.get('cav'); f = a.data[vi].value if a else .5 + .9 * noise.noise(p * 34)
     else: f = 0
     return max(0, min(255, round(f * 255)))

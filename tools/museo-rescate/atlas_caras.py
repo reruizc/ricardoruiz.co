@@ -61,5 +61,11 @@ for i, s in enumerate(L):
     # exposición pareja: la piel de todos queda dentro de un rango de brillo razonable sin cambiar el tono
     lu = piel @ [.3, .59, .11]; g = 1.0 + .35 * ((118 / max(60, lu)) - 1) if lu < 118 else 1; fin = (fin * g).clip(0, 255).astype('u1'); out.paste(Image.fromarray(fin), ((i % COL) * TW, (i // COL) * TH))
     piel = piel * .8 + (piel @ [.3, .59, .11]) * np.array([1.12, .98, .9]) * .2; hx = lambda c: '#%02x%02x%02x' % tuple(int(max(0, min(255, v * g))) for v in c); J[s] = dict(i=i, piel=hx(piel), pelo=hx(pelo), largo=int(bool(largo)))
-out.save(R + '/museo-rescate/luz/caras.webp', quality=88, method=6); json.dump(dict(col=COL, fil=math.ceil(len(L) / COL), c=J), open(R + '/museo-rescate/luz/caras.json', 'w'), separators=(',', ':')); out.save(sys.argv[3]) if len(sys.argv) > 3 else None
-print(len(L), 'largo', [s for s, v in J.items() if v and v['largo']], os.path.getsize(R + '/museo-rescate/luz/caras.webp'))
+if '_' in L:                             # quien no tiene foto: rostro de estatua, sin rasgos de nadie
+    from PIL import ImageDraw
+    k = L.index('_'); q = 4; t = Image.new('RGB', (TW * q, TH * q), (186, 179, 168)); d = ImageDraw.Draw(t); e = TW * q / 3.0; cx, cy = TW * q / 2, TH * q * .47
+    for s in (-1, 1): d.ellipse((cx + s * e / 2 - e * .2, cy - e * .1, cx + s * e / 2 + e * .2, cy + e * .12), fill=(86, 80, 72)); d.arc((cx + s * e / 2 - e * .3, cy - e * .42, cx + s * e / 2 + e * .3, cy + e * .1), 200, 340, fill=(96, 88, 78), width=int(e * .09))
+    d.line((cx - e * .05, cy + e * .1, cx - e * .14, cy + e * .62, cx + e * .12, cy + e * .64), fill=(128, 119, 108), width=int(e * .06)); d.arc((cx - e * .32, cy + e * .7, cx + e * .32, cy + e * 1.06), 20, 160, fill=(112, 84, 76), width=int(e * .1))
+    out.paste(t.filter(ImageFilter.GaussianBlur(e * .035)).resize((TW, TH), Image.LANCZOS), ((k % COL) * TW, (k // COL) * TH)); J['_'] = dict(i=k, piel='#bab3a8', pelo='#a9a297', largo=0)
+SALE = os.environ.get('SALE', 'caras'); out.save(R + f'/museo-rescate/luz/{SALE}.webp', quality=88, method=6); json.dump(dict(col=COL, fil=math.ceil(len(L) / COL), c=J), open(R + f'/museo-rescate/luz/{SALE}.json', 'w'), separators=(',', ':')); out.save(sys.argv[3]) if len(sys.argv) > 3 else None
+print(len(L), 'largo', [s for s, v in J.items() if v and v['largo']], os.path.getsize(R + f'/museo-rescate/luz/{SALE}.webp'))
