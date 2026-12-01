@@ -12,7 +12,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="ley-rescate-base.css?v=20261130" />
+  <link rel="stylesheet" href="ley-rescate-base.css?v=20261201" />
   <script defer src="/track.js"></script>
   <style>
   .vf-q{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.4rem;align-items:start}
@@ -49,6 +49,16 @@
   .pon-c .cara{width:34px;height:34px;flex:none}
   @media (max-width:760px){.vf-q{grid-template-columns:1fr}}
     .lr-card.w3{grid-column:1/-1}
+  .museo-b{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);margin:1.4rem 0 0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#17181b;color:#fff;text-decoration:none;min-height:190px}
+  .museo-b .im{background:url('imagenes/museo-ley-de-rescate-tarjeta.jpg') center/cover;min-height:170px}
+  .museo-b .tx{padding:1.4rem 1.6rem;display:flex;flex-direction:column;justify-content:center;gap:.55rem}
+  .museo-b small{font-size:.66rem;letter-spacing:.14em;text-transform:uppercase;color:#1ffce3;font-weight:700}
+  .museo-b b{font-size:1.5rem;line-height:1.15;font-weight:700}
+  .museo-b p{font-size:.92rem;line-height:1.5;color:#d5d8dd;margin:0}
+  .museo-b .ir{align-self:flex-start;margin-top:.35rem;background:#1ffce3;color:#17181b;font-weight:700;font-size:.82rem;border-radius:8px;padding:.6rem 1rem}
+  .museo-b:hover .ir{background:#fff}
+  @media (max-width:760px){.museo-b{grid-template-columns:1fr}.museo-b b{font-size:1.25rem}}
+  .cambio .ce.entra{color:#2f5fb3} .cambio .ce.descarta{color:var(--ink3)}
   </style>
 </head>
 <body>
@@ -56,12 +66,13 @@
     <div class="k">Ley de Rescate · PL 477 de 2026 Cámara · 328 de 2026 Senado</div>
     <h1>¿En qué va la Ley de Rescate?</h1>
     <p class="lead">Dónde está el proyecto y cómo vamos hoy. <b>Se actualiza una vez al día</b> con la ficha oficial de la Cámara, los órdenes del día, la prensa y las redes.</p>
+    <a class="museo-b" href="ley-de-rescate-museo.html"><span class="im" role="img" aria-label="Una sala del museo en 3D"></span><span class="tx"><small>El museo en 3D</small><b>Recorra la ley caminando</b><p>Diez salas con las columnas de la deuda, los estantes del IVA y las noventa sillas que la votan. Se abre en el navegador, sin instalar nada.</p><span class="ir">Entrar al museo →</span></span></a>
     <div id="app" hidden>
       <div class="kpis" id="kpis"></div>
       <section class="bloque"><div class="k">Termómetro de medios y redes</div><h2>¿Qué tan caliente está la discusión?</h2><p class="sub">Entre los textos que toman postura, cuánto rechazo hay. Cada texto cuenta una vez, aunque toque varios temas, y los reparos cuentan como medio rechazo.</p>
         <div class="panel termo-p"><div class="termos" id="termos"></div><div><div id="lect"></div><h4 class="mini-t">Cómo ha cambiado por día</h4><div class="termo-dias" id="tdias"></div></div></div></section>
       <section class="bloque"><div class="k">En una línea</div><div class="panel"><div id="puntos" class="puntos4"></div></div></section>
-      <section class="bloque" id="ponen-b" hidden><div class="k">Los textos en la mesa</div><h2>Dos ponencias radicadas; falta la que decide</h2><p class="sub">Las comisiones votan una ponencia, no el proyecto radicado. Ya hay dos publicadas en la ficha de la Cámara. <b>Falta la mayoritaria</b>, y sin ella la etapa de ponencia no está cumplida.</p><div class="panel"><div class="cambios" id="ponen"></div></div></section>
+      <section class="bloque" id="ponen-b" hidden><div class="k">Los textos en la mesa</div><h2 id="ponen-t"></h2><p class="sub" id="ponen-s"></p><div class="panel"><div class="cambios" id="ponen"></div></div></section>
       <section class="bloque" id="cambios-b" hidden><div class="k">Lo que ya se movió</div><h2>Lo anunciado que todavía no está en el texto</h2><p class="sub">Cambios que el Gobierno anunció o acordó con el Congreso después de radicar el proyecto, y lo que dicen estar estudiando. <b>Ninguno está escrito todavía</b>: entran cuando se radique la ponencia mayoritaria, que es el texto que se vota. Hasta entonces, el proyecto vigente es el radicado.</p><div class="panel"><div class="cambios" id="cambios"></div><p class="vf-f" id="cambios-f"></p></div></section>
       <section class="bloque" id="ponentes" hidden><div class="k">Quién escribe la ponencia</div><h2>Los ponentes</h2><p class="sub" id="pon-sub"></p><div class="panel"><div class="pon-g" id="pon"></div></div></section>
       <section class="bloque" id="verif-b" hidden><div class="k">Verificación</div><h2>Lo que se dijo y lo que dice el proyecto</h2><p class="sub">Una frase de la discusión contrastada con el texto radicado. Las cifras del proyecto son las de su propia tabla de impacto fiscal (p. 204), en % del PIB.</p><div class="panel" id="verif"></div></section>
@@ -70,7 +81,7 @@
     </div>
     <div id="carga">Cargando el seguimiento…</div>
   </main>
-  <script src="ley-rescate-base.js?v=20261130"></script>
+  <script src="ley-rescate-base.js?v=20261201"></script>
   <script>
 LR.pagina('hub', E => {
   const { $, esc, num, corta, larga, dias, ULT, CIERRE, suma, dur, etapas, cara, MIN_POST } = LR, T = E.tramite || {}, L = etapas(E), ag = (T.agenda || []).filter(a => a.fecha >= E.hoy), pon = (T.debates || []).flatMap(d => d.ponentes || []), ahora = L.find(l => l.ahora), U = E.proyecto.urgencia;
@@ -78,7 +89,7 @@ LR.pagina('hub', E => {
   // Desde el 19-nov la ficha de la Cámara trae también a los ponentes del Senado: de la lista de prensa solo se suman los que la ficha no tiene.
   const slug = n => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), ALIAS = E.proyecto.alias || {}, idf = n => ALIAS[slug(n)] || slug(n), enFicha = new Set(pon.map(idf));
   const PS = E.proyecto.ponentes_senado, PSX = PS ? PS.lista.filter(x => !enFicha.has(x.s || slug(x.n))) : [], psn = PSX.length, PD = E.proyecto.primer_debate, CA = E.proyecto.cambios || [];
-  const vota = PD && PD.previsto >= E.hoy ? PD : null, reunion = a => /reuni[oó]n/i.test(a.titulo || ''), semanal = a => /^agenda\b/i.test(a.titulo || ''), orden = ag.filter(a => !reunion(a) && !semanal(a)), prox = ag.find(a => !semanal(a)) || ag[0], sesion = a => reunion(a) ? 'Reunión de coordinadores y ponentes con Hacienda. No es una votación' : /conjunt/i.test(a.titulo || '') ? 'Sesión conjunta de las comisiones económicas' : a.ambito;
+  const vota = PD && PD.previsto >= E.hoy ? PD : null, reunion = a => /reuni[oó]n/i.test(a.titulo || ''), semanal = a => /^agenda\b/i.test(a.titulo || ''), orden = ag.filter(a => !reunion(a) && !semanal(a)), prox = ag.find(a => !semanal(a)) || ag[0], sesion = a => reunion(a) ? 'Reunión de coordinadores y ponentes. No es una votación' : /conjunt/i.test(a.titulo || '') ? 'Sesión conjunta de las comisiones económicas' : a.ambito;
   const K = [['Dónde está', T.estado || 'Sin dato', `Sigue: ${ahora ? ahora.nom.toLowerCase() : 'sancionada'}${U ? ' · con mensaje de urgencia' : ''}`, ''],
     ag.length ? [reunion(prox) ? 'Próxima cita' : 'Próxima sesión', larga(prox.fecha), esc(sesion(prox)) + (vota ? `. Votación prevista: ${larga(vota.previsto)}, según ${vota.fuentes.map(f => `<a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.n)}</a>`).join(' y ')}` : ''), '']
       : vota ? ['Votación prevista', larga(vota.previsto), `${esc(vota.texto)} Todavía no está en un orden del día: ${vota.fuentes.map(f => `<a href="${esc(f.u)}" target="_blank" rel="noopener">${esc(f.n)}</a>`).join(' · ')}.`, '']
@@ -122,11 +133,14 @@ LR.pagina('hub', E => {
     .map(([a, b]) => `<div class="punto"><b>${a}</b><span>${b}</span></div>`).join('');
   if ((E.proyecto.ponencias || []).length) {
     $('#ponen').innerHTML = E.proyecto.ponencias.map(c => `<div class="cambio"><div class="ce ${c.estado === 'radicada' ? 'queda' : 'estudio'}">${c.estado === 'radicada' ? 'Radicada · ' + corta(c.fecha) : 'Sin radicar'}</div><h3>${esc(c.t)}</h3><p><b>${esc(c.quien)}.</b> ${esc(c.x)}</p><small><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.fuente)}</a></small></div>`).join('');
+    const lista = L.find(l => l.id === 'inf'), hayMay = (lista && lista.hecho) || E.proyecto.ponencias.some(c => c.id === 'mayoritaria' && c.estado === 'radicada');
+    $('#ponen-t').textContent = hayMay ? 'La ponencia mayoritaria ya está radicada' : 'Dos ponencias radicadas; falta la que decide';
+    $('#ponen-s').innerHTML = hayMay ? 'Las comisiones votan una ponencia, no el proyecto radicado. La mayoritaria ya aparece en la <a href="' + esc(E.proyecto.ficha) + '" target="_blank" rel="noopener">ficha de la Cámara</a>.' : 'Las comisiones votan una ponencia, no el proyecto radicado. Ya hay dos publicadas en la ficha de la Cámara. <b>Falta la mayoritaria</b>, y sin ella la etapa de ponencia no está cumplida.';
     $('#ponen-b').hidden = false;
   }
   if (CA.length) {
-    const EST = { sale: 'Sale del proyecto', queda: 'Se queda como está hoy', estudio: 'En estudio' };
-    $('#cambios').innerHTML = CA.map(c => `<div class="cambio"><div class="ce ${esc(c.tipo)}">${EST[c.tipo] || esc(c.tipo)} · ${corta(c.fecha)}</div><h3>${esc(c.que)}</h3><p>${esc(c.detalle)}</p><small>Radicado: ${esc(c.radicado)}${c.arts ? ` (${esc(c.arts)})` : ''} · <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.fuente)}</a></small></div>`).join('');
+    const EST = { sale: 'Sale del proyecto', queda: 'Se queda como está hoy', estudio: 'En estudio', entra: 'Entraría al proyecto', descarta: 'Descartado' };
+    $('#cambios').innerHTML = [...CA].sort((a, b) => b.fecha.localeCompare(a.fecha)).map(c => `<div class="cambio"><div class="ce ${esc(c.tipo)}">${EST[c.tipo] || esc(c.tipo)} · ${corta(c.fecha)}</div><h3>${esc(c.que)}</h3><p>${esc(c.detalle)}</p><small>Radicado: ${esc(c.radicado)}${c.arts ? ` (${esc(c.arts)})` : ''} · <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.fuente)}</a></small></div>`).join('');
     $('#cambios-f').innerHTML = esc(E.proyecto.cambios_nota || '');
     $('#cambios-b').hidden = false;
   }
@@ -180,7 +194,7 @@ LR.pagina('hub', E => {
   const HH = E.historico || {}, HT = (HH.reformas || []).flatMap(r => r.temas), HV = HT.filter(t => t.r === 'aprobado' || t.r === 'recortado').length;
   if (HT.length) C.splice(1, 0, ['ley-de-rescate-historico.html', 'imagenes/caudal-congreso.jpg', 'Entran y salen', `${Math.round(100 * HV / HT.length)}% de lo propuesto sobrevive`, `Qué propusieron las ${HH.reformas.length} tributarias anteriores y qué quedó en la ley, tema por tema.`, 'Ver qué sobrevive', 'w2']);
   const AN = E.analisis || {};
-  C.splice(1, 0, ['ley-de-rescate-cuadra.html', 'imagenes/caudal-datos.jpg', 'Cuadre la cuenta', 'Sin IVA a la comida ni a la prepagada', 'El Gobierno sacó la comida, la prepagada y la comida de mascotas del IVA, y dejó la renta de las empresas en 35%. Escoja usted de dónde sale el resto.', 'Hacer la cuenta', 'w2']);
+  C.splice(1, 0, ['ley-de-rescate-cuadra.html', 'imagenes/caudal-datos.jpg', 'Cuadre la cuenta', 'Sin IVA a la comida, la prepagada ni el internet popular', 'Cada cosa que sale deja un hueco. El Gobierno dejó la renta de las empresas en 35%. Escoja usted de dónde sale el resto.', 'Hacer la cuenta', 'w2']);
   if (AN.propia) C.splice(2, 0, ['ley-de-rescate-analisis.html', 'imagenes/caudal-regulatorio.jpg', 'Quién gana y quién pierde', `${Number(AN.propia.neto[9]).toFixed(1).replace('.', ',').replace('-', '−')}% el 10% que más gasta`, 'Doce gráficas: por qué el Gobierno pide la plata, quién la pone y cuánto le cuesta a cada hogar. Cálculo propio.', 'Ver el análisis', 'w2']);
   C.unshift(['ley-de-rescate-museo.html', 'imagenes/museo-ley-de-rescate-tarjeta.jpg', 'El museo en 3D', 'Diez salas para recorrer la ley', 'Camine entre las columnas de la deuda, los estantes del IVA y las noventa sillas que la votan. Cada pieza lleva su fuente.', 'Entrar al museo', 'w3']);
   $('#cards').innerHTML = C.map(([h, img, t, g, d, f, w], i) => `<a class="lr-card ${w || ''}" href="${h}"><div class="lr-card-img" style="background-image:url('${img}')"><div class="lr-card-t"><div class="n">${String(i + 1).padStart(2, '0')}</div><div class="h">${t}</div></div></div><div class="lr-card-b"><div class="g">${g}</div><p>${d}</p></div><div class="lr-card-f"><span>${f}</span><span>↗</span></div></a>`).join('');

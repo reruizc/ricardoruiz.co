@@ -162,3 +162,12 @@ textos · `three.module.min.js` r170, MIT). Lee `ley-rescate-data/estado.json`: 
 solos. ⚠ Van escritas a mano en `salas.js` y hay que revisarlas cuando llegue la ponencia: los estantes del mercado (sala 4), la
 balanza (19,2 contra 10,4) y las columnas del CARF (sala 2). Al tocar `motor.js` o `salas.js`, subir el `?v=` en el HTML y en los
 dos `import` de `salas.js` (si no coinciden, se cargan dos copias del motor). `window.__museo` queda expuesto para depurar.
+
+## Actualización del 1-dic-2026
+
+- Museo enlazado desde el hub (franja bajo el título), la barra de secciones de todas las páginas (`SECCIONES` en `ley-rescate-base.js`) y la calculadora.
+- `proyecto.json → cambios` admite dos tipos más: `entra` (no estaba en el texto) y `descarta` (se propuso y se cayó). El hub los ordena del más reciente al más viejo.
+- El título de «Los textos en la mesa» cambia solo cuando la ficha trae la mayoritaria o `ponencias[mayoritaria].estado` pasa a `radicada`.
+- Lo de la reunión de Barranquilla (30-nov) sale de congresistas, no de un texto. Al radicarse la ponencia: borrar de `cambios` lo que entre, rehacer
+  `temas.json`, `articulos.json`, la calculadora, `cuadra`, el análisis y los estantes del museo.
+- «Un punto a las 10.000 empresas = $7 billones» no cuadra con el CARF ($2,6 billones por punto para todas). Los medios se contradicen; la página lo dice.

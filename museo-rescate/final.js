@@ -1,7 +1,7 @@
 /* Sala 10 · «Lo que viene»: el camino de diez casillas (LR.etapas), el reloj de arena del 16 de diciembre, las tres puertas de cómo puede terminar,
    y los dos anfitriones: Ricardo y Cauce. Los modelos rr_ y cz_ salen de tools/museo-rescate/anfitriones.py. */
-import { THREE, COL } from './motor.js?v=75';
-import { persona } from './personajes.js?v=75';
+import { THREE, COL } from './motor.js?v=76';
+import { persona } from './personajes.js?v=76';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z), F1 = "'HN','Helvetica Neue',Helvetica,Arial,sans-serif", quieto = matchMedia('(prefers-reduced-motion:reduce)').matches, suave = t => t * t * (3 - 2 * t);
 let ac = null; const nota = (M, f, d = .5, v = .12, tipo = 'triangle') => { if (M.mudo && M.mudo()) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .05); } catch (_) {} };
 

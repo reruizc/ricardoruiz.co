@@ -1,6 +1,6 @@
 /* Los personajes con los que se habla: el guía de la entrada (sala 1) y el glotón de la deuda (sala 2).
    Los modelos salen de tools/museo-rescate/personajes.py. Cada uno deja una obra con `charla`: el HTML pinta el diálogo paso a paso. */
-import { THREE, COL, azar, objeto, geoDe, esc } from './motor.js?v=75';
+import { THREE, COL, azar, objeto, geoDe, esc } from './motor.js?v=76';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z), quieto = matchMedia('(prefers-reduced-motion:reduce)').matches, F1 = "'HN','Helvetica Neue',Helvetica,Arial,sans-serif";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), suave = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ABAJO = V3(0, -1, 0);
 /* brazo de dos huesos: hombro → mano, con el codo hacia `polo` */
@@ -50,7 +50,7 @@ export function persona(S, id, x, z, giro, o) {
 export function guia(S, E, x, z, giro) {
   const P = E.proyecto, sale = (P.cambios || []).filter(q => q.tipo !== 'estudio'), may = (P.ponencias || []).find(q => q.id === 'mayoritaria'), f = new Date(E.dato + 'T12:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long' });
   const pasos = ['¡Hola! Aquí le cuento una cosa antes de empezar.', `Lo que va a ver es el proyecto como está radicado hoy: ${P.articulos} artículos.`, 'En redes han salido muchas cosas, como subir la renta o quitarle el IVA a la cerveza.', 'Pero mientras eso no cambie en el texto de la ley, aquí no lo va a ver.'];
-  if (sale.length) pasos.push(`Lo que el Gobierno ya anunció va aparte, en turquesa. Son ${sale.length} cambios; por ejemplo: «${sale[0].que}».`);
+  if (sale.length) pasos.push(`Lo que el Gobierno ya anunció va aparte, en turquesa. Son ${sale.length} cosas; por ejemplo: «${sale[0].que}».`);
   pasos.push(may && may.estado === 'falta' ? 'Son anuncios: la ponencia mayoritaria todavía no se ha radicado.' : 'Ya se radicó la ponencia mayoritaria: en la última sala está en qué va.', `Cada vez que se discuta o se vote algo, el museo se actualiza. Hoy va con datos al ${f}.`, 'Siga el cauce del piso o tome el ascensor. ¡Buen recorrido!');
   return persona(S, 'g', x, z, giro, { titulo: 'El guía', carne: 'GUÍA', k: 'Antes de empezar', boton: 'Hablar con el guía', r: 3.2, rLejos: 8, pasos, texto: pasos.join(' '), fuente: 'Texto radicado y seguimiento de la ley', url: 'ley-de-rescate-bitacora.html' });
 }
@@ -78,7 +78,7 @@ export function comodin(S, x, z, giro, y, url) {
   const G = { t: ['Teatro', '¿Viene a ver «Rin Rin Renacuajo»?', 60000, LEY], m: ['Conciertos', '¿Le gusta la música en vivo?', 200000, LEY], d: ['Danza, circo o títeres', '¿Trae a los niños al circo?', 40000, LEY], c: ['Cine', '¿Crispetas y película?', 20000, 'Al cine no lo cubre la ley de espectáculos: dependía de la lista que cambia. Por eso los exhibidores pidieron dejarlo por fuera.'], f: ['Fútbol y deportes', '¿Va al estadio?', 50000, 'El deporte tampoco está en la ley de espectáculos: dependía de la lista que cambia.'] }, ops = Object.entries(G).map(([k, v]) => [k, v[0]]);
   const otra = () => ({ t: '¿Le cuento de otra función?', opciones: ops, unica: true, todos: 'No, gracias', va: 'Cuénteme', elige });
   const elige = sel => { const v = G[sel[0]]; if (!v) return [{ t: 'Que se divierta. Y recuerde: todo esto puede cambiar en la ponencia.' }]; return [{ t: `${v[1]} Hoy esa boleta no paga IVA: digamos que vale ${pesos(v[2])}.` }, { t: `Con la Ley de Rescate, desde 2028 pagaría 19%: ya no le vale ${pesos(v[2])}, le vale ${pesos(con(v[2]))}. Son ${pesos(con(v[2]) - v[2])} más.` }, { t: v[3] }, otra()]; };
-  const nada = sel => sel.length ? elige(sel) : [{ t: 'Entonces se queda en casa. Desde 2028 el internet de los hogares también pagaría IVA de 19%.' }, { t: 'Una senadora ponente dijo que lo quitarían para los estratos 1, 2 y 3. Hacienda no lo ha confirmado.' }, otra()];
+  const nada = sel => sel.length ? elige(sel) : [{ t: 'Entonces se queda en casa. Desde 2028 el internet de los hogares también pagaría IVA de 19%.' }, { t: 'El 30 de noviembre se acordó quitarlo para los estratos 1, 2 y 3, según La FM. Falta verlo escrito.' }, otra()];
   const pasos = [{ t: '¡Pase, pase, que ya casi empieza! Dígame: ¿qué le gusta ver?', opciones: ops, unica: true, todos: 'Me quedo en casa', va: 'Cuénteme', elige: nada }];
   return persona(S, 'j', x, z, giro, { y, titulo: 'El comodín de la taquilla', carne: 'TAQUILLA', k: 'Boletas', boton: 'Hablar en la taquilla', globo: '¿Va a entrar?', r: 4, dist: 2.2, pasos, texto: 'Hoy las boletas de teatro, cine, conciertos y deportes no pagan IVA (Estatuto Tributario, art. 476, num. 18). La lista nueva del proyecto no las trae: desde 2028 pagarían 19%. Las artes escénicas tienen además la exclusión de la Ley 1493 de 2011, que el proyecto no deroga por su nombre. Precios de ejemplo.', fuente: 'Texto radicado, arts. 45 y 106 · Ley 1493 de 2011, arts. 3 y 6', url });
 }

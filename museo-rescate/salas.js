@@ -1,14 +1,14 @@
 /* Las diez salas del museo de la Ley de Rescate. Cada pieza lleva su fuente.
    Lo que cambia a diario (etapas, votos, voces, cambios anunciados) se lee de ley-rescate-data/estado.json;
    las cifras de la exposición de motivos y del CARF vienen de estado.json o van escritas con su página. */
-import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=75';
-import { frutero, MONTON, cafetal, caja as cajaPago, sankey } from './mercado.js?v=75';
-import { ring } from './ring.js?v=75';
-import { vaca, republica, bodegon } from './vaca.js?v=75';
-import { final } from './final.js?v=75';
-import { ujier } from './ujier.js?v=75';
-import { barrio } from './hogares.js?v=75';
-import { guia, gloton, archivista, comodin } from './personajes.js?v=75';
+import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=76';
+import { frutero, MONTON, cafetal, caja as cajaPago, sankey } from './mercado.js?v=76';
+import { ring } from './ring.js?v=76';
+import { vaca, republica, bodegon } from './vaca.js?v=76';
+import { final } from './final.js?v=76';
+import { ujier } from './ujier.js?v=76';
+import { barrio } from './hogares.js?v=76';
+import { guia, gloton, archivista, comodin } from './personajes.js?v=76';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const n1 = n => Number(n).toLocaleString('es-CO', { minimumFractionDigits: n % 1 ? 1 : 0, maximumFractionDigits: 1 }), n2 = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 const pct = n => n1(n) + '%', pct2 = n => n2(n) + '%', sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + n1(Math.abs(n)) + '%';
@@ -250,12 +250,12 @@ export function salas(E, LR) {
       estante('izq', -8.4, ['No cambia', 'Ni antes ni ahora estuvo en la lista'], '#6b6f78', [igual('Arroz', () => bolsa('#f0ece0')), igual('Papa', () => pila('#b9945a', .1)), igual('Pan', () => grupo(g => { for (let i = 0; i < 4; i++) { const b = pon(new THREE.Mesh(new THREE.CapsuleGeometry(.075, .18, 4, 10), m.liso('#c98f4e', .8)), -.2 + (i % 2) * .34, .08 + (i > 1 ? .12 : 0), i % 2 * .06); b.rotation.z = PI / 2; g.add(b); } })),
         igual('Carne', () => grupo(g => { g.add(pon(caj(.5, .04, .34, '#f5f5f5'), 0, .02, 0)); g.add(pon(caj(.4, .09, .25, '#b5362f'), 0, .08, 0)); g.add(pon(caj(.4, .02, .04, '#f3d9cf'), 0, .13, .04)); })), igual('Leche', () => grupo(g => { for (const x of [-.14, .14]) { g.add(pon(caj(.2, .36, .15, '#fff'), x, .18, 0)); g.add(pon(caj(.2, .13, .152, '#3d6eb8'), x, .14, 0)); } })), igual('Huevos', () => grupo(g => { g.add(pon(caj(.54, .07, .36, '#8d8f86'), 0, .035, 0)); for (let i = 0; i < 12; i++) { const e = esf(.052, '#e9cfae'); e.scale.y = 1.25; g.add(pon(e, -.2 + (i % 4) * .133, .1, -.11 + Math.floor(i / 4) * .11)); } }))]);
       const sigue = (n, o, x, f, parada) => ({ n, o, x, f, u: PDF, parada });
-      estante('der', -1.4, ['Sigue en el texto', 'Al radicar y hoy. El internet está en estudio'], COL.rojo, [
+      estante('der', -1.4, ['Sigue en el texto', 'Al radicar y hoy. Internet y cerveza: anunciado que salen'], COL.rojo, [
         sigue('Celulares', () => grupo(g => { for (const x of [-.18, 0, .18]) { const c = caj(.14, .28, .025, '#16181c'); c.rotation.x = -.25; g.add(pon(c, x, .16, 0)); const p = caj(.12, .24, .004, '#5aa9e6'); p.rotation.x = -.25; g.add(pon(p, x, .164, .014)); } }), 'Desde 2028, los celulares de hasta $1,15 millones dejan de estar excluidos del IVA y pagan 19%.', 'Texto radicado, art. 42, pp. 248-254', true),
         sigue('Computadores', () => grupo(g => { const b = caj(.48, .02, .32, '#9ba0a8'); g.add(pon(b, 0, .02, .03)); const t = caj(.48, .32, .02, '#2b2d31'); t.rotation.x = -.2; g.add(pon(t, 0, .18, -.15)); const p = caj(.44, .27, .005, '#7fb6e8'); p.rotation.x = -.2; g.add(pon(p, 0, .182, -.135)); }), 'Desde 2028, los computadores de hasta $2,6 millones dejan de estar excluidos del IVA.', 'Texto radicado, art. 42, pp. 248-254'),
-        sigue('Internet', () => grupo(g => { g.add(pon(caj(.42, .09, .26, '#22252a'), 0, .045, 0)); for (const x of [-.17, 0, .17]) g.add(pon(cil(.012, .34, '#22252a'), x, .22, -.11)); g.add(pon(caj(.04, .012, .006, '#1ffce3'), -.1, .05, .132)); }), 'El texto integraba al 19% el internet de los hogares. La senadora Sara Castellanos dijo el 28 de noviembre que Hacienda habría acogido dejarlo sin IVA en los estratos 1, 2 y 3; el ministerio no lo ha confirmado.', 'Texto radicado, art. 45 · El Heraldo, 28-nov-2026'),
+        sigue('Internet', () => grupo(g => { g.add(pon(caj(.42, .09, .26, '#22252a'), 0, .045, 0)); for (const x of [-.17, 0, .17]) g.add(pon(cil(.012, .34, '#22252a'), x, .22, -.11)); g.add(pon(caj(.04, .012, .006, '#1ffce3'), -.1, .05, .132)); }), 'El texto integraba al 19% el internet de los hogares. Según La FM, el presidente respaldó el 30 de noviembre dejarlo sin IVA en los estratos 1, 2 y 3; falta verlo escrito.', 'Texto radicado, art. 45 · La FM, 1-dic-2026'),
         sigue('Licores y vinos', () => botella('#5a1f2b', '#c9a24a'), 'Pasan a la tarifa general del IVA desde que rija la ley.', 'Texto radicado, arts. 27-37, pp. 234-241'),
-        sigue('Cerveza', () => grupo(g => { for (let i = 0; i < 6; i++) { g.add(pon(cil(.06, .24, '#d6a52c'), -.17 + (i % 3) * .17, .12, -.08 + Math.floor(i / 3) * .15)); } }), 'Pagaría $330 por grado de alcohol más 10%. Fue de lo que más se habló en la audiencia de Cali.', 'Texto radicado, arts. 27-37, pp. 234-241'),
+        sigue('Cerveza', () => grupo(g => { for (let i = 0; i < 6; i++) { g.add(pon(cil(.06, .24, '#d6a52c'), -.17 + (i % 3) * .17, .12, -.08 + Math.floor(i / 3) * .15)); } }), 'Pagaría $330 por grado de alcohol más 10%. El senador Gustavo Moreno dijo el 30 de noviembre, tras reunirse con el presidente, que ese impuesto no va; falta verlo escrito.', 'Texto radicado, arts. 27-37, pp. 234-241 · Infobae, 1-dic-2026'),
         sigue('Cigarrillos y vapeadores', () => grupo(g => { for (const x of [-.18, 0, .18]) { g.add(pon(caj(.14, .24, .08, '#f2f2f2'), x, .12, 0)); g.add(pon(caj(.141, .08, .081, '#b5362f'), x, .2, 0)); } }), 'Sube el impuesto desde que rija la ley.', 'Texto radicado, arts. 27-37, pp. 234-241'),
         sigue('Gaseosas', () => botella('#3a1712', '#b5362f'), 'Cambia el impuesto a las bebidas ultraprocesadas: cuenta el azúcar añadido y los edulcorantes. Desde 2028.', 'Texto radicado, art. 56, pp. 262-266'),
         sigue('Compras en plataformas', () => grupo(g => { g.add(pon(caj(.36, .26, .3, '#b98b54'), -.06, .13, 0)); g.add(pon(caj(.06, .262, .302, '#d8b27d'), -.06, .13, 0)); g.add(pon(caj(.2, .16, .2, '#a87a45'), .2, .08, .05)); }), 'Las compras pequeñas en plataformas del exterior dejan de estar excluidas desde que rija la ley.', 'Texto radicado, arts. 42, 45 y 106')]);
@@ -429,7 +429,7 @@ export function salas(E, LR) {
     arma(S) { final(S, E, LR, P, titulo); } },
   ];
 }
-import { maqueta as maq } from './motor.js?v=75';
+import { maqueta as maq } from './motor.js?v=76';
 function fusion(gs) {                  // une geometrías con índice en una sola
   const pos = [], nor = [], uv = [], ind = []; let b = 0;
   for (const g of gs) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const i of g.index.array) ind.push(i + b); b += g.attributes.position.count; }

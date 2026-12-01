@@ -1,6 +1,6 @@
 /* Sala 7 · Goyeneche (sátira), subsecretario del más allá: pregunta por quién votó uno, busca al congresista entre los 285 (legislativo-electos.js) y dice qué ha dicho (E.voces),
    y si no ha dicho nada, para dónde va su bancada (E.votos.bloques). También explica qué hacen las comisiones Tercera y Cuarta. */
-import { persona } from './personajes.js?v=75';
+import { persona } from './personajes.js?v=76';
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim(), DE = new Set(['de', 'del', 'la', 'las', 'los', 'y']), tok = t => norm(t).split(' ').filter(w => w && !DE.has(w));
 const bonito = n => /[a-z]/.test(n) ? n : n.toLowerCase().replace(/(^|\s)(\S)/g, (a, b, c) => b + c.toUpperCase()).replace(/\b(De|Del|La|Los|Las|Y)\b/g, w => w.toLowerCase());
 const misma = (a, b) => { const A = tok(a), B = tok(b), [m, M] = A.length <= B.length ? [A, B] : [B, A]; return m.length >= 2 && m.every(w => M.includes(w)); }, corta = (t, n) => !t ? '' : t.length <= n ? t : t.slice(0, t.lastIndexOf(' ', n)) + '…';
