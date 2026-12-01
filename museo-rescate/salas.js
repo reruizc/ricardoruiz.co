@@ -1,13 +1,14 @@
 /* Las diez salas del museo de la Ley de Rescate. Cada pieza lleva su fuente.
    Lo que cambia a diario (etapas, votos, voces, cambios anunciados) se lee de ley-rescate-data/estado.json;
    las cifras de la exposición de motivos y del CARF vienen de estado.json o van escritas con su página. */
-import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=71';
-import { frutero, MONTON, cafetal, caja as cajaPago, sankey } from './mercado.js?v=71';
-import { ring } from './ring.js?v=71';
-import { vaca, republica } from './vaca.js?v=71';
-import { ujier } from './ujier.js?v=71';
-import { barrio } from './hogares.js?v=71';
-import { guia, gloton, archivista, comodin } from './personajes.js?v=71';
+import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=73';
+import { frutero, MONTON, cafetal, caja as cajaPago, sankey } from './mercado.js?v=73';
+import { ring } from './ring.js?v=73';
+import { vaca, republica } from './vaca.js?v=73';
+import { final } from './final.js?v=73';
+import { ujier } from './ujier.js?v=73';
+import { barrio } from './hogares.js?v=73';
+import { guia, gloton, archivista, comodin } from './personajes.js?v=73';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const n1 = n => Number(n).toLocaleString('es-CO', { minimumFractionDigits: n % 1 ? 1 : 0, maximumFractionDigits: 1 }), n2 = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 const pct = n => n1(n) + '%', pct2 = n => n2(n) + '%', sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + n1(Math.abs(n)) + '%';
@@ -424,23 +425,11 @@ export function salas(E, LR) {
     } },
 
   /* ───────────────── 10 · EL RELOJ ───────────────── */
-  { n: 'El reloj', x0: 2.5, z0: -103, luz: 'reloj', asc: ['der', -20.5], focos: [[0,0,-6,0,6.1,-5.2,240,70],[0,0,-12,0,6.1,-11.2,240,70],[0,0,-18,0,6.1,-17.2,240,70]], w: 15, d: 26, h: 6.4, pared: '#42454b', oscuro: true, mira: [0, -12], rio: [[0, -3], [0, -8], [0, -14], [0, -21.5]], luces: [-6, 6],
-    arma(S) {
-      const m = S.m.mat, et = LR.etapas(E), falta = LR.dias(E.hoy, LR.CIERRE);
-      et.forEach((e, i) => {
-        const z = -3.2 - i * 1.95, c = e.hecho ? COL.cauce : e.ahora ? COL.ambar : '#5b6069', mat = e.hecho || e.ahora ? m.luz(c) : m.liso('#33363c', .7), esq = m.liso('#26282c', .7);
-        for (const x of [-2.2, 2.2]) { S.caja(.3, 3.3, .3, x, 1.65, z, esq, { choque: true }); S.caja(.05, 3.3, .05, x + (x > 0 ? -.17 : .17), 1.65, z + .14, mat, { sombra: false, golpe: false }); } S.caja(4.7, .3, .3, 0, 3.4, z, esq); S.caja(4.1, .05, .05, 0, 3.24, z + .14, mat, { sombra: false, golpe: false });
-        S.panel({ x: 0, y: 3.41, z: z + .165, w: 4.1, h: .28, fondo: null, plano: true, centro: true, medio: true, margen: .01, titulo: `${i + 1}. ${e.nom}`, k: e.hecho ? 'Cumplida' + (e.f ? ' · ' + e.f : '') : e.ahora ? 'Es lo que sigue' : 'Pendiente', texto: e.txt, fuente: e.norma, url: 'ley-de-rescate-reloj.html', enlace: 'Ver el reloj', dist: 2.6, parada: !!e.ahora, bloques: [{ t: 'b', s: `${i + 1} · ${e.nom}${e.f ? ' · ' + e.f : ''}`, s2: .17, c: e.hecho ? COL.cauce : e.ahora ? COL.ambar : '#c3c8d0' }] });
-      });
-      titulo(S, 'frente', -3.6, 'Sala 10', 'El reloj', 'Diez puertas hasta la sanción. Las encendidas ya se cruzaron.', 3.8, 1.9);
-      S.panel({ ...S.muro('der', -4.4, 2), w: 4, h: 3, titulo: falta >= 0 ? `${falta} días para el 16 de diciembre` : 'El primer periodo ya cerró', k: 'El calendario', parada: true, texto: 'El 16 de diciembre cierra el primer periodo de sesiones. Eso no archiva el proyecto: el segundo periodo arranca el 16 de febrero y, si ya tuvo primer debate, el trámite sigue. Con mensaje de urgencia, el primer debate tendría que salir a más tardar el 7 de diciembre para alcanzar las plenarias este año.', fuente: 'Arts. 138, 160, 162 y 163 C.P.', url: 'ley-de-rescate-reloj.html', bloques: falta >= 0 ? [{ t: 'k', s: 'Contado a hoy, ' + LR.larga(E.hoy) }, { t: 'n', s: String(falta), s2: 1.15 }, { t: 'h2', s: falta === 1 ? 'día para el cierre del periodo' : 'días para el cierre del periodo', s2: .19 }, { t: 'p', s: 'El 16 de diciembre no archiva la ley: se retoma el 16 de febrero.', s2: .125 }] : [{ t: 'k', s: 'Calendario' }, { t: 'h', s: 'El periodo cerró el 16 de diciembre', s2: .3 }, { t: 'p', s: 'Las sesiones se retoman el 16 de febrero.', s2: .13 }] });
-      S.panel({ ...S.muro('izq', -4.4, 2), w: 4, h: 3, titulo: 'Las tres ponencias', k: 'Lo que se vota', parada: true, texto: (P.ponencias || []).map(x => `${x.t}: ${x.x}`).join(' '), fuente: (P.ponencias || []).map(x => x.fuente).join(' · '), url: 'ley-de-rescate-avance.html', bloques: [{ t: 'k', s: 'Ponencias' }, ...(P.ponencias || []).flatMap(x => [{ t: 'h2', s: `${x.t}: ${x.estado === 'radicada' ? 'radicada' + (x.fecha ? ' el ' + LR.corta(x.fecha) : '') : 'sin radicar'}`, s2: .17, c: x.estado === 'radicada' ? '#fff' : COL.ambar }, { t: 'p', s: x.quien, s2: .11 }])] });
-      const fin = (x, t, d, u) => S.panel({ ...S.muro('fondo', x, 1.75), w: 3.9, h: 2.1, titulo: t, k: 'Salida', texto: d, fuente: '', url: u, enlace: 'Abrir', dist: 2.4, parada: x === 0, bloques: [{ t: 'h', s: t, s2: .27 }, { t: 'raya' }, { t: 'p', s: d, s2: .125 }] });
-      fin(-4.4, 'Cómo le afecta', 'Una calculadora con su ingreso y su mercado.', 'ley-de-rescate.html'); fin(0, 'Dónde va la ley', 'El seguimiento completo, al día.', 'ley-de-rescate-avance.html'); fin(4.4, 'Cuadre la cuenta', 'Escoja de dónde sale lo que falta.', 'ley-de-rescate-cuadra.html');
-    } },
+  { n: 'Lo que viene', x0: 2.5, z0: -103, luz: 'reloj', asc: ['der', -20.5], focos: [[0, 0, -5, 0, 6.1, -3.6, 420, 80], [0, 0, -10, 0, 6.1, -8.6, 420, 80], [-4.5, 1.7, -17.7, -2.4, 6.1, -15.4, 600, 46], [-1.85, 1.3, -22.3, -1.2, 6.1, -19.2, 520, 40], [1.85, 1.3, -22.3, 1.2, 6.1, -19.2, 520, 40], [-4.6, 1.6, -25.8, -4.6, 6.1, -22.6, 420, 52], [0, 1.6, -25.8, 0, 6.1, -22.6, 420, 52], [4.6, 1.6, -25.8, 4.6, 6.1, -22.6, 420, 52]], w: 15, d: 26, h: 6.4, pared: '#42454b', oscuro: true, mira: [0, -12], rio: [[0, -3], [0, -8], [0, -14], [0, -21.2]], luces: [-6, 6],
+    arma(S) { final(S, E, LR, P, titulo); } },
   ];
 }
-import { maqueta as maq } from './motor.js?v=71';
+import { maqueta as maq } from './motor.js?v=73';
 function fusion(gs) {                  // une geometrías con índice en una sola
   const pos = [], nor = [], uv = [], ind = []; let b = 0;
   for (const g of gs) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const i of g.index.array) ind.push(i + b); b += g.attributes.position.count; }

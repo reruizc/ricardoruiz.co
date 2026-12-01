@@ -80,3 +80,14 @@ Huevo de oro (sala 4, encima del estante), mico (sala 6, colgado de la lámpara 
 - **Horizontes (sala 6):** DANE, ECV 2025. Lo de las mascotas (67%) es de prensa; no se halló la tabla del DANE.
 - **Goyeneche (`ujier.js`):** sátira. Vivió de 1886 a 1978 y fue candidato entre 1958 y 1974. Los datos de la ley no son palabras suyas.
 - **Archivista:** `FAMILIA` y `DEFAM` en personajes.js; si la ponencia cambia un artículo, cambiar su texto.
+
+## Sala 10, anfitriones y siete secretos (30-nov-2026)
+
+- **Sala 10 «Lo que viene» (`final.js`):** diez casillas en el piso (`LR.etapas`), ficha de parqués en la etapa actual, reloj de arena (días al 16 de diciembre sobre los días desde la radicación), tres puertas (se aprueba · se hunde · no alcanza; arts. 159 y 338 C.P.) y dos anfitriones. Mover algo fijo exige hornear `reloj`.
+- **Anfitriones (`anfitriones.py`):** `rr_` es Ricardo; su cara sale de `foto.jpg` con `TW=288 TH=378 COL=1 SALE=cara-rr atlas_caras.py` → `obras/ricardo-cara.webp`. `cz_` es Cauce, con cara dibujada. Un paso de diálogo admite `url` y `enlace` (botón dentro del globo).
+- **Goyeneche:** además del nombre, deja escoger partido (no me acuerdo · mi candidato no quedó · no voté). `VB` en ujier.js casa cada bloque con el grupo de `voces`.
+- **Secretos:** ahora son siete (`NS` en secretos.js y «de 7» en el HTML): se suman el gato del tejado (sala 5), la lechuza (sala 9) y el cucú (sala 10).
+- **La República:** fechada en 1950 (Wikipedia; «Junta Militar», de 1957, es otra obra).
+
+## Anfitriones de la sala 10 (v73)
+`anfitriones.py` modela a mano a Ricardo (camisa blanca, corbata negra, cinturón, reloj) y a Cauce (saco turquesa entallado, blusa, cadena, melena, balaca), con piernas, zapatos y pelo propios en vez de `g_cuerpo`. El patico del cauce tiene una copia quieta al lado de Cauce (`final.js`), sobre un charco turquesa. Al cambiar modelos, subir `VL` en `motor.js`.

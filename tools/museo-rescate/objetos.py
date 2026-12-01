@@ -211,6 +211,7 @@ exec(open(os.path.join(os.path.dirname(__file__), 'personajes.py')).read())
 exec(open(os.path.join(os.path.dirname(__file__), 'deficit.py')).read())
 exec(open(os.path.join(os.path.dirname(__file__), 'mercado2.py')).read())
 exec(open(os.path.join(os.path.dirname(__file__), 'vaca.py')).read())
+exec(open(os.path.join(os.path.dirname(__file__), 'anfitriones.py')).read())
 
 # ── exportar
 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); BIN = bytearray(); IDX = {}

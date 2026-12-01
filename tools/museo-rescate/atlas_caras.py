@@ -4,7 +4,7 @@ import sys, json, os, math
 import numpy as np
 from PIL import Image, ImageFilter
 R = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..')); F = R + '/Bases de datos/museo-rescate/fotos/'; MK = R + '/Bases de datos/museo-rescate/mascaras/'
-K = {os.path.basename(x['f'])[:-4]: x for x in map(json.loads, open(sys.argv[1])) if 'oi' in x}; L = json.load(open(sys.argv[2])); TW, TH, COL = 128, 168, 10
+K = {os.path.basename(x['f'])[:-4]: x for x in map(json.loads, open(sys.argv[1])) if 'oi' in x}; L = json.load(open(sys.argv[2])); TW, TH, COL = int(os.environ.get('TW', 128)), int(os.environ.get('TH', 168)), int(os.environ.get('COL', 10))
 out = Image.new('RGB', (TW * COL, TH * math.ceil(len(L) / COL)), (150, 130, 115)); J = {}
 # revisado a ojo: pelo largo que la regla no detecta, y foto donde la cara llena el cuadro
 LARGO = {'juliana-aray-franco', 'maria-camila-salas-salas', 'karen-juliana-lopez-salazar', 'francy-natalia-moreno-puin', 'rosita-rosaurina-guevara-rosero', 'andrea-padilla-villarraga', 'laura-cristina-ahumada-garcia'}
