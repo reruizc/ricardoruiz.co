@@ -21,11 +21,11 @@
 - **Cuadro de la entrada:** `museo-rescate/obras/yeisongnz.webp`, imagen tomada de la cuenta de Instagram @yeisongnz.
 - **Precios del mercado:** `PRE` en `salas.js`. Los de hoy son de referencia; el resultado sale de las tarifas del proyecto (arts. 27-37, 42, 45, 46, 56 y 106) y del Estatuto vigente (22 UVT celular, 50 UVT computador, internet estratos 1-3). Cerveza: Fedecom vía RCN. Licores y cigarrillos: exposición, pp. 66 y 71.
 - **Ascensores:** `asc: [muro, z]` en cada sala; la cabina (3 × 3,4 m) la arma `Sala.ascensor()` en motor.js detrás del muro, con las mismas texturas en todas. `viaja(i)` pasa de una cabina a otra a mitad del viaje, con las puertas cerradas. Si se mueve un ascensor hay que rehacer la luz de esa sala (el muro cambia).
-- **Cuadro de la sala 2:** una barra que se arrastra funde `obras/venus-2014.webp`, `venus-2024.webp` (sátira hecha con IA sobre Botticelli, rotulada) y `venus.webp` (el original, para 2026 y 2030). Se alinearon con el original para que el difuminado no salte. Para sumar otro año, agregarlo en `LZ` y `FIG` de salas.js.
+- **Cuadro de la sala 2:** una barra que se arrastra funde `obras/venus-{2014,2024,2026,2030}.webp` (sátira hecha con IA sobre Botticelli, rotulada; `venus.webp` es el original, de reserva). Se alinearon entre sí para que el difuminado no salte. Para sumar otro año, agregarlo en `LZ` y `FIG` de salas.js.
 
 ## El mercado: islas y taquilla (30-nov-2026)
 
-- Tres islas (`isla()` en la sala 4): base y mesón en forma de estadio (van en el atlas), dos niveles de producto instanciado que mira hacia afuera, columna de listones y letrero redondo. Los empaques son genéricos, sin marcas. Los precios salen de `PRE`, la misma tabla de los estantes.
+- Tres islas (`isla()` en la sala 4): base y mesón en forma de estadio (van en el atlas), dos niveles de producto instanciado que mira hacia afuera, columna de listones y letrero redondo. Los empaques son genéricos, sin marcas (la caja de pago sí lleva un logo, ver abajo). Los precios salen de `PRE`, la misma tabla de los estantes.
 - Taquilla de teatro: hoy las boletas están excluidas (Estatuto, art. 476, num. 18) y la lista nueva del art. 45 del proyecto (pp. 252-254) no las trae. Boleta de $60.000 (referencia) → $71.400. Si la ponencia las devuelve a la lista, hay que cambiar la ficha.
 - Mover una isla o la taquilla exige volver a hornear `mercado` y subir `VL`.
 
@@ -43,11 +43,11 @@ Huevo de oro (sala 4, encima del estante), mico (sala 6, colgado de la lámpara 
 
 ## Personajes con los que se habla (30-nov-2026)
 
-- Modelos por piezas en `personajes.py` (lo ejecuta `objetos.py`): `g_` guía (sala 1), `k_` archivista (sala 6), `j_` comodín de la taquilla (sala 4) y `glo_` glotón (sala 2). Los brazos tienen el origen en la articulación y cuelgan hacia −Z; `brazo()` en `museo-rescate/personajes.js` los mueve con dos huesos. Van con `movil`, así que no cambian el conteo de la luz, pero sí proyectan sombra al hornear.
+- Modelos por piezas en `personajes.py` (lo ejecuta `objetos.py`): `g_` guía (sala 1), `k_` archivista (sala 6), `j_` comodín de la taquilla (sala 4) y `glo_` Don Déficit (sala 2). Los brazos tienen el origen en la articulación y cuelgan hacia −Z; `brazo()` en `museo-rescate/personajes.js` los mueve con dos huesos. Van con `movil`, así que no cambian el conteo de la luz, pero sí proyectan sombra al hornear.
 - La cara del guía, la archivista y el comodín se dibuja en un lienzo. Para ponerle una cara propia se pasa `foto: 'ruta'` (frontal, ojos al 47 % del alto y separados un tercio del ancho).
 - Cada personaje deja una obra con `charla: { nombre, boton, pasos, per, r }`. Un paso es un texto o `{ t, v (panza), ir (obra a la que camina), opciones, unica, todos, va, elige(sel) → pasos que siguen }`. El HTML pinta el globo (`charla`, `dice`, `opciones`, `sigue`, `finCharla`) y `vecinos()` muestra el botón al acercarse (tecla E).
 - El guía lee `proyecto.cambios` y `proyecto.ponencias`: cuando cambien, cambia lo que dice. Cuando la mayoritaria pase de `falta` a otro estado, revisar el texto.
-- El glotón: 22,7% y 16,3% (2025, Gráfico 3, p. 8), intereses 28,6 de cada 100 (Gráfico 6, p. 11), deuda con y sin la ley (Gráfico 13, p. 23), ancla 55 y límite 71, y 78,1% del CARF. La correa va de 50 a 90 y la panza se infla con la deuda.
+- Don Déficit (antes «el glotón»): 22,7% y 16,3% (2025, Gráfico 3, p. 8), intereses 28,6 de cada 100 (Gráfico 6, p. 11), deuda con y sin la ley (Gráfico 13, p. 23), ancla 55 y límite 71, y 78,1% del CARF. La correa va de 50 a 90 y la panza se infla con la deuda.
 - **Artículos en lenguaje llano:** `articulos_llano.py` → `museo-rescate/articulos.json` (título corto, explicación, perfiles y qué le pasa a cada uno). Se leyó del texto radicado; si la ponencia cambia un artículo, se cambia su fila y se vuelve a correr. Al regenerarlo, subir el `?v=` del fetch en el HTML.
 - **Taquilla:** cine y deportes solo dependen del art. 476, num. 18, del Estatuto. Teatro, danza, circo y conciertos tienen además la exclusión del art. 6 de la Ley 1493 de 2011, que el art. 106 no deroga por su nombre. Los precios son de ejemplo.
 
@@ -61,3 +61,12 @@ Huevo de oro (sala 4, encima del estante), mico (sala 6, colgado de la lámpara 
 ## Sonido por sala
 
 `AMB` en el HTML: sala → archivo. `audio/mercado.mp3` son 10 s de un video de YouTube (canal VIABEL, min. 2:00), con el final fundido en el comienzo para que se repita sin corte; el video no declara licencia libre. Para cambiarlo, reemplazar el archivo. El botón del parlante apaga todo.
+
+## Mercado, ring y ujier (30-nov-2026)
+
+- Modelos en `mercado2.py` (lo ejecuta `objetos.py`): `f_` frutas y verduras, `k_bolsa k_cajita k_costal k_molino k_greca k_pocillo k_frasco` café, `caja_pago`, y personas `x_` cajera, `u_` ujier, `w_` árbitro, `b0_`/`b1_` boxeadores, `s_publico s_piernas s_vip` público.
+- **Mercado (`mercado.js`):** `frutero()` llena cajones con un solo producto cada uno; `caja()` es la caja de pago. La cajera usa `PRE` (precios de referencia): hoy, con lo anunciado y con el texto radicado. El logo está en `obras/caja-logo.webp`: es una marca registrada ajena y el letrero de la caja aclara que los precios no son de esa tienda. `sankey()`: cifras de `ley-de-rescate-cuadra.html` (CARF, Pronunciamiento 20); si cambian allá, cambiarlas aquí. «Se devuelve menos IVA» (5,0) es la resta 24,2 − 19,2.
+- **Ring (`ring.js`, sala 8):** todo sale de `E.voces`. Postura `p` = esquina o color de camisa; suben al cuadrilátero los seis de más poder (`n`) de cada lado, con un líder fijo en `LID`. VIP = grupo gremial u organización con `n` ≥ 3; popular = reparos y sin definir. Si entran muchas voces nuevas, revisar cupos (54 sillas VIP, 55 de popular, 16 y 45 de barra).
+- **Ujier (`ujier.js`, sala 7):** busca entre los 285 de `legislativo-electos.js`; responde con la voz propia, si no con `votos.individuales` y si no con la postura de la bancada. El diálogo admite un paso con `campo` (texto libre) y `responde(texto) → pasos`.
+- **Sala 2:** los billetes suben por un tubo y una banda colgada del techo se los lleva a Don Déficit; todo se anima por código.
+- **Don Déficit (`deficit.py`):** `carne()` junta formas, las rehace como una sola piel (remesh), sube arrugas y verrugas y guarda la hondura en el atributo `cav` (color `h`). La cabeza gira sobre la bisagra de la quijada. El globo va sin prueba de profundidad para que la bandeja no lo tape.

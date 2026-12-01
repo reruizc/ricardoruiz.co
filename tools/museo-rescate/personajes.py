@@ -1,6 +1,5 @@
 # Se ejecuta dentro de objetos.py, después de figuras.py. El guía de la entrada y el glotón de la sala 2, por piezas para poder moverlos.
 # Brazos: origen en la articulación y cuelgan hacia −Z; la página los orienta con dos huesos.
-from mathutils.bvhtree import BVHTree
 
 # ── el guía
 G_PIEL = '#b07a55'
@@ -94,65 +93,4 @@ nuevo('j_pelo', j_pelo)
 PI_, SOM = '#b3a07c', '#8a7253'; GP = mat(PI_, .62, 0, None, 0, SOM, 'n'); GO = mat('#c98f7c', .6); UNA = mat('#e3d8b4', .5); TELA = mat('#3d3444', .9); BOCA = mat('#4a0f14', .5); DIE = mat('#efe6c4', .35)
 def alf(o, n=1):
     s = o.modifiers.new('s', 'SUBSURF'); s.levels = s.render_levels = n; return o
-def glo_cuerpo():
-    L = []
-    L.append(anillos([(0, .1, 0, .64, .52), (0, .1, .12, .77, .6), (0, .1, .32, .78, .6), (0, .09, .5, .7, .55), (0, .09, .6, .72, .56), (0, .09, .78, .66, .52), (0, .08, .9, .64, .5), (0, .08, 1.06, .64, .46), (0, .07, 1.2, .62, .41), (0, .06, 1.32, .55, .35), (0, .04, 1.41, .42, .3), (0, .01, 1.47, .33, .27)], GP, 44))
-    for s in (-1, 1):
-        L.append(esfera(.27, GP, (s * .27, -.23, 1.12), (1.08, .78, .86), (.25, 0, s * .15), seg=24)); esfera(.028, GO, (s * .31, -.435, 1.06), (1, .6, 1), seg=10)
-        L.append(esfera(.24, GP, (s * .5, .05, 1.25), (1, .95, .92), seg=22))
-        alf(miembro([(s * .34, .02, .26), (s * .56, -.36, .34), (s * .7, -.72, .3), (s * .74, -1.0, .2)], [.33, .31, .24, .16], GP, 5, 18)); esfera(.17, GP, (s * .76, -1.12, .13), (.85, 1.35, .72), (0, 0, s * .12), seg=18)
-        for k in range(5): x = s * (.665 + .052 * k); esfera(.05 - .005 * abs(k - 1), GP, (x, -1.35 + .018 * abs(k - 1), .085), (.8, 1.05, .9), seg=10); esfera(.02, UNA, (x, -1.395 + .018 * abs(k - 1), .1), (1.05, .7, .7), seg=8)
-        alf(miembro([(s * .33, .06, .22), (s * .5, -.24, .3), (s * .6, -.46, .3)], [.37, .345, .32], TELA, 4, 18))
-    anillos([(0, .1, .0, .7, .58), (0, .1, .13, .81, .64), (0, .1, .3, .815, .635), (0, .1, .4, .76, .6)], TELA, 40)
-    # papada y cuello en rollos
-    for z, r, y in [(1.39, .33, .0), (1.455, .3, -.02), (1.51, .27, -.03)]: anillos([(0, y, z - .035, r * .86, r * .74), (0, y, z - .02, r * .97, r * .84), (0, y, z, r, r * .87), (0, y, z + .02, r * .97, r * .84), (0, y, z + .035, r * .86, r * .74)], GP, 30)
-    for z, y in [(.62, .5), (.82, .47), (1.02, .4)]: esfera(.3, GP, (0, y - .06, z), (1.7, .62, .36), seg=20)
-    # servilleta al cuello, pegada al pecho
-    bpy.context.view_layer.update(); Bs = []
-    for o in L:
-        mw = Matrix.LocRotScale(o.location, o.rotation_euler, o.scale); Bs.append(BVHTree.FromPolygons([mw @ v.co for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons]))
-    n = 18; V = []; F = []
-    for j in range(n + 1):
-        t = j / n; z = 1.42 - .5 * t; an = .34 - .1 * t + (.05 if t < .1 else 0)
-        for i in range(n + 1):
-            x = an * (2 * i / n - 1); ys = [h[0].y for b in Bs for h in [b.ray_cast(Vector((x, -2, z - .05 * (1 - (2 * i / n - 1) ** 2) * t)), Vector((0, 1, 0)))] if h[0]]; V.append((x, (min(ys) if ys else -.2) - .016 - .012 * abs(math.sin(i * .9)) * (.3 + t), z - .05 * (1 - (2 * i / n - 1) ** 2) * t))
-    for j in range(n):
-        for i in range(n): k = j * (n + 1) + i; F.append((k, k + n + 1, k + n + 2, k + 1))
-    me = bpy.data.meshes.new('b'); me.from_pydata(V, [], F); me.update(); o = obj(me, mat('#f3efe4', .85)); s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = .012; tubo([(-.35, -.16, 1.43), (-.2, -.28, 1.425), (0, -.31, 1.42), (.2, -.28, 1.425), (.35, -.16, 1.43)], [.03, .034, .036, .034, .03], mat('#f3efe4', .85), 10)
-nuevo('glo_cuerpo', glo_cuerpo)
-# la panza gira alrededor de su propio centro (0, −.1, .72): se infla en la página
-def glo_panza():
-    def de(v):
-        u = v / .62; k = 1 + .05 * max(0, -u.z) - .05 * max(0, u.z); q = Vector((v.x * k, v.y * (1 + .08 * max(0, -u.z)), v.z)); d = math.hypot(u.x, u.z + .12)
-        if u.y < 0 and d < .13: q.y += .075 * (1 - d / .13)
-        return q
-    esfera(.62, GP, (0, 0, 0), (1.08, 1.04, .9), seg=52, def_=de)
-nuevo('glo_panza', glo_panza)
-def glo_cabeza():
-    """origen en la bisagra de la quijada; la mitad de arriba es plana por debajo"""
-    def de(v):
-        u = v / .31; return Vector((v.x * (1 - .16 * max(0, u.z)), v.y * (1 - .06 * max(0, u.z)), max(v.z, -.1 + .02 * u.y)))
-    esfera(.31, GP, (0, -.06, .1), (1.03, 1.0, .88), seg=40, def_=de); torno([(0, 0), (.26, 0), (.272, .012)], BOCA, (0, -.07, .004), seg=30)
-    tubo([(.3 * math.cos(a), -.06 - .292 * math.sin(a), .022) for a in [math.pi * k / 24 for k in range(25)]], [.03 + .008 * math.sin(math.pi * k / 24) for k in range(25)], GO, 10)
-    for k in range(9): a = math.pi * (.14 + .72 * k / 8); caja(.052, .03, .06 + .02 * (k % 2), DIE, (.275 * math.cos(a), -.06 - .268 * math.sin(a), -.048 - .02 * (k % 2)), (0, 0, math.pi / 2 - a + math.pi / 2 * 0), bis=.012)
-    for s in (-1, 1):
-        esfera(.062, mat('#f5ecc8', .25), (s * .115, -.29, .205), (1, .75, .95), seg=18); esfera(.03, mat('#b8321c', .25), (s * .112, -.334, .2), (1, .4, 1), seg=14); esfera(.014, mat('#0c0808', .2), (s * .111, -.346, .2), (1, .4, 1), seg=10); esfera(.084, GP, (s * .118, -.272, .235), (1.06, .86, .62), (.35, s * .32, 0), seg=18); esfera(.1, GP, (s * .13, -.262, .12), (1.1, .7, .6), seg=18)
-        esfera(.085, GP, (s * .315, .0, .12), (.35, .7, 1), (0, 0, s * .3), seg=14); esfera(.05, GO, (s * .335, -.02, .12), (.3, .6, .9), seg=12); esfera(.02, mat('#3a1512', .6), (s * .036, -.405, .098), (1, .6, .8), seg=8)
-    esfera(.082, GO, (0, -.345, .13), (1.2, .9, .85), seg=20); [esfera(r, GP, p, seg=10) for r, p in [(.02, (.2, -.21, .28)), (.014, (-.17, -.27, .08)), (.017, (-.05, -.25, .345))]]
-    for k in range(5): a = -.8 + .4 * k; tubo([(math.sin(a) * .06, .02, .36), (math.sin(a) * .13, .0, .43), (math.sin(a) * .2, -.03 + .03 * (k % 2), .45)], [.007, .006, .002], mat('#2b211a', .8), 6)
-nuevo('glo_cabeza', glo_cabeza)
-def glo_quijada():
-    def de(v):
-        u = v / .31; return Vector((v.x, v.y * 1.02, min(v.z, .1)))
-    esfera(.31, GP, (0, -.06, -.1), (1.1, 1.04, .72), seg=40, def_=de); esfera(.2, GP, (0, -.2, -.22), (1.25, .9, .6), seg=24); torno([(0, 0), (.27, 0), (.28, -.012)], BOCA, (0, -.075, -.002), seg=30)
-    tubo([(.318 * math.cos(a), -.065 - .308 * math.sin(a), -.02) for a in [math.pi * k / 24 for k in range(25)]], [.032 + .01 * math.sin(math.pi * k / 24) for k in range(25)], GO, 10)
-    for k in range(8): a = math.pi * (.17 + .66 * k / 7); caja(.055, .03, .05 + .025 * ((k + 1) % 2), DIE, (.278 * math.cos(a), -.065 - .27 * math.sin(a), .0), (0, 0, math.pi / 2 - a), bis=.012)
-    esfera(.15, mat('#c25a5e', .4), (0, -.12, .0), (.95, 1.25, .32), seg=20)
-nuevo('glo_quijada', glo_quijada)
-def glo_sup(): alf(miembro([(0, 0, .06), (0, .0, -.12), (0, .0, -.32), (0, 0, -.46)], [.2, .19, .165, .13], GP, 5, 18)); esfera(.14, GP, (0, 0, -.46), seg=16); esfera(.13, GP, (0, .05, -.24), (1.05, 1, 1.4), seg=16)
-nuevo('glo_sup', glo_sup)
-def glo_ant():
-    alf(miembro([(0, 0, 0), (0, 0, -.16), (0, 0, -.34), (0, 0, -.43)], [.14, .145, .105, .08], GP, 5, 18)); esfera(.105, GP, (0, 0, -.5), (1.1, .68, 1.05), seg=18)
-    for i, (x, l) in enumerate([(-.075, .15), (-.026, .175), (.026, .17), (.075, .14)]): miembro([(x, 0, -.555), (x * 1.15, -.03, -.555 - l * .55), (x * 1.1, -.085, -.555 - l * .92)], [.038, .035, .026], GP, 4, 10); esfera(.017, UNA, (x * 1.1, -.088, -.56 - l * .95), (1, .6, 1), seg=8)
-    miembro([(.09, -.01, -.47), (.15, -.04, -.53), (.15, -.075, -.6)], [.04, .036, .027], GP, 4, 10)
-nuevo('glo_ant', glo_ant)
+# Don Déficit (glo_) vive en deficit.py
