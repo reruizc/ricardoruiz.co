@@ -91,3 +91,6 @@ Huevo de oro (sala 4, encima del estante), mico (sala 6, colgado de la lámpara 
 
 ## Anfitriones de la sala 10 (v73)
 `anfitriones.py` modela a mano a Ricardo (camisa blanca, corbata negra, cinturón, reloj) y a Cauce (saco turquesa entallado, blusa, cadena, melena, balaca), con piernas, zapatos y pelo propios en vez de `g_cuerpo`. El patico del cauce tiene una copia quieta al lado de Cauce (`final.js`), sobre un charco turquesa. Al cambiar modelos, subir `VL` en `motor.js`.
+
+## El Botero de la sala 4 (v74)
+`bodegon(S)` en `vaca.js` cuelga «Naturaleza muerta con sopa caliente» (Fernando Botero, 1968; título y año según Sotheby's 2016, lote 16) en el muro de entrada del mercado, sin retocar (`obras/botero-sopa.webp`). Encima van seis etiquetas de precio tocables (sopa, frutas, vino, sal, gato, taza): cada una es una obra oculta con su texto y su fuente. Son mallas propias sin luz horneada: no hay que hornear. La obra tiene derechos de autor vigentes; si piden retirarla, basta quitar la llamada en `salas.js`.

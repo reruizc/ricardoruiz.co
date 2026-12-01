@@ -1,6 +1,6 @@
 /* Los personajes con los que se habla: el guía de la entrada (sala 1) y el glotón de la deuda (sala 2).
    Los modelos salen de tools/museo-rescate/personajes.py. Cada uno deja una obra con `charla`: el HTML pinta el diálogo paso a paso. */
-import { THREE, COL, azar, objeto, geoDe, esc } from './motor.js?v=73';
+import { THREE, COL, azar, objeto, geoDe, esc } from './motor.js?v=74';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z), quieto = matchMedia('(prefers-reduced-motion:reduce)').matches, F1 = "'HN','Helvetica Neue',Helvetica,Arial,sans-serif";
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), suave = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ABAJO = V3(0, -1, 0);
 /* brazo de dos huesos: hombro → mano, con el codo hacia `polo` */

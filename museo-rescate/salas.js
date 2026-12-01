@@ -1,14 +1,14 @@
 /* Las diez salas del museo de la Ley de Rescate. Cada pieza lleva su fuente.
    Lo que cambia a diario (etapas, votos, voces, cambios anunciados) se lee de ley-rescate-data/estado.json;
    las cifras de la exposición de motivos y del CARF vienen de estado.json o van escritas con su página. */
-import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=73';
-import { frutero, MONTON, cafetal, caja as cajaPago, sankey } from './mercado.js?v=73';
-import { ring } from './ring.js?v=73';
-import { vaca, republica } from './vaca.js?v=73';
-import { final } from './final.js?v=73';
-import { ujier } from './ujier.js?v=73';
-import { barrio } from './hogares.js?v=73';
-import { guia, gloton, archivista, comodin } from './personajes.js?v=73';
+import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=74';
+import { frutero, MONTON, cafetal, caja as cajaPago, sankey } from './mercado.js?v=74';
+import { ring } from './ring.js?v=74';
+import { vaca, republica, bodegon } from './vaca.js?v=74';
+import { final } from './final.js?v=74';
+import { ujier } from './ujier.js?v=74';
+import { barrio } from './hogares.js?v=74';
+import { guia, gloton, archivista, comodin } from './personajes.js?v=74';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const n1 = n => Number(n).toLocaleString('es-CO', { minimumFractionDigits: n % 1 ? 1 : 0, maximumFractionDigits: 1 }), n2 = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 const pct = n => n1(n) + '%', pct2 = n => n2(n) + '%', sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + n1(Math.abs(n)) + '%';
@@ -322,7 +322,7 @@ export function salas(E, LR) {
       S.panel({ x: bx - (innerHeight > innerWidth * 1.25 ? 1.62 : 2), y: .36, z: bz + .757, w: 2, h: .66, fondo: null, plano: true, sinObra: true, centro: true, margen: .01, bloques: [{ t: 'n', s: '$19,2', s2: .36, c: COL.rojo }, { t: 'f', s: 'billones al año dejan de entrar', s2: .105 }] });
       S.panel({ x: bx + (innerHeight > innerWidth * 1.25 ? 1.62 : 2), y: .36, z: bz + .757, w: 2, h: .66, fondo: null, plano: true, sinObra: true, centro: true, margen: .01, bloques: [{ t: 'n', s: '$10,4', s2: .36 }, { t: 'f', s: 'billones pone la renta en 35%', s2: .105 }] });
       let osc = 0; S.m.lazos.push(dt => { osc += dt; const a = .2 + Math.sin(osc * .8) * .012; viga.rotation.z = a; for (const p of platos) p.rotation.z = -a; });
-      sankey(S, CARF);
+      sankey(S, CARF); bodegon(S);
       cajaPago(S, [['fr', 'Frutas', 'mercado', 20000, 0], ['ve', 'Verduras', 'mercado', 20000, 0], ['ca', 'Café', 'libra', 25000, .05], ['az', 'Azúcar', 'kilo', 5000, .05], ['ac', 'Aceite', 'litro', 10000, .05], ['fj', 'Fríjol', 'libra', 7000, 0], ['pa', 'Pasta', 'libra', 4000, .05]].map(([k, n, u, h, iv]) => [k, n, u, h, h, dz(h / (1 + iv) * 1.19)]).concat([['al', 'Arroz, leche y huevos', '', 25000, 25000, 25000], ['ga', 'Gaseosa cero', '400 ml', 3000, 3180, 3180], ['ce', 'Cerveza', 'botella', 3500, 5200, 5200], ['li', 'Licor', 'botella', 50000, 66300, 66300], ['cl', 'Celular', '', 900000, 1071000, 1071000]]), 5.9, -9.7);
     } },
 
@@ -429,7 +429,7 @@ export function salas(E, LR) {
     arma(S) { final(S, E, LR, P, titulo); } },
   ];
 }
-import { maqueta as maq } from './motor.js?v=73';
+import { maqueta as maq } from './motor.js?v=74';
 function fusion(gs) {                  // une geometrías con índice en una sola
   const pos = [], nor = [], uv = [], ind = []; let b = 0;
   for (const g of gs) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const i of g.index.array) ind.push(i + b); b += g.attributes.position.count; }
