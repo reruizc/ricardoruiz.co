@@ -5,12 +5,16 @@ Alimenta el seguimiento público con identidad Caudal × Cauce: hub `ley-de-resc
 Al tocar la base, subir el `?v=` en las ocho.
 
 ```
-temas.json          libro de códigos: 24 temas que agrupan los 106 artículos (nombre, artículos, página, nota)
-articulos.json      los 106 artículos con página y tema · lo genera build_articulos.py
+temas.json          libro de códigos: 26 temas que agrupan los 152 artículos de la ponencia (nombre, artículos, página, nota;
+                    `radicado` guarda los del texto radicado). La copia del radicado: temas-radicado.json
+articulos.json      los 152 artículos con página, tema, `antes` (número en el radicado) y `cambio` (igual|cambia|nuevo)
+                    · lo genera build_articulos.py. El del radicado: articulos-radicado.json
+mapa-radicado-ponencia.json  correspondencia radicado → ponencia (46 iguales, 52 cambian, 54 nuevos, 8 salen)
 proyecto.json       ficha fija del proyecto. `ponentes_senado`: los del Senado según la prensa (los de la Cámara salen de su ficha);
                     `coordinadores_camara` · `coordinacion`; `primer_debate.previsto` (fecha que busca el Gobierno, la usan el hub y el
                     reloj); `cambios`: lo anunciado que aún no está en el texto (tipo sale|queda|estudio, `an` = artículos que marca el
-                    mapa con ⚑). Al llegar la ponencia, los cambios que entren se borran de aquí y se rehacen temas, artículos y análisis.
+                    mapa con ⚑). Desde el 2-dic está vacío: lo anterior quedó en `cambios_radicado`. `comparacion`: radicado contra ponencia
+                    por tema; `pilares_2027`: lo que Hacienda mostró a los ponentes («no cerrado», no se suma); `ajuste` es del radicado.
 hitos.json          bitácora curada a mano. Un hito con "etapa":"pon|inf|anu|c1|p2|c3|p4|con|san" marca esa etapa como hecha
 verificaciones.json lo que dijo un actor contra el texto radicado (Tabla 14, p. 204). El hub pinta la más reciente
 voces.json          declaraciones verificadas una por una (p: a apoya · r rechaza · m reparos · i sin definir · g: con congreso · pub público · pri privado · n: nivel 5-2 del eje de poder · k: rótulo corto · al: nombres para contar menciones)
@@ -171,3 +175,17 @@ dos `import` de `salas.js` (si no coinciden, se cargan dos copias del motor). `w
 - Lo de la reunión de Barranquilla (30-nov) sale de congresistas, no de un texto. Al radicarse la ponencia: borrar de `cambios` lo que entre, rehacer
   `temas.json`, `articulos.json`, la calculadora, `cuadra`, el análisis y los estantes del museo.
 - «Un punto a las 10.000 empresas = $7 billones» no cuadra con el CARF ($2,6 billones por punto para todas). Los medios se contradicen; la página lo dice.
+
+## La ponencia para primer debate (2-dic-2026)
+
+Desde la ponencia del 2 de diciembre (informe de 586 pp., texto propuesto en pp. 419-578) el texto vigente es el de la ponencia.
+- `build_texto_articulos.py` toma la ponencia por omisión (`… radicado` rehace el del radicado en texto-articulos-radicado.json).
+- `build_articulos.py` lee texto, temas y mapa. Los ids de los temas no cambiaron, así que no hubo que reclasificar.
+- `microsim_ponencia.py` corre la microsimulación de tools/reforma-tributaria (copia principal, sin versionar) con una versión
+  «ponencia» y escribe `analisis.json → propia_ponencia`. Supuestos en su docstring: saludables al 85% del radicado (pilares de 2027),
+  boletas caras 30% del gasto en boletas, aportes y salud escalados por las fórmulas nuevas, sobretasa de 5 puntos sin cuantificar.
+  `propia` sigue siendo la del radicado y la usa ley-de-rescate-analisis.html, que todavía no se ha rehecho con la ponencia.
+- El museo usa la ponencia en todo y deja el radicado como «antes» (gris). La vaca y Don Déficit siguen con la Tabla 14 del radicado,
+  rotulados así, porque la ponencia no trae cálculo fiscal.
+- `onepager_ponencia.py`: one-pager del 2-dic (radicado contra ponencia).
+- Pendiente: la calculadora (ley-de-rescate.html) y la página de análisis siguen con el texto radicado.
