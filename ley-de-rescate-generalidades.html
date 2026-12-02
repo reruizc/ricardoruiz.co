@@ -19,7 +19,7 @@
   <main class="wrap">
     <div class="k">Ley de Rescate · PL 477 de 2026 Cámara · 328 de 2026 Senado</div>
     <h1>La ley en una página</h1>
-    <p class="lead">Qué es, cuánto busca y cómo se compara con las tributarias anteriores. <b>Las cifras salen del proyecto radicado</b>; las de las leyes anteriores, de la norma o de la prensa de su momento.</p>
+    <p class="lead">Qué es, cuánto busca y cómo se compara con las tributarias anteriores. <b>El tamaño y los títulos son los de la ponencia para primer debate (2 de diciembre); el ajuste, del proyecto radicado</b>, porque la ponencia no trae un cálculo nuevo; las de las leyes anteriores, de la norma o de la prensa de su momento.</p>
     <div id="app" hidden>
       <div class="kpis" id="ficha"></div>
       <section class="bloque"><div class="k">Qué es</div><div class="panel"><p class="objeto" id="objeto"></p><div class="titulos" id="titulos"></div></div></section>
@@ -34,10 +34,10 @@
   <script>
 LR.pagina('generalidades', E => {
   const { $, esc, num, corta, dias } = LR, P0 = E.proyecto, A = P0.ajuste, T = E.tributarias, coma = x => String(x).replace('.', ',');
-  $('#ficha').innerHTML = [['Proyecto', P0.numero, P0.tipo], ['Radicado', corta(P0.radicado) + ' 2026', esc(P0.autor)], ['Tamaño', `${P0.articulos} artículos`, `${P0.paginas} páginas · ${P0.titulos.length} títulos`], ['Ajuste en 2030', `${coma(A.total[3])}% del PIB`, `Con otras medidas del Gobierno, ${coma(A.con_otras[3])}%`]].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${esc(v)}</div><div class="d">${d}</div></div>`).join('');
+  $('#ficha').innerHTML = [['Proyecto', P0.numero, P0.tipo], ['Radicado', corta(P0.radicado) + ' 2026', esc(P0.autor)], ['Tamaño', `${P0.articulos} artículos`, `en la ponencia (el radicado tenía ${P0.radicado_texto ? P0.radicado_texto.articulos : 106}) · ${P0.titulos.length} títulos`], ['Ajuste en 2030', `${coma(A.total[3])}% del PIB`, `Con otras medidas del Gobierno, ${coma(A.con_otras[3])}%`]].map(([l, v, d]) => `<div class="kpi"><div class="l">${l}</div><div class="v">${esc(v)}</div><div class="d">${d}</div></div>`).join('');
   $('#objeto').innerHTML = `<b>Su objeto, según la Cámara:</b> ${esc(P0.objeto)}`;
   $('#titulos').innerHTML = P0.titulos.map(([r, t, a]) => `<a class="tit-l" href="ley-de-rescate-articulos.html"><b>${r}</b><span>${esc(t)}</span><small>${a}</small></a>`).join('');
-  $('#aj-sub').innerHTML = `El proyecto lo mide en puntos del PIB: <b>${coma(A.total[0])}% en 2027</b> y <b>${coma(A.total[3])}% en 2030</b> (Tabla 14, p. 204). ${esc(A.prensa)} Agrupamos las filas de la tabla en cinco partes; abajo del cero, lo que la ley deja de cobrar.`;
+  $('#aj-sub').innerHTML = `El proyecto radicado lo mide en puntos del PIB: <b>${coma(A.total[0])}% en 2027</b> y <b>${coma(A.total[3])}% en 2030</b> (Tabla 14, p. 204). ${esc(A.prensa)} Agrupamos las filas de la tabla en cinco partes; abajo del cero, lo que la ley deja de cobrar. <b>La ponencia del 2 de diciembre no trae un cálculo nuevo</b>: lo que Hacienda mostró a los ponentes para 2027 quedó en el acta como «no cerrado».`;
   const CG = ['#008074', '#5fb3aa', '#c8553d', '#b9c0cb', '#7a4fa0'], mx = Math.max(...A.anios.map((_, i) => A.grupos.filter(g => g.v[i] > 0).reduce((s, g) => s + g.v[i], 0))), mn = Math.max(...A.anios.map((_, i) => -A.grupos.filter(g => g.v[i] < 0).reduce((s, g) => s + g.v[i], 0))), H = 230, esc0 = H * mn / (mx + mn);
   $('#aj').innerHTML = A.anios.map((y, i) => { let up = 0, dn = 0; const segs = A.grupos.map((g, k) => { const v = g.v[i], h = Math.abs(v) / (mx + mn) * H, tip = `<b>${g.n}</b> · ${y}<br>${coma(v)}% del PIB<br>${esc(g.d)}`; if (v >= 0) { up += h; return `<i data-tip="${esc(tip)}" style="bottom:${esc0 + up - h}px;height:${h}px;background:${CG[k]}"></i>`; } dn += h; return `<i data-tip="${esc(tip)}" style="bottom:${esc0 - dn}px;height:${h}px;background:${CG[k]}"></i>`; }).join('');
     return `<div class="aj-c" style="height:${H}px"><div class="aj-t" style="bottom:${esc0 + up + 4}px">${coma(A.total[i])}%</div>${segs}<div class="aj-0" style="bottom:${esc0}px"></div><span class="aj-y">${y}</span></div>`; }).join('');
