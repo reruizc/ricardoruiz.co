@@ -101,11 +101,11 @@
     addEventListener('unhandledrejection', function (e) { if (!window.__museo && !window.__arranco) __falla(e.reason && e.reason.message || e.reason); });
   </script>
   <script src="legislativo-electos.js?v=20261130"></script>
-  <script src="ley-rescate-base.js?v=20261201"></script>
+  <script src="ley-rescate-base.js?v=20261202"></script>
   <script type="module">
-    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=76';
-    import { salas, carteles, PLANO } from './museo-rescate/salas.js?v=76';
-    import { secretos, hallados } from './museo-rescate/secretos.js?v=76';
+    import { Museo, TACTIL, esc, cargaObjetos, cargaCaras, exportaLuz } from './museo-rescate/motor.js?v=77';
+    import { salas, carteles, PLANO } from './museo-rescate/salas.js?v=77';
+    import { secretos, hallados } from './museo-rescate/secretos.js?v=77';
     const $ = s => document.querySelector(s), LR = window.LR, espera = ms => new Promise(r => setTimeout(r, ms));
     const prog = (p, t) => { $('#prog i').style.width = p + '%'; if (t) $('#estado').textContent = t; };
     $('#como').innerHTML = TACTIL ? 'Camine con la palanca, arrastre para mirar y toque una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.' : 'Camine con <kbd>W</kbd> y <kbd>S</kbd>, gire con <kbd>A</kbd> y <kbd>D</kbd> (o con las flechas), arrastre para mirar y haga clic en una pieza para acercarse. «Siguiente pieza» hace el recorrido por usted.';
@@ -209,7 +209,7 @@
     try {
       prog(12, 'Leyendo el seguimiento de la ley…');
       const [r] = await Promise.all([fetch('ley-rescate-data/estado.json?v=' + Math.floor(Date.now() / 6e5)), Promise.race([Promise.all([document.fonts.load('400 20px HN'), document.fonts.load('700 20px HN')]), espera(2500)])]);
-      if (!r.ok) throw new Error('estado ' + r.status); E = await r.json(); E.electos = typeof ELECTOS !== 'undefined' ? ELECTOS : []; E.bancadaOf = typeof bancadaOf !== 'undefined' ? bancadaOf : null; E.llano = await fetch('museo-rescate/articulos.json?v=76').then(x => x.ok ? x.json() : null).catch(() => null);
+      if (!r.ok) throw new Error('estado ' + r.status); E = await r.json(); E.electos = typeof ELECTOS !== 'undefined' ? ELECTOS : []; E.bancadaOf = typeof bancadaOf !== 'undefined' ? bancadaOf : null; E.llano = await fetch('museo-rescate/articulos.json?v=77').then(x => x.ok ? x.json() : null).catch(() => null);
       const hb = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10); E.dato = E.hoy; if (hb > E.hoy) E.hoy = hb;
       prog(48, 'Levantando las salas…'); await espera(30);
       { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw Object.assign(new Error('WebGL no disponible'), { webgl: true }); }
