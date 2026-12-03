@@ -62,7 +62,7 @@ export class Museo {
     const E = this.escena = new THREE.Scene(); E.background = new THREE.Color('#15171a'); E.fog = new THREE.Fog('#15171a', 30, 62);
     this.cam = new THREE.PerspectiveCamera(64, 1, .06, 90); this.cam.rotation.order = 'YXZ';
     E.add(new THREE.HemisphereLight(0xffffff, 0xd8d2c8, 1.12));
-    this.salas = []; this.obras = []; this.caminable = []; this.choques = []; this.pulso = []; this.lazos = []; this.cola = [];
+    this.salas = []; this.obras = []; this.caminable = []; this.choques = []; this.tarimas = []; this._h = 0; this.pulso = []; this.lazos = []; this.cola = [];
     this.pos = { x: 0, z: -1.6, y: 1.62, yaw: 0, pitch: 0 }; this.vel = { x: 0, z: 0 }; this.teclas = new Set(); this.pal = { x: 0, y: 0 };
     this.destino = null; this.foco = null; this.atasco = 0; this.dentro = false; this.actual = -1; this.alCambiar = () => {}; this.alTocar = () => {};
     const tp = cPiso(false), tpo = cPiso(true);
@@ -216,6 +216,7 @@ export class Museo {
   ajusta() { const b = this.canvas.parentElement, w = b.clientWidth, h = b.clientHeight; if (!w || !h) return; this.R.setSize(w, h, false); this.cam.aspect = w / h; this.cam.fov = w / h < .8 ? 84 : w / h < 1.2 ? 74 : 62; this.cam.updateProjectionMatrix(); }
   paso(dt) {
     const p = this.pos; if (this.dentro) this.avanza(dt); else if (this.paseo) this.paseo(dt, p); for (const f of this.lazos) f(dt, p);
+    if (this.dentro) { let h = 0; for (const t of this.tarimas) if (p.x >= t[0] && p.x <= t[1] && p.z >= t[2] && p.z <= t[3] && t[4] > h) h = t[4]; if (h || this._h) { this._h += (h - this._h) * Math.min(1, dt * 12); if (!h && this._h < .002) this._h = 0; p.y = 1.62 + this._h; } }   // tarimas: el ring y su escalera
     const i = this.donde(); if (i !== this.actual) { this.actual = i; this.alCambiar(i); }
     for (const s of this.salas) { const cer = this.dist[i][s.i]; if (cer <= 1 && s.def.luz && this.luzBase && !s._pl) { s._pl = 1; aplicaLuz(this, s, this.luzBase); } if (!this._sombra) s.g.visible = cer <= (TACTIL ? 1 : 2); if (cer <= 1) s.pinta(1); }
     if (!this._sombra) for (const q of this.pasos) q.g.visible = this.salas[q.a].g.visible || this.salas[q.b].g.visible;
@@ -312,6 +313,7 @@ export class Sala {
   caja(w, h, d, x, y, z, mat, o = {}) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); b.position.set(x, y, z); if (o.ry) b.rotation.y = o.ry; b.castShadow = o.sombra !== false; b.receiveShadow = o.recibe !== false; this.add(b, o.golpe !== false); if (mat.isMeshStandardMaterial && !mat.transparent && !mat.metalness && !o.movil) b.userData.atlas = true; if (o.choque) { this.choque(x - w / 2, x + w / 2, z - d / 2, z + d / 2); if (y - h / 2 < .03) this.pie(x, z, w, d); } return b; }
   pie(x, z, w, d) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.36 + .35, d * 1.36 + .35), this.m.matPie || (this.m.matPie = new THREE.MeshBasicMaterial({ map: texLienzo(cPie), transparent: true, opacity: .5, depthWrite: false }))); q.rotation.x = -PI / 2; q.position.set(x, .006, z); q.userData.falsa = true; this.add(q); }
   choque(x0, x1, z0, z1) { this.m.choques.push([this.x0 + x0, this.x0 + x1, this.z0 + z0, this.z0 + z1]); }
+  tarima(x0, x1, z0, z1, h) { this.m.tarimas.push([this.x0 + x0, this.x0 + x1, this.z0 + z0, this.z0 + z1, h]); }   // piso alto donde se puede caminar (la cámara sube h)
   boca(muro, u) { return muro === 'fondo' ? [this.x0 + u, this.z0 - this.d] : muro === 'frente' ? [this.x0 + u, this.z0] : [this.x0 + (muro === 'izq' ? -1 : 1) * this.w / 2, this.z0 + u]; }
   casco() {
     const { w, d, h, def, m } = this, osc = def.oscuro, muro = m.mat.muro(def.pared), techo = new THREE.MeshBasicMaterial({ color: def.techo || (osc ? '#17181b' : '#dddcd7') }), AP = 3, HP = 3.3;

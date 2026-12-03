@@ -5,12 +5,16 @@ Alimenta el seguimiento público con identidad Caudal × Cauce: hub `ley-de-resc
 Al tocar la base, subir el `?v=` en las ocho.
 
 ```
-temas.json          libro de códigos: 24 temas que agrupan los 106 artículos (nombre, artículos, página, nota)
-articulos.json      los 106 artículos con página y tema · lo genera build_articulos.py
+temas.json          libro de códigos: 26 temas que agrupan los 152 artículos de la ponencia (nombre, artículos, página, nota;
+                    `radicado` guarda los del texto radicado). La copia del radicado: temas-radicado.json
+articulos.json      los 152 artículos con página, tema, `antes` (número en el radicado) y `cambio` (igual|cambia|nuevo)
+                    · lo genera build_articulos.py. El del radicado: articulos-radicado.json
+mapa-radicado-ponencia.json  correspondencia radicado → ponencia (46 iguales, 52 cambian, 54 nuevos, 8 salen)
 proyecto.json       ficha fija del proyecto. `ponentes_senado`: los del Senado según la prensa (los de la Cámara salen de su ficha);
                     `coordinadores_camara` · `coordinacion`; `primer_debate.previsto` (fecha que busca el Gobierno, la usan el hub y el
                     reloj); `cambios`: lo anunciado que aún no está en el texto (tipo sale|queda|estudio, `an` = artículos que marca el
-                    mapa con ⚑). Al llegar la ponencia, los cambios que entren se borran de aquí y se rehacen temas, artículos y análisis.
+                    mapa con ⚑). Desde el 2-dic está vacío: lo anterior quedó en `cambios_radicado`. `comparacion`: radicado contra ponencia
+                    por tema; `pilares_2027`: lo que Hacienda mostró a los ponentes («no cerrado», no se suma); `ajuste` es del radicado.
 hitos.json          bitácora curada a mano. Un hito con "etapa":"pon|inf|anu|c1|p2|c3|p4|con|san" marca esa etapa como hecha
 verificaciones.json lo que dijo un actor contra el texto radicado (Tabla 14, p. 204). El hub pinta la más reciente
 voces.json          declaraciones verificadas una por una (p: a apoya · r rechaza · m reparos · i sin definir · g: con congreso · pub público · pri privado · n: nivel 5-2 del eje de poder · k: rótulo corto · al: nombres para contar menciones)
@@ -167,8 +171,10 @@ dos `import` de `salas.js` (si no coinciden, se cargan dos copias del motor). `w
 (586 páginas, 152 artículos; PDF `INFORME-DE-PONENCIA-02_12_2026-VF.pdf`, copia en `Bases de datos/ley-rescate/ponencias/`): qué hace con cada uno
 de los 106 artículos del radicado según la justificación del pliego (pp. 86-93: 42 sin cambios, 9 eliminados, el resto cambia), lo nuevo y las
 firmas (pp. 411-417). `aplicaPonencia(E)` la mete al estado al cargar si el rastreo todavía no la trae (marca la mayoritaria como radicada y
-agrega la publicación, así el reloj cumple la etapa). El muro de la sala 6 tacha los eliminados y bordea en turquesa los que cambian; el mercado
-muestra hoy · radicado · ponencia. ⚠ Lo que no tiene cifra pública (licores en la ponencia, el total de recaudo) se dice así, no se estima.
+agrega la publicación, así el reloj cumple la etapa). **Al fusionar (3-dic) quedó así:** el museo va con la numeración de la ponencia que trae
+`estado.json` (152 artículos, `cambio`/`antes` por artículo), así que `estadoArt()` (numeración del radicado) y `aplicaPonencia()` ya no se usan;
+de `ponencia.js` solo sale `PON` para la segunda pila de la sala 1 (586 hojas, junto a la del radicado). No volver a mezclar números del
+radicado en el muro, la archivista ni el mercado. ⚠ Lo que no tiene cifra pública (licores en la ponencia, el total de recaudo) se dice así, no se estima.
 ⚠ La cerveza: el texto propuesto escribe «sesenta pesos ($40)»; la justificación dice $40 y el museo usa $40 con la salvedad.
 
 ## Actualización del 1-dic-2026
@@ -179,3 +185,21 @@ muestra hoy · radicado · ponencia. ⚠ Lo que no tiene cifra pública (licores
 - Lo de la reunión de Barranquilla (30-nov) sale de congresistas, no de un texto. Al radicarse la ponencia: borrar de `cambios` lo que entre, rehacer
   `temas.json`, `articulos.json`, la calculadora, `cuadra`, el análisis y los estantes del museo.
 - «Un punto a las 10.000 empresas = $7 billones» no cuadra con el CARF ($2,6 billones por punto para todas). Los medios se contradicen; la página lo dice.
+
+## La ponencia para primer debate (2-dic-2026)
+
+Desde la ponencia del 2 de diciembre (informe de 586 pp., texto propuesto en pp. 419-578) el texto vigente es el de la ponencia.
+- `build_texto_articulos.py` toma la ponencia por omisión (`… radicado` rehace el del radicado en texto-articulos-radicado.json).
+- `build_articulos.py` lee texto, temas y mapa. Los ids de los temas no cambiaron, así que no hubo que reclasificar.
+- `microsim_ponencia.py` corre la microsimulación de tools/reforma-tributaria (copia principal, sin versionar) con una versión
+  «ponencia» y escribe `analisis.json → propia_ponencia`. Supuestos en su docstring: saludables al 85% del radicado (pilares de 2027),
+  boletas caras 30% del gasto en boletas, aportes y salud escalados por las fórmulas nuevas, sobretasa de 5 puntos sin cuantificar.
+  `propia` sigue siendo la del radicado: ley-de-rescate-analisis.html la usa como comparación (gris) y para la sección 07 (EfectIVA, que salió).
+- El museo usa la ponencia en todo y deja el radicado como «antes» (gris). La vaca y Don Déficit siguen con la Tabla 14 del radicado,
+  rotulados así, porque la ponencia no trae cálculo fiscal.
+- `onepager_ponencia.py`: one-pager del 2-dic (radicado contra ponencia).
+- La calculadora (ley-de-rescate.html) usa la ponencia: salud del art. 27, aportes del art. 26 (el 27 lo contradice y se avisa en la tarjeta),
+  renta de los arts. 54-59, IVA de los arts. 47, 51 y 152, y tarjetas nuevas de bebidas y remesas. Sin Sisbén: la devolución salió.
+  Cada tarjeta lleva en gris lo que decía el radicado. Las fórmulas de salud y renta son las mismas de museo-rescate/hogares.js.
+- ley-de-rescate-analisis.html: hogares con `propia_ponencia` y el radicado en gris; partes 1 y 3 (deuda, recaudo, inflación,
+  cuenta del Gobierno) siguen con la exposición de motivos del radicado, rotuladas así.

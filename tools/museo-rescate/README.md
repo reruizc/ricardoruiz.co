@@ -94,3 +94,9 @@ Huevo de oro (sala 4, encima del estante), mico (sala 6, colgado de la lámpara 
 
 ## El Botero de la sala 4 (v74)
 `bodegon(S)` en `vaca.js` cuelga «Naturaleza muerta con sopa caliente» (Fernando Botero, 1968; título y año según Sotheby's 2016, lote 16) en el muro de entrada del mercado, sin retocar (`obras/botero-sopa.webp`). Encima van seis etiquetas de precio tocables (sopa, frutas, vino, sal, gato, taza): cada una es una obra oculta con su texto y su fuente. Son mallas propias sin luz horneada: no hay que hornear. La obra tiene derechos de autor vigentes; si piden retirarla, basta quitar la llamada en `salas.js`.
+
+## Tres cuadros y el ring con escalera (2-dic-2026)
+
+- **Cuadros nuevos** (`cuadro()` en vaca.js, imágenes de Gemini en `museo-rescate/obras/`): Höch («Corte con el cuchillo de cocina», recortes de los arts. 7, 16 y 17 de la ponencia) en el muro derecho de la sala 3, junto a la vaca; los perros jugando póker al fondo del corredor Congreso → voces; Dalí («La persistencia del trámite», 20 de diciembre) al fondo del corredor voces → Lo que viene. Los dos últimos se arman en la sala 8, en coordenadas de esa sala.
+- **Subirse al ring:** `S.tarima(x0, x1, z0, z1, h)` sube la cámara h metros donde se pise (motor.js, solo al caminar). La lona y una escalera de cuatro peldaños al frente son tarimas; las sillas VIP del frente abren un pasillo y la cuerda de adelante se abre en la mitad. Los boxeadores tienen choque.
+- **Voces con la ponencia:** los firmantes del informe de ponencia (pp. 411-417, escaneadas) pasan a «apoya»; Santiago Castro y David Barguil firmaron con salvedades escritas a mano. David Pinilla, coordinador, no firmó. La barra turquesa quedó de 3 × 15 (separación .62) y las sillas VIP de 4 filas al frente: si cambian los números, revisar que quepan todos.

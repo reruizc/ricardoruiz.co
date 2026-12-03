@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
-"""Texto completo de los 106 artículos del PL 477 de 2026 Cámara, para leerlos sin abrir el PDF.
+"""Texto completo de los artículos del PL 477 de 2026 Cámara, para leerlos sin abrir el PDF.
 
-  python3 tools/ley-rescate/build_texto_articulos.py
+  python3 tools/ley-rescate/build_texto_articulos.py              → la ponencia (152 artículos): lo que muestra la página, con Word
+  python3 tools/ley-rescate/build_texto_articulos.py radicado     → el texto radicado (106) en texto-articulos-radicado.json, sin Word
+
+Desde el 2-dic-2026 el texto vigente es el de la ponencia para primer debate (informe del 2-dic, pp. 419-578).
+El radicado se guarda aparte para comparar (museo, «antes»). Al llegar un texto nuevo (aprobado en primer debate,
+ponencia de segundo…), sumar una entrada en FUENTES y volverla la de omisión.
 
 Pedido de Pablo (Cauce, 3-nov-2026): el PDF radicado pesa 3 MB y tiene 334 páginas, así que tocar un
 artículo y caer en él tardaba mucho. Ahora la página muestra el texto y ofrece un Word liviano.
@@ -17,6 +22,7 @@ página, une las líneas cortadas del PDF y vuelve a pegar los párrafos que un 
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 from docx import Document
@@ -25,12 +31,26 @@ from docx.shared import Pt, RGBColor
 
 AQUI = Path(__file__).resolve().parent
 REPO = AQUI.parents[1]
-TXT = REPO / 'Bases de datos/reforma-tributaria/capa-i/pl477-2026.txt'
 OUT = REPO / 'ley-rescate-data'
 PROY = 'Proyecto de Ley 477 de 2026 Cámara · Ley de Rescate Económico'
-NOTA = ('Texto radicado el 29 de octubre de 2026 por el Ministerio de Hacienda. Copia de trabajo hecha desde el PDF '
-        'oficial de la Cámara de Representantes; ante cualquier diferencia, manda el PDF.')
-PDF = 'https://www.camara.gov.co/wp-content/uploads/2026/10/proyectos-ley/documentos/proyecto-36548/PROYECTO-DE-LEY-Rescate-Economico-2026-VSD-RADICADA-1.pdf'
+FUENTES = {
+    'ponencia': dict(
+        txt=REPO / 'Bases de datos/reforma-tributaria/capa-i/ponencia-2026-12-02.txt', total=152, salida='texto-articulos.json', word=True,
+        nota=('Texto propuesto para primer debate en el informe de ponencia del 2 de diciembre de 2026 (comisiones económicas conjuntas). '
+              'Copia de trabajo hecha desde el PDF oficial de la Cámara de Representantes; ante cualquier diferencia, manda el PDF.'),
+        pdf='https://www.camara.gov.co/wp-content/uploads/2026/12/proyectos-ley/publicaciones/proyecto-36548/INFORME-DE-PONENCIA-02_12_2026-VF.pdf',
+        de='del PDF de la ponencia',
+        # El art. 25 trae adentro un capítulo de la Ley 1743 con sus propios «Artículo 26.» a «Artículo 43.»: el 26 real se reconoce así.
+        pista={26: r'Modifíquese el artículo 114-1'}),
+    'radicado': dict(
+        txt=REPO / 'Bases de datos/reforma-tributaria/capa-i/pl477-2026.txt', total=106, salida='texto-articulos-radicado.json', word=False,
+        nota=('Texto radicado el 29 de octubre de 2026 por el Ministerio de Hacienda. Copia de trabajo hecha desde el PDF '
+              'oficial de la Cámara de Representantes; ante cualquier diferencia, manda el PDF.'),
+        pdf='https://www.camara.gov.co/wp-content/uploads/2026/10/proyectos-ley/documentos/proyecto-36548/PROYECTO-DE-LEY-Rescate-Economico-2026-VSD-RADICADA-1.pdf',
+        de='del PDF radicado', fin='De los Honorables', pista={}),
+}
+F = FUENTES[sys.argv[1] if len(sys.argv) > 1 else 'ponencia']
+TXT, NOTA, PDF, TOTAL = F['txt'], F['nota'], F['pdf'], F['total']
 
 
 def lineas():
@@ -90,21 +110,31 @@ def es_rotulo(p):  # TÍTULO II. / CAPÍTULO III. / encabezados en mayúscula en
 
 def main():
     L = list(lineas())
+    for k in range(len(L) - 1):  # «Artículo» al final de una línea y el número en la siguiente (pasa en la ponencia)
+        if re.fullmatch(r'\s*Art[ií]culo\s*', L[k][1]) and re.match(r'\s*\d+\s*[\.°º]', L[k + 1][1]):
+            L[k], L[k + 1] = (L[k][0], 'Artículo ' + L[k + 1][1].strip()), (L[k + 1][0], '')
     inicio = next(i for i, (_, l) in enumerate(L) if re.match(r'^Art[ií]culo\s+1\s*\.\s*Objeto', l))
     arts, n, i = [], 1, inicio
-    while n <= 106:
+    while n <= TOTAL:
         sig = None
         for j in range(i + 1, len(L)):
-            if n < 106 and re.match(r'(?i)^\s*art[ií]culo\s+%d\s*[\.°º]' % (n + 1), L[j][1]):
+            if n < TOTAL and re.match(r'(?i)^\s*art[ií]cul(?:o|ado)\s+%d\s*[\.°º]' % (n + 1), L[j][1]):
+                pista = F['pista'].get(n + 1)
+                if pista and not re.search(pista, L[j][1] + ' ' + L[j + 1][1]):
+                    continue
                 sig = j; break
-            if n == 106 and L[j][1].strip().startswith('De los Honorables'):
+            if n == TOTAL and F.get('fin') and L[j][1].strip().startswith(F['fin']):
                 sig = j; break
+        if n == TOTAL and not F.get('fin'):
+            sig = len(L)
         assert sig, n
         ps = parrafos(l for _, l in L[i:sig])
         while ps and es_rotulo(ps[-1]):
             ps.pop()
-        m = re.match(r'(?i)^art[ií]culo\s+%d\s*[\.°º]\s*(.*)$' % n, ps[0])
+        m = re.match(r'(?i)^art[ií]cul(?:o|ado)\s+%d\s*[\.°º]\s*(.*)$' % n, ps[0])
         resto = m.group(1)
+        if not resto.strip() and len(ps) > 1:  # «Artículo 20.» solo en su línea y el título en la siguiente
+            resto, ps = ps[1], ps[:1] + ps[2:]
         # «Modifíquese el artículo…»: no tiene título propio, todo es cuerpo
         sin_titulo = re.match(r'(?i)(modifíque|adicióne|créa|elimíne|sustitúya|derógue|a partir de)', resto)
         t = None if sin_titulo else re.match(r'^(.{3,230}?)\.\s+(?=[A-ZÁÉÍÓÚÑ«"“])', resto)
@@ -112,8 +142,11 @@ def main():
         cuerpo = [resto[t.end():] if t else resto] + ps[1:]
         arts.append({'n': n, 't': titulo, 'd': '' if titulo else describe(resto), 'p': L[i][0], 'x': [c for c in cuerpo if c]})
         n, i = n + 1, sig
-    (OUT / 'texto-articulos.json').write_text(json.dumps({'v': 1, 'pdf': PDF, 'nota': NOTA, 'arts': arts},
-                                                         ensure_ascii=False, separators=(',', ':')))
+    (OUT / F['salida']).write_text(json.dumps({'v': 2 if TOTAL == 152 else 1, 'pdf': PDF, 'nota': NOTA, 'arts': arts},
+                                              ensure_ascii=False, separators=(',', ':')))
+    if not F['word']:
+        print(f'{TOTAL} artículos · {F["salida"]}')
+        return
     w = OUT / 'word'; w.mkdir(exist_ok=True)
 
     def doc():
@@ -129,7 +162,7 @@ def main():
         h.paragraph_format.space_before = Pt(14)
         for p in a['x']:
             q = d.add_paragraph(p); q.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY; q.paragraph_format.space_after = Pt(6)
-        s = d.add_paragraph(); r = s.add_run(f'Página {a["p"]} del PDF radicado.'); r.italic = True
+        s = d.add_paragraph(); r = s.add_run(f'Página {a["p"]} {F["de"]}.'); r.italic = True
         r.font.size = Pt(8); r.font.color.rgb = RGBColor(0x66, 0x70, 0x85)
 
     def cab(d, sub):
@@ -139,13 +172,13 @@ def main():
         r.font.color.rgb = RGBColor(0x66, 0x70, 0x85)
 
     for a in arts:
-        d = doc(); cab(d, f'Artículo {a["n"]} de 106'); escribe(d, a); d.save(w / f'articulo-{a["n"]:03d}.docx')
-    d = doc(); cab(d, 'Articulado completo: 106 artículos')
+        d = doc(); cab(d, f'Artículo {a["n"]} de {TOTAL}'); escribe(d, a); d.save(w / f'articulo-{a["n"]:03d}.docx')
+    d = doc(); cab(d, f'Articulado completo: {TOTAL} artículos')
     for a in arts:
         escribe(d, a)
     d.save(w / 'articulado-completo.docx')
     tam = sum(f.stat().st_size for f in w.glob('*.docx'))
-    print(f'106 artículos · {sum(len(a["x"]) for a in arts)} párrafos · Word: {tam / 1e6:.1f} MB en {len(list(w.glob("*.docx")))} archivos'
+    print(f'{TOTAL} artículos · {sum(len(a["x"]) for a in arts)} párrafos · Word: {tam / 1e6:.1f} MB en {len(list(w.glob("*.docx")))} archivos'
           f' · completo {(w / "articulado-completo.docx").stat().st_size / 1e3:.0f} KB · json {(OUT / "texto-articulos.json").stat().st_size / 1e3:.0f} KB')
 
 
