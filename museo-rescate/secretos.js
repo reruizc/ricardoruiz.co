@@ -1,6 +1,6 @@
 /* Siete secretos escondidos en el museo. Cada uno se toca, hace algo y deja su ficha.
    Lo encontrado queda solo en este navegador (localStorage 'museo-secretos'). */
-import { THREE, COL, azar } from './motor.js?v=78';
+import { THREE, COL, azar } from './motor.js?v=80';
 const PI = Math.PI, CLAVE = 'museo-secretos', quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 export const hallados = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || '[]'); } catch (_) { return []; } };
 const guarda = id => { const h = hallados(); if (!h.includes(id)) h.push(id); try { localStorage.setItem(CLAVE, JSON.stringify(h)); } catch (_) {} return h.length; };
