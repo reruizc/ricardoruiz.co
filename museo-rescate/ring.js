@@ -1,8 +1,8 @@
 /* Sala 8 · Las voces, en un ring. Esquina turquesa: quienes apoyan; esquina roja: quienes rechazan; popular: quienes tienen reparos o no han definido;
    sillas VIP: gremios, organismos y grandes jugadores, con la camisa del color de su postura. Todo sale de E.voces (el mismo registro del esquema de fuerzas:
    p = postura, n = poder 2-5, men = menciones, b = grupo). Modelos: tools/museo-rescate/mercado2.py (b0_, b1_, s_). */
-import { THREE, COL, azar, objeto, geoDe, TACTIL, cargaAtlas, materialCara } from './motor.js?v=80';
-import { persona, brazo } from './personajes.js?v=80';
+import { THREE, COL, azar, objeto, geoDe, TACTIL, cargaAtlas, materialCara } from './motor.js?v=81';
+import { persona, brazo } from './personajes.js?v=81';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z), F1 = "'HN','Helvetica Neue',Helvetica,Arial,sans-serif", quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const PO = { a: ['Apoya', '#0c9c8f'], m: ['Con reparos', '#c9962f'], r: ['Rechaza', '#c8452f'], i: ['Sin definir', '#8a919c'] }, GRE = new Set(['Gremios', 'Organismos', 'Automotor', 'Agro', 'Cajas de compensación', 'Industria textil']);
 const vip = v => GRE.has(v.b) || (v.org && v.n >= 3 && v.g !== 'con'), pesa = (a, b) => b.n - a.n || b.men - a.men || a.q.localeCompare(b.q);
