@@ -1,14 +1,15 @@
 /* Las diez salas del museo de la Ley de Rescate. Cada pieza lleva su fuente.
    Lo que cambia a diario (etapas, votos, voces, cambios anunciados) se lee de ley-rescate-data/estado.json;
    las cifras de la exposición de motivos y del CARF vienen de estado.json o van escritas con su página. */
-import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=78';
-import { frutero, MONTON, cafetal, caja as cajaPago, sankey } from './mercado.js?v=78';
-import { ring } from './ring.js?v=78';
-import { vaca, republica, bodegon, cuadro } from './vaca.js?v=78';
-import { final } from './final.js?v=78';
-import { ujier } from './ujier.js?v=78';
-import { barrio } from './hogares.js?v=78';
-import { guia, gloton, archivista, comodin } from './personajes.js?v=78';
+import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=83';
+import { frutero, MONTON, cafetal, caja as cajaPago, sankey } from './mercado.js?v=83';
+import { ring } from './ring.js?v=83';
+import { vaca, republica, bodegon, cuadro } from './vaca.js?v=83';
+import { final } from './final.js?v=83';
+import { ujier } from './ujier.js?v=83';
+import { barrio } from './hogares.js?v=83';
+import { guia, gloton, archivista, comodin } from './personajes.js?v=83';
+import { PON } from './ponencia.js?v=83';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const n1 = n => Number(n).toLocaleString('es-CO', { minimumFractionDigits: n % 1 ? 1 : 0, maximumFractionDigits: 1 }), n2 = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 const pct = n => n1(n) + '%', pct2 = n => n2(n) + '%', sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + n1(Math.abs(n)) + '%';
@@ -57,7 +58,7 @@ export function salas(E, LR) {
 
   return [
   /* ───────────────── 1 · EL PROYECTO ───────────────── */
-  { n: 'El proyecto', x0: 0, z0: 0, luz: 'proyecto', asc: ['izq', -9.2], focos: [[0,2.4,-7,-1.8,5.1,-3.6,420,64],[0,2.4,-7,1.8,5.1,-3.6,420,64],[4.5,1,-6.9,3.6,5.1,-4.6,260,44],[-7,1.8,-9.2,-4.2,5.1,-8.6,240,54],[-7,2,-3.4,-3.9,5.1,-2.9,200,36],[7,2,-3.7,4.2,5.1,-3.4,220,50]], w: 14, d: 13, h: 5.4, pared: '#efeeea', mira: [innerWidth > innerHeight * 1.5 ? -.75 : 0, -5], rio: [[-1.4, -3], [-4.35, -7.4], [-1.6, -11]],
+  { n: 'El proyecto', x0: 0, z0: 0, luz: 'proyecto', asc: ['izq', -9.2], focos: [[0,2.4,-7,-1.8,5.1,-3.6,420,64],[0,2.4,-7,1.8,5.1,-3.6,420,64],[4.5,1,-6.9,3.6,5.1,-4.6,260,44],[-7,1.8,-9.2,-4.2,5.1,-8.6,240,54],[-7,2,-3.4,-3.9,5.1,-2.9,200,36],[7,2,-3.7,4.2,5.1,-3.4,220,50],[5.75,1.2,-6.1,4.6,5.1,-3.8,300,44]], w: 14, d: 13, h: 5.4, pared: '#efeeea', mira: [innerWidth > innerHeight * 1.5 ? -.75 : 0, -5], rio: [[-1.4, -3], [-4.35, -7.4], [-1.6, -11]],
     arma(S) {
       const m = S.m.mat;
       S.caja(6.8, 4.3, .45, 0, 2.15, -7.2, m.liso('#2b2d31', .8), { choque: true });
@@ -99,14 +100,23 @@ export function salas(E, LR) {
       const ped = S.caja(1.5, .8, 1.5, PX, .4, PZ, m.liso('#e3e1dc'), { choque: true }), N = (P.radicado_texto && P.radicado_texto.paginas) || 334, NA = (P.radicado_texto && P.radicado_texto.articulos) || 106;
       const pila = inst(S, new THREE.BoxGeometry(.72, .0026, .96), m.liso('#faf9f5', .9), N, (o, i) => { o.position.set(PX + (azar() - .5) * .02, .802 + i * .0029, PZ + (azar() - .5) * .02); o.rotation.y = .28 + (azar() - .5) * .05; });
       S.panel({ x: PX, y: .806 + N * .0029, z: PZ, rx: -PI / 2, ry: .28, w: .7, h: .94, plano: true, osc: false, sinObra: true, margen: .07, bloques: [{ t: 'f', s: 'REPÚBLICA DE COLOMBIA', s2: .03 }, { t: 'esp', v: .12 }, { t: 'h', s: 'PROYECTO DE LEY 477 DE 2026 CÁMARA', s2: .07 }, { t: 'raya' }, { t: 'p', s: 'Ley de Rescate Económico', s2: .055 }] });
-      const op = { titulo: `${N} páginas, ${NA} artículos`, k: 'El proyecto radicado', texto: `Una hoja por cada página del proyecto radicado (el grosor está exagerado para que se vean). Lo firmó el ${P.autor} y entró por la Cámara el 29 de octubre de 2026, como el ${P.numero}; en el Senado es el 328 de 2026. Desde el 2 de diciembre lo que se vota es el texto de la ponencia: ${P.articulos} artículos, en un informe de ${P.paginas} páginas.`, fuente: 'Texto radicado, Cámara de Representantes', url: PDF_R, url2: PDF, enlace: 'Descargar la ponencia (PDF)', dist: 1.9, centro: S.mundo(PX, 1.35, PZ), normal: V3(-.55, 0, .83), parada: true };
+      const op = { titulo: `${N} páginas, ${NA} artículos`, k: 'El proyecto radicado', texto: `Una hoja por cada página del proyecto radicado (el grosor está exagerado para que se vean). Lo firmó el ${P.autor} y entró por la Cámara el 29 de octubre de 2026, como el ${P.numero}; en el Senado es el 328 de 2026. Desde el 2 de diciembre lo que se vota es el texto de la ponencia: ${P.articulos} artículos, en un informe de ${P.paginas} páginas: es la pila de al lado.`, fuente: 'Texto radicado, Cámara de Representantes', url: PDF_R, url2: PDF_R, enlace: 'Descargar el radicado (PDF)', dist: 1.9, centro: S.mundo(PX, 1.35, PZ), normal: V3(-.55, 0, .83), parada: true };
       S.obra(pila, op); ped.userData.obra = pila.userData.obra;
       S.panel({ x: PX, y: .42, z: PZ + .76, w: 1.4, h: .5, plano: true, fondo: null, osc: false, sinObra: true, centro: true, medio: true, margen: .02, bloques: [{ t: 'h2', s: `${N} páginas`, s2: .15 }, { t: 'f', s: 'Una hoja por página del radicado', s2: .07 }] });
       S.caja(.03, 1.3, .03, PX + .62, 1.4, PZ - .53, m.liso('#2b2d31', .5), { sombra: false, golpe: false });
-      const baja = S.panel({ x: PX + .5, y: 2.16, z: PZ - .45, ry: -.5, w: 1.5, h: .57, fondo: COL.cauce, plano: true, osc: false, sinObra: true, doble: true, dibuja(g, W, H, s) { g.fillStyle = COL.tinta; g.textBaseline = 'middle'; const y = H / 2; g.scale(.857, .857); g.translate(0, y * .167 / .857); g.fillRect(.2 * s, y - .18 * s, .075 * s, .2 * s); g.beginPath(); g.moveTo(.1 * s, y); g.lineTo(.375 * s, y); g.lineTo(.2375 * s, y + .14 * s); g.fill(); g.fillRect(.1 * s, y + .17 * s, .275 * s, .035 * s); g.font = `700 ${.175 * s}px 'HN',Helvetica,Arial`; g.fillText('Tóqueme aquí', .5 * s, y - .1 * s); g.font = `700 ${.135 * s}px 'HN',Helvetica,Arial`; g.fillText('para bajar la ponencia', .5 * s, y + .12 * s); } });
-      S.golpe.push(baja); baja.userData.obra = { ...pila.userData.obra, accion: () => window.open(PDF, '_blank', 'noopener') };
+      const baja = S.panel({ x: PX + .5, y: 2.16, z: PZ - .45, ry: -.5, w: 1.5, h: .57, fondo: COL.cauce, plano: true, osc: false, sinObra: true, doble: true, dibuja(g, W, H, s) { g.fillStyle = COL.tinta; g.textBaseline = 'middle'; const y = H / 2; g.scale(.857, .857); g.translate(0, y * .167 / .857); g.fillRect(.2 * s, y - .18 * s, .075 * s, .2 * s); g.beginPath(); g.moveTo(.1 * s, y); g.lineTo(.375 * s, y); g.lineTo(.2375 * s, y + .14 * s); g.fill(); g.fillRect(.1 * s, y + .17 * s, .275 * s, .035 * s); g.font = `700 ${.175 * s}px 'HN',Helvetica,Arial`; g.fillText('Tóqueme aquí', .5 * s, y - .1 * s); g.font = `700 ${.135 * s}px 'HN',Helvetica,Arial`; g.fillText('para bajar el radicado', .5 * s, y + .12 * s); } });
+      S.golpe.push(baja); baja.userData.obra = { ...pila.userData.obra, accion: () => window.open(PDF_R, '_blank', 'noopener') };
+      // la ponencia del 2 de diciembre: una hoja por página, a la misma escala que el radicado
+      { const QX = 5.75, QZ = -6.1, NP = PON.paginas, AL = .3, ped2 = S.caja(1.1, AL, 1.1, QX, AL / 2, QZ, m.liso('#d4ece8'), { choque: true });
+        const pila2 = inst(S, new THREE.BoxGeometry(.72, .0026, .96), m.liso('#faf9f5', .9), NP, (o, i) => { o.position.set(QX + (azar() - .5) * .02, AL + .002 + i * .0029, QZ + (azar() - .5) * .02); o.rotation.y = -.22 + (azar() - .5) * .05; });
+        const op2 = { titulo: `La ponencia: ${NP} páginas, ${PON.articulos} artículos`, k: 'Radicada el ' + PON.dia, texto: `Es el texto que se vota en primer debate. La presentan ${PON.quien[0].toLowerCase() + PON.quien.slice(1)}. ${PON.resumen} ${PON.firmas}`, fuente: PON.fuente + ', pp. 86-100 y 411-417', url: PON.url, url2: PON.url, enlace: 'Descargar la ponencia (PDF)', dist: 2.6, centro: S.mundo(QX, 1.3, QZ), normal: V3(-.6, 0, .8), parada: true };
+        S.obra(pila2, op2); ped2.userData.obra = pila2.userData.obra;
+        S.panel({ x: QX, y: .16, z: QZ + .56, w: 1.05, h: .28, plano: true, fondo: null, osc: false, sinObra: true, centro: true, medio: true, margen: .02, bloques: [{ t: 'h2', s: `${NP} páginas`, s2: .12 }] });
+        const car = S.panel({ x: QX + .1, y: 2.62, z: QZ + .25, ry: -.5, w: 1.1, h: .62, fondo: COL.cauce, plano: true, osc: false, sinObra: true, doble: true, centro: true, medio: true, margen: .04, bloques: [{ t: 'k', s: 'Radicada el ' + PON.dia, s2: .06, c: COL.tinta }, { t: 'h2', s: 'La ponencia', s2: .15, c: COL.tinta }, { t: 'f', s: `${PON.articulos} artículos · tóquela`, s2: .06, c: COL.tinta }] });
+        S.caja(.03, 2.1, .03, QX + .55, 1.35, QZ + .02, m.liso('#2b2d31', .5), { sombra: false, golpe: false });
+        S.golpe.push(car); car.userData.obra = { ...pila2.userData.obra, accion: () => window.open(PON.url, '_blank', 'noopener') }; }
       // los siete títulos, en grande
-      S.panel({ ...S.muro('der', -3.7, 2.15), w: 5.8, h: 3.5, titulo: 'De qué trata: los siete títulos', k: 'Ficha', texto: P.objeto + ' Los títulos y sus artículos son los de la ponencia para primer debate.', fuente: 'Ponencia, artículo 1', url: PDF, parada: true, dist: 4, dibuja(g, W, H, s) {
+      S.panel({ ...S.muro('der', -2.95, 2.15), w: 5.4, h: 3.3, titulo: 'De qué trata: los siete títulos', k: 'Ficha', texto: P.objeto + ' Los títulos y sus artículos son los de la ponencia para primer debate.', fuente: 'Ponencia, artículo 1', url: PDF, parada: true, dist: 4, dibuja(g, W, H, s) {
         const F = "'HN',Helvetica,Arial"; g.textBaseline = 'alphabetic'; g.fillStyle = COL.tinta; g.font = `700 ${.36 * s}px ${F}`; g.fillText('Los siete títulos', .25 * s, .52 * s); const y0 = .7 * s, al = (H - y0 - .12 * s) / P.titulos.length;
         P.titulos.forEach((t, i) => { const y = y0 + al * i; g.fillStyle = 'rgba(20,22,28,.14)'; g.fillRect(.25 * s, y, W - .5 * s, Math.max(1, .008 * s)); g.textBaseline = 'middle'; const c = y + al / 2 + .01 * s; g.fillStyle = COL.teal; g.font = `700 ${.21 * s}px ${F}`; g.textAlign = 'left'; g.fillText(t[0], .25 * s, c); g.fillStyle = COL.tinta; let a = .215 * s; do { g.font = `700 ${a}px ${F}`; a *= .98; } while (g.measureText(t[1]).width > W - 2.05 * s); g.fillText(t[1], .78 * s, c); g.fillStyle = '#667085'; g.font = `400 ${.145 * s}px ${F}`; g.textAlign = 'right'; g.fillText(t[2], W - .25 * s, c); g.textAlign = 'left'; g.textBaseline = 'alphabetic'; });
       } });
@@ -232,7 +242,7 @@ export function salas(E, LR) {
         items.forEach((it, i) => { it.m = MODELO[it.n]; it.pr = PRE[it.n] || { l1: ['', 'No cambia', '#4d5462'] }; const c = i % cols, y = i < cols ? 1.53 : .65, z = z0 - an * (c + .5), g = objeto(it.m, { copias: [[-.3, 0, .05, 1.02], [.3, -.02, -.1, 1.02]] }) || it.o(); g.position.set(x - s * .06, y, z); g.rotation.y = -s * PI / 2; S.add(g);
           const q = S.panel({ x: x - s * .375, y: y - .2, z, ry: -s * PI / 2, w: 1.2, h: .37, plano: true, osc: false, fondo: '#fff', titulo: it.n, k: t[0], texto: it.x + (it.pr?.nota ? ' ' + it.pr.nota : ''), fuente: it.f, url: it.u, dist: 1.8, parada: it.parada, dibuja(g, W, H, e) {
             const F = "'HN',Helvetica,Arial", pr = it.pr || {}, fila = (a, b, y0, ca, cb, tam) => { let k = tam; const x = () => { g.font = `400 ${k * e}px ${F}`; const wa = g.measureText(a).width; g.font = `700 ${k * e}px ${F}`; return wa + g.measureText(b).width; }; while (x() > W * .94) k *= .96; const an = x(); g.textAlign = 'left'; g.font = `400 ${k * e}px ${F}`; g.fillStyle = ca; const wa = g.measureText(a).width; g.fillText(a, (W - an) / 2, y0 * e); g.font = `700 ${k * e}px ${F}`; g.fillStyle = cb; g.fillText(b, (W - an) / 2 + wa, y0 * e); };
-            g.textBaseline = 'middle'; fila('', it.n + (pr.u ? ', ' + pr.u : ''), .075, COL.tinta, COL.tinta, .1); if (pr.l1) fila(pr.l1[0], pr.l1[1], .19, '#4d5462', pr.l1[2] || COL.tinta, .098); if (pr.l2) fila(pr.l2[0], pr.l2[1], .297, '#4d5462', pr.l2[2] || COL.tinta, .098); } });
+            const Y = pr.l3 ? [.062, .148, .228, .308] : [.075, .19, .297], T = pr.l3 ? .083 : .098; g.textBaseline = 'middle'; fila('', it.n + (pr.u ? ', ' + pr.u : ''), Y[0], COL.tinta, COL.tinta, pr.l3 ? .09 : .1); if (pr.l1) fila(pr.l1[0], pr.l1[1], Y[1], '#4d5462', pr.l1[2] || COL.tinta, T); if (pr.l2) fila(pr.l2[0], pr.l2[1], Y[2], '#4d5462', pr.l2[2] || COL.tinta, T); if (pr.l3) fila(pr.l3[0], pr.l3[1], Y[3], '#4d5462', pr.l3[2] || COL.tinta, T); } });
           g.traverse(b => { if (b.isMesh) { b.userData.obra = q.userData.obra; S.golpe.push(b); } }); });
       };
       const $$ = v => '$' + Math.round(v).toLocaleString('es-CO'), dz = v => Math.round(v / 10) * 10, ROJO = '#b3402a';
@@ -432,7 +442,7 @@ export function salas(E, LR) {
     arma(S) { final(S, E, LR, P, titulo); } },
   ];
 }
-import { maqueta as maq } from './motor.js?v=78';
+import { maqueta as maq } from './motor.js?v=83';
 function fusion(gs) {                  // une geometrías con índice en una sola
   const pos = [], nor = [], uv = [], ind = []; let b = 0;
   for (const g of gs) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const i of g.index.array) ind.push(i + b); b += g.attributes.position.count; }

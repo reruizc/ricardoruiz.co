@@ -1,8 +1,8 @@
 /* Sala 4 · piezas del mercado: el frutero y la isla de café (modelos de tools/museo-rescate/mercado2.py), la caja de pago con su cajera
    y el Sankey del IVA a la comida. Los precios salen de PRE, en salas.js: son de referencia y no son de ninguna tienda.
    Cada artículo de la caja es [clave, nombre, unidad, hoy, ponencia, radicado]. */
-import { THREE, COL, azar, TACTIL, objeto, geoDe } from './motor.js?v=78';
-import { persona } from './personajes.js?v=78';
+import { THREE, COL, azar, TACTIL, objeto, geoDe } from './motor.js?v=83';
+import { persona } from './personajes.js?v=83';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z), F1 = "'HN','Helvetica Neue',Helvetica,Arial,sans-serif";
 const matV = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .5, envMapIntensity: .35 });
 

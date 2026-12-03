@@ -167,6 +167,16 @@ solos. ⚠ Van escritas a mano en `salas.js` y hay que revisarlas cuando llegue 
 balanza (19,2 contra 10,4) y las columnas del CARF (sala 2). Al tocar `motor.js` o `salas.js`, subir el `?v=` en el HTML y en los
 dos `import` de `salas.js` (si no coinciden, se cargan dos copias del motor). `window.__museo` queda expuesto para depurar.
 
+**Ponencia mayoritaria en el museo (2-dic-2026).** `museo-rescate/ponencia.js` guarda lo que dice la ponencia radicada el 2 de diciembre
+(586 páginas, 152 artículos; PDF `INFORME-DE-PONENCIA-02_12_2026-VF.pdf`, copia en `Bases de datos/ley-rescate/ponencias/`): qué hace con cada uno
+de los 106 artículos del radicado según la justificación del pliego (pp. 86-93: 42 sin cambios, 9 eliminados, el resto cambia), lo nuevo y las
+firmas (pp. 411-417). `aplicaPonencia(E)` la mete al estado al cargar si el rastreo todavía no la trae (marca la mayoritaria como radicada y
+agrega la publicación, así el reloj cumple la etapa). **Al fusionar (3-dic) quedó así:** el museo va con la numeración de la ponencia que trae
+`estado.json` (152 artículos, `cambio`/`antes` por artículo), así que `estadoArt()` (numeración del radicado) y `aplicaPonencia()` ya no se usan;
+de `ponencia.js` solo sale `PON` para la segunda pila de la sala 1 (586 hojas, junto a la del radicado). No volver a mezclar números del
+radicado en el muro, la archivista ni el mercado. ⚠ Lo que no tiene cifra pública (licores en la ponencia, el total de recaudo) se dice así, no se estima.
+⚠ La cerveza: el texto propuesto escribe «sesenta pesos ($40)»; la justificación dice $40 y el museo usa $40 con la salvedad.
+
 ## Actualización del 1-dic-2026
 
 - Museo enlazado desde el hub (franja bajo el título), la barra de secciones de todas las páginas (`SECCIONES` en `ley-rescate-base.js`) y la calculadora.
