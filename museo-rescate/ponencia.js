@@ -32,7 +32,7 @@ export const PON = {
     8: 'La austeridad en publicidad también cobija a departamentos y municipios.',
     11: 'CISA puede vender los activos del Estado uno por uno o en paquetes.',
     20: 'La exoneración de aportes queda solo para trabajadores de hasta 3 salarios mínimos; por encima, la empresa paga solo sobre lo que pase de 3.',
-    21: 'La cotización a salud del trabajador sube de forma escalonada: 4% hasta 2 mínimos y hasta 9% para quien gana más de 20.',
+    21: 'La cotización a salud del trabajador sube por tramos más finos: 4% hasta 2 mínimos, 4,5% hasta 3, 5% hasta 4 y hasta 9% para quien gana más de 20. En el radicado iba de 5,5% (entre 2 y 4 mínimos) a 8%.',
     22: 'Las cajas de compensación pasan a la salud medio punto, no uno.',
     25: 'Los costos del salario mínimo por encima de la inflación se informan también a las Comisiones Séptimas.',
     26: 'El traslado del FAPC a Colpensiones se hace una vez al año.',
