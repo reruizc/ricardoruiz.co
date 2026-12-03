@@ -4,8 +4,8 @@
      propio con la encuesta del DANE (estado.json → analisis.propia: iva, saludables, efectiva, plena, deciles_gasto);
    · lo que se descuenta del sueldo (salud y renta): las mismas fórmulas de la calculadora ley-de-rescate.html. Si cambian allá, cambiarlas aquí.
    Los seis hogares son de ejemplo, inventados. El texto es el radicado: cuando haya ponencia, rehacer. */
-import { THREE, COL } from './motor.js?v=76';
-import { persona } from './personajes.js?v=76';
+import { THREE, COL } from './motor.js?v=77';
+import { persona } from './personajes.js?v=77';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z), F1 = "'HN','Helvetica Neue',Helvetica,Arial,sans-serif", UVT = 52374, SM = 1750905;
 const r100 = v => Math.round(v / 100) * 100, plata = v => '$' + Math.abs(r100(v)).toLocaleString('es-CO'), con = v => r100(v) === 0 ? '$0' : (v > 0 ? '+' : '−') + plata(v), mill = v => v >= 1e6 ? '$' + (v / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 2 }) + (v === 1e6 ? ' millón' : ' millones') : '$' + v.toLocaleString('es-CO');
 
@@ -65,7 +65,7 @@ export function barrio(S, E, u) {
   for (let i = 0; i < 24; i++) S.caja(.5, .012, .06, -6.2 + i * .66, .066, ZC + 2.5, m.liso('#8f8a80', .95), { golpe: false, sombra: false });
   CASAS.forEach((c, i) => {
     const x = XS(i), P = casa(x, ZC, 0, c.col, [c.n, c.de]), ver = () => recibo(PR, c.h, todo); const pa = papel({ x: x - .5, y: 1.0, z: ZC + .1 }, () => ({ tit: c.n, sub: `${c.h.n} personas · gastan ${mill(c.h.gasto)} al mes`, r: ver() })); pintar.push(pa.pintar);
-    const pasos = [{ t: c.yo }, { t: 'Así me quedaría el mes con el texto radicado:', recibo: ver }, { t: c.tip }, { t: 'Lo del mercado bajaría si sale el IVA a la canasta. Está anunciado, pero todavía no está escrito.' }];
+    const pasos = [{ t: c.yo }, { t: 'Así me quedaría el mes con el texto radicado:', recibo: ver }, { t: c.tip }, { t: 'La ponencia del 2 de diciembre le quita el IVA a la canasta, elimina la devolución y cambia la cotización a salud. Este recibo todavía va con el texto radicado.' }];
     const o = persona(S, c.id, x + .5, ZC + .95, 0, { carne: '', titulo: c.n, k: 'Hogar de ejemplo', boton: 'Hablar con ' + c.n, globo: c.n, globoCerca: true, anchoG: .7, r: 1.9, dist: alto ? 1.9 : 2.1, parada: i === 0 || i === 4, bigote: c.id === 'v1', arrugas: c.id === 'v2', ceja: c.id === 'v2' ? '#8f8a86' : undefined, pasos, texto: `${c.yo} ${c.tip} La cuenta es de un hogar promedio con ese gasto, no de una persona en particular.`, fuente: PR.fuente + ' Descuentos del sueldo: fórmulas de la calculadora', url: 'ley-de-rescate-analisis.html' });
     if (o) { pa.userData.obra = o; S.golpe.push(pa); }
   });
@@ -86,7 +86,7 @@ export function barrio(S, E, u) {
     s.push({ t: r.total < 0 ? `Su hogar pagaría unos ${plata(r.total)} más al mes.` : r.total > 0 ? `A su hogar le quedarían unos ${plata(r.total)} más al mes.` : 'Su hogar quedaría igual.', recibo: () => recibo(PR, mio, todo), ir: obM });
     if (mio.sisben) { const a = recibo(PR, mio, false).total, b = recibo(PR, mio, true).total; s.push({ t: `Si pidiera factura a su nombre en todo, quedaría en ${con(b)} al mes, y no en ${con(a)}. La devolución solo cuenta lo facturado.` }); }
     if (mio.sueldo && mio.sueldo <= 2 * SM) s.push({ t: 'Del sueldo no le descuentan más: con hasta dos mínimos no cambia.' }); else if (mio.sueldo) s.push({ t: `De eso, ${plata(sueldo(mio.sueldo).salud + sueldo(mio.sueldo).renta)} salen de su sueldo: salud desde 2027 y renta.` }); if (mio.indep) s.push({ t: 'La renta de un independiente depende de sus costos, por eso no está en el recibo.' });
-    s.push({ t: 'Es el promedio de los hogares que gastan como el suyo, no su factura exacta. Y el IVA nuevo arrancaría en 2028.' }, { t: 'Si sale el IVA a la canasta, como anunció el Gobierno, lo del mercado bajaría. Cuando esté escrito, aquí cambia.' }); return s; });
+    s.push({ t: 'Es el promedio de los hogares que gastan como el suyo, no su factura exacta. Y el IVA nuevo arrancaría en 2028.' }, { t: 'Ojo: la ponencia del 2 de diciembre le quita el IVA a la canasta, elimina la devolución y cambia la cotización a salud. Este recibo todavía va con el texto radicado; lo rehacemos con la ponencia.' }); return s; });
   persona(S, 'q', alto ? -3.4 : -2.5, -3.5, alto ? -.35 : -.2, { carne: 'VECINA', titulo: 'La vecina', k: 'Arme su recibo', boton: 'Armar mi recibo', globo: '¿Y en su casa?', r: 4.2, rLejos: 5.5, ceja: '#6d6763', arrugas: true, pasos: [{ t: '¡Buenas! Este es el barrio. Cada casa tiene su recibo: lo que le cambiaría al mes.' }, { t: 'La suya está allá, vacía. ¿La llenamos? Son cinco preguntas.' }, pVive()], texto: 'Hace cinco preguntas (de qué vive, cuánto gana, cuántos son, cuánto gastan y si están en el Sisbén) y arma el recibo de su hogar.', fuente: PR.fuente, url: 'ley-de-rescate-analisis.html' });
 
   /* ── ¿con factura o sin factura? ── */
