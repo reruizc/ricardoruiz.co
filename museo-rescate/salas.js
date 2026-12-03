@@ -1,14 +1,14 @@
 /* Las diez salas del museo de la Ley de Rescate. Cada pieza lleva su fuente.
    Lo que cambia a diario (etapas, votos, voces, cambios anunciados) se lee de ley-rescate-data/estado.json;
    las cifras de la exposición de motivos y del CARF vienen de estado.json o van escritas con su página. */
-import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=77';
-import { frutero, MONTON, cafetal, caja as cajaPago, sankey } from './mercado.js?v=77';
-import { ring } from './ring.js?v=77';
-import { vaca, republica, bodegon } from './vaca.js?v=77';
-import { final } from './final.js?v=77';
-import { ujier } from './ujier.js?v=77';
-import { barrio } from './hogares.js?v=77';
-import { guia, gloton, archivista, comodin } from './personajes.js?v=77';
+import { THREE, COL, esc, azar, TACTIL, objeto, geoDe, CARAS, materialCara } from './motor.js?v=78';
+import { frutero, MONTON, cafetal, caja as cajaPago, sankey } from './mercado.js?v=78';
+import { ring } from './ring.js?v=78';
+import { vaca, republica, bodegon, cuadro } from './vaca.js?v=78';
+import { final } from './final.js?v=78';
+import { ujier } from './ujier.js?v=78';
+import { barrio } from './hogares.js?v=78';
+import { guia, gloton, archivista, comodin } from './personajes.js?v=78';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const n1 = n => Number(n).toLocaleString('es-CO', { minimumFractionDigits: n % 1 ? 1 : 0, maximumFractionDigits: 1 }), n2 = n => Number(n).toLocaleString('es-CO', { maximumFractionDigits: 2 });
 const pct = n => n1(n) + '%', pct2 = n => n2(n) + '%', sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + n1(Math.abs(n)) + '%';
@@ -214,7 +214,7 @@ export function salas(E, LR) {
   /* ───────────────── 3 · DE DÓNDE SALE LA PLATA ───────────────── */
   { n: 'De dónde sale', x0: -16.5, z0: -40.2, luz: 'dedonde', asc: ['izq', -2.4], focos: [[-2, 1.6, -9.4, -2, 6.3, -5.4, 900, 70], [-2, 1.6, -9.4, 2.4, 6.3, -7, 600, 60], [-6.6, .7, -4.7, -6.6, 6.3, -2.4, 260, 48], [-3.6, .7, -4.7, -3.6, 6.3, -2.4, 260, 48], [-.6, .7, -4.7, -.6, 6.3, -2.4, 260, 48], [2.4, .7, -4.7, 2.4, 6.3, -2.4, 260, 48]], w: 19, d: 15, h: 6.6, pared: '#e7e9e8', mira: [-1.2, -8], rio: [[7.6, -3.4], [8.5, -8], [7, -12]],
     arma(S) {
-      vaca(S, P, titulo, PDF_R); republica(S, 8.75, .83);
+      vaca(S, P, titulo, PDF_R); cuadro(S, { img: 'museo-rescate/obras/hoch-recorte.webp', x: 9.44, y: 2.45, z: -7.4, ry: -PI / 2, W: 1.76, H: 2.2, dist: 2.7, titulo: 'Corte con el cuchillo de cocina', k: 'Hannah Höch, reinterpretada', texto: 'Reinterpretación hecha con inteligencia artificial de «Corte con el cuchillo de cocina Dadá» (1919-1920), de Hannah Höch: un fotomontaje que se burlaba del poder de su época con recortes de periódico. Aquí los recortes son los de la Ley de Rescate. La ponencia del 2 de diciembre le da al presidente facultades extraordinarias por seis meses para suprimir, fusionar y escindir ministerios, superintendencias, agencias y demás entidades nacionales, y para suprimir empleos (art. 7). Además, en 2028 el gasto de personal del Presupuesto General debe bajar 20% (art. 16), y en 2027 los contratos de prestación de servicios, 50% (art. 17). La Fuerza Pública queda por fuera. El collage habla de liquidar el Ministerio de la Igualdad: la ponencia no lo nombra, pero las facultades alcanzarían para hacerlo. Las figuras son anónimas: el campesino, la madre con sus hijos, el contratista con su caja, el funcionario que sale de la oficina.', fuente: 'Ponencia para primer debate, 2 de diciembre de 2026, arts. 7, 16 y 17', url: 'ley-de-rescate-articulos.html' }); republica(S, 8.75, .83);
     } },
 
   /* ───────────────── 4 · EL MERCADO ───────────────── */
@@ -402,7 +402,7 @@ export function salas(E, LR) {
 
   /* ───────────────── 8 · LAS VOCES ───────────────── */
   { n: 'Las voces', x0: -16.6, z0: -94.5, luz: 'voces', asc: ['der', -18, true], focos: [[-1.2, .9, -8.4, -1.2, 5.2, -6.4, 900, 80], [-1.2, .9, -8.4, -3.6, 5.2, -9.4, 500, 70], [-1.2, .9, -8.4, 1.2, 5.2, -9.4, 500, 70], [-2.9, 1.2, -15, -2.9, 5.2, -12.6, 420, 80], [5.8, 1, -8.6, 4.4, 5.2, -8.6, 420, 84], [-6, 1, -7, -4.8, 5.2, -7, 300, 76]], w: 15, d: 19, h: 5.4, pared: '#4a4c52', oscuro: true, iluminada: true, techo: '#1d1f23', mira: [-.6, -8.4], rio: [[3.8, -3], [3.6, -9], [3.4, -14.6]],
-    arma(S) { titulo(S, 'frente', -4.6, 'Sala 8', 'Las voces, en el ring', 'En una esquina, quienes apoyan; en la otra, quienes rechazan. En popular, los reparos. En VIP, los gremios.', 4.6, 2.3); ring(S, E); } },
+    arma(S) { titulo(S, 'frente', -4.6, 'Sala 8', 'Las voces, en el ring', 'En una esquina, quienes apoyan; en la otra, quienes rechazan. En popular, los reparos. En VIP, los gremios.', 4.6, 2.3); cuadro(S, { img: 'museo-rescate/obras/perros-poker.webp', x: 1.51, y: 1.75, z: 2.1, ry: PI / 2, W: 2.4, H: 2.4 * 640 / 1631, dist: 2.6, titulo: 'Los perros juegan póker', k: 'C. M. Coolidge, reinterpretado', texto: 'Reinterpretación hecha con inteligencia artificial de los perros jugando póker que Cassius Marcellus Coolidge pintó a comienzos del siglo XX para anunciar cigarros. Aquí la mesa es la Ley de Rescate y cada perro lleva la camiseta de quien juega. Reparte el Gobierno, con MinHacienda. El FMI fuma pipa y mira las cuentas. El Centro Democrático y la ANDI tienen las pilas de fichas más altas. Los conservadores y los tenderos esperan su turno. De espaldas, los independientes: les vemos las cartas, un 2, un 7, un 4, un 9 y una J, y no tienen ni un par. Es una sátira: muestra quién tiene con qué negociar, no quién va a ganar. En la sala que sigue están las voces de cada lado, una por una.', fuente: 'Esquema de fuerzas del seguimiento', url: 'ley-de-rescate-fuerzas.html' }); ring(S, E); cuadro(S, { img: 'museo-rescate/obras/dali-tramite.webp', x: 4.5, y: 1.75, z: -22.99, ry: 0, W: 1.75, H: 1.75 * 880 / 1210, dist: 2.2, titulo: 'La persistencia del trámite', k: 'Salvador Dalí, reinterpretado', texto: 'Reinterpretación hecha con inteligencia artificial de «La persistencia de la memoria» (1931), de Salvador Dalí. Los relojes blandos miden ahora el tiempo de la Ley de Rescate, y el Capitolio se derrite con ellos. Las sesiones ordinarias del Congreso acaban el 16 de diciembre. Si las comisiones aprueban el primer debate, las plenarias de Senado y Cámara irían el 17 y el 18, en sesiones extraordinarias que el Gobierno tiene que convocar. El calendario del cuadro marca el 20 de diciembre: es el tiempo que queda, estirado como los relojes. En la sala que sigue, lo que viene.', fuente: 'La República, calendario del trámite · hitos del seguimiento', url: 'https://www.larepublica.co/economia/reforma-tributaria-llegaria-a-las-plenarias-de-senado-y-camara-durante-sesiones-extras-4537184' }); } },
 
   /* ───────────────── 9 · LAS ANTERIORES ───────────────── */
   { n: 'Las anteriores', x0: 24.5, z0: -94.5, luz: 'anteriores', asc: ['der', -10.1], focos: [[-6.2,1.2,-3.8,-3.844,6.3,-2.4,480,58],[6.2,1.2,-3.8,3.844,6.3,-2.4,480,58],[-6.2,1.2,-8,-3.844,6.3,-6.6,480,58],[6.2,1.2,-8,3.844,6.3,-6.6,480,58],[-6.2,1.2,-12.2,-3.844,6.3,-10.799999999999999,480,58],[6.2,1.2,-12.2,3.844,6.3,-10.799999999999999,480,58],[-6.2,1.2,-16.4,-3.844,6.3,-14.999999999999998,480,58],[6.2,1.2,-16.4,3.844,6.3,-14.999999999999998,480,58],[1,1.8,-10.6,-0.6,6.3,-8.2,380,46]], w: 20, d: 20, h: 6.6, pared: '#e4e2dd', mira: [.6, -10], rio: [[-2.6, -3.6], [-2, -9.5], [-3.4, -16.4]],
@@ -432,7 +432,7 @@ export function salas(E, LR) {
     arma(S) { final(S, E, LR, P, titulo); } },
   ];
 }
-import { maqueta as maq } from './motor.js?v=77';
+import { maqueta as maq } from './motor.js?v=78';
 function fusion(gs) {                  // une geometrías con índice en una sola
   const pos = [], nor = [], uv = [], ind = []; let b = 0;
   for (const g of gs) { pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array); for (const i of g.index.array) ind.push(i + b); b += g.attributes.position.count; }

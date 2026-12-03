@@ -2,7 +2,7 @@
    Es la cuenta del texto RADICADO: la ponencia del 2-dic-2026 no trae una nueva. Al lado, proyecto.pilares_2027 (lo que Hacienda mostró
    a los ponentes para 2027, «no cerrado»); no se suma ni se mezcla con la vaca.
    Aparte, el cuadro del corredor entre las salas 2 y 3: a quién le debe el Estado. */
-import { THREE, COL, azar, objeto } from './motor.js?v=77';
+import { THREE, COL, azar, objeto } from './motor.js?v=78';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z), F1 = "'HN','Helvetica Neue',Helvetica,Arial,sans-serif", quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const n1 = v => v.toLocaleString('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 let ac = null; const muge = M => { if (M.mudo && M.mudo()) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(112, t); o.frequency.linearRampToValueAtTime(168, t + .35); o.frequency.linearRampToValueAtTime(98, t + 1.35); f.type = 'lowpass'; f.frequency.setValueAtTime(260, t); f.frequency.linearRampToValueAtTime(820, t + .4); f.frequency.linearRampToValueAtTime(300, t + 1.3); f.Q.value = 5; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.2, t + .15); g.gain.setValueAtTime(.2, t + .85); g.gain.exponentialRampToValueAtTime(.0008, t + 1.45); o.connect(f).connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.5); } catch (_) {} };
@@ -87,4 +87,15 @@ export function bodegon(S, x = -8.42) {
   const pc = document.createElement('canvas'); pc.width = 1360; pc.height = 400; const g = pc.getContext('2d'); g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 1360, 400); g.fillStyle = '#1a1510'; g.textBaseline = 'alphabetic'; g.font = `700 54px ${F1}`; g.fillText('Naturaleza muerta con sopa caliente', 48, 84); g.font = `400 36px ${F1}`; g.fillStyle = '#4d5462'; g.fillText('Fernando Botero · 1968', 48, 136);
   g.fillStyle = '#1a1510'; g.font = `400 34px ${F1}`; let y = 202; for (const l of ['Una mesa servida donde todo tiene volumen de sobra: la sopera,', 'la pera, el vapor y el gato que espera. No la retocamos.', 'Solo le colgamos etiquetas, como en el mercado.']) { g.fillText(l, 48, y, 1264); y += 46; } g.fillStyle = '#c0392b'; g.font = `700 36px ${F1}`; g.fillText('Toque una etiqueta: ¿qué le hace la ley a cada cosa?', 48, 366, 1264);
   const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace; pt.anisotropy = 8; const pl = add(new THREE.PlaneGeometry(W + .2, (W + .2) * 400 / 1360), new THREE.MeshBasicMaterial({ map: pt, toneMapped: false }), 0, -H / 2 - .1 - .36, .012); pl.userData.obra = q.userData.obra; S.golpe.push(pl);
+}
+
+/* Un cuadro con marco dorado colgado en una pared: (x, y, z) es el centro del lienzo en coordenadas de la sala, ry el giro (0 mira a +z).
+   Lo usan Höch (sala 3), los perros jugando póker y Dalí (los dos corredores de la sala 8). */
+export function cuadro(S, o) {
+  const { img, x, y, z, ry = 0, W, H } = o, G = new THREE.Group(); G.position.set(x, y, z); G.rotation.y = ry; S.g.add(G);
+  const oro = new THREE.MeshStandardMaterial({ color: '#8a6a2e', roughness: .45, metalness: .35 }), T = new THREE.TextureLoader().load(img); T.colorSpace = THREE.SRGBColorSpace; T.anisotropy = 8;
+  const add = (g, mt, dx, dy, dz) => { const q = new THREE.Mesh(g, mt); q.position.set(dx, dy, dz); G.add(q); return q; };
+  for (const k of [-1, 1]) { add(new THREE.BoxGeometry(W + .2, .1, .09), oro, 0, k * (H / 2 + .05), .045); add(new THREE.BoxGeometry(.1, H, .09), oro, k * (W / 2 + .05), 0, .045); }
+  const q = add(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: T, toneMapped: false }), 0, 0, .05), N = V3(Math.sin(ry), 0, Math.cos(ry));
+  return S.obra(q, { titulo: o.titulo, k: o.k, texto: o.texto, fuente: o.fuente, url: o.url, enlace: o.enlace, parada: true, dist: o.dist || Math.max(2.2, W * 1.15), normal: N, centro: S.mundo(x + N.x * .05, y, z + N.z * .05) });
 }
