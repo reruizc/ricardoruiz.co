@@ -184,8 +184,12 @@ Desde la ponencia del 2 de diciembre (informe de 586 pp., texto propuesto en pp.
 - `microsim_ponencia.py` corre la microsimulación de tools/reforma-tributaria (copia principal, sin versionar) con una versión
   «ponencia» y escribe `analisis.json → propia_ponencia`. Supuestos en su docstring: saludables al 85% del radicado (pilares de 2027),
   boletas caras 30% del gasto en boletas, aportes y salud escalados por las fórmulas nuevas, sobretasa de 5 puntos sin cuantificar.
-  `propia` sigue siendo la del radicado y la usa ley-de-rescate-analisis.html, que todavía no se ha rehecho con la ponencia.
+  `propia` sigue siendo la del radicado: ley-de-rescate-analisis.html la usa como comparación (gris) y para la sección 07 (EfectIVA, que salió).
 - El museo usa la ponencia en todo y deja el radicado como «antes» (gris). La vaca y Don Déficit siguen con la Tabla 14 del radicado,
   rotulados así, porque la ponencia no trae cálculo fiscal.
 - `onepager_ponencia.py`: one-pager del 2-dic (radicado contra ponencia).
-- Pendiente: la calculadora (ley-de-rescate.html) y la página de análisis siguen con el texto radicado.
+- La calculadora (ley-de-rescate.html) usa la ponencia: salud del art. 27, aportes del art. 26 (el 27 lo contradice y se avisa en la tarjeta),
+  renta de los arts. 54-59, IVA de los arts. 47, 51 y 152, y tarjetas nuevas de bebidas y remesas. Sin Sisbén: la devolución salió.
+  Cada tarjeta lleva en gris lo que decía el radicado. Las fórmulas de salud y renta son las mismas de museo-rescate/hogares.js.
+- ley-de-rescate-analisis.html: hogares con `propia_ponencia` y el radicado en gris; partes 1 y 3 (deuda, recaudo, inflación,
+  cuenta del Gobierno) siguen con la exposición de motivos del radicado, rotuladas así.
