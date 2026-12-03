@@ -4,8 +4,8 @@
      propio con la encuesta del DANE (estado.json → analisis.propia: iva, saludables, efectiva, plena, deciles_gasto);
    · lo que se descuenta del sueldo (salud y renta): las mismas fórmulas de la calculadora ley-de-rescate.html. Si cambian allá, cambiarlas aquí.
    Los seis hogares son de ejemplo, inventados. El texto es el radicado: cuando haya ponencia, rehacer. */
-import { THREE, COL } from './motor.js?v=77';
-import { persona } from './personajes.js?v=77';
+import { THREE, COL } from './motor.js?v=78';
+import { persona } from './personajes.js?v=78';
 const PI = Math.PI, V3 = (x, y, z) => new THREE.Vector3(x, y, z), F1 = "'HN','Helvetica Neue',Helvetica,Arial,sans-serif", UVT = 52374, SM = 1750905;
 const r100 = v => Math.round(v / 100) * 100, plata = v => '$' + Math.abs(r100(v)).toLocaleString('es-CO'), con = v => r100(v) === 0 ? '$0' : (v > 0 ? '+' : '−') + plata(v), mill = v => v >= 1e6 ? '$' + (v / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 2 }) + (v === 1e6 ? ' millón' : ' millones') : '$' + v.toLocaleString('es-CO');
 
