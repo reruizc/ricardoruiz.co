@@ -177,6 +177,8 @@ de `ponencia.js` solo sale `PON` para la segunda pila de la sala 1 (586 hojas, j
 radicado en el muro, la archivista ni el mercado. ⚠ Lo que no tiene cifra pública (licores en la ponencia, el total de recaudo) se dice así, no se estima.
 ⚠ La cerveza: el texto propuesto escribe «sesenta pesos ($40)»; la justificación dice $40 y el museo usa $40 con la salvedad.
 
+**Primer debate en el museo (4-dic-2026).** `museo-rescate/primerdebate.js` guarda lo que dejó la sesión conjunta del 3 y 4 de diciembre (transcripción propia en `Bases de datos/audiencias/conjuntas-rescate-2026-12-0{3,4}/`; los conteos se verifican contra el acta cuando salga). `aplicaPrimerDebate(E, LR)` agrega el hito `c1` del 4-dic y marca cumplido el anuncio (sin anuncio no se vota, art. 160 C.P.); si el rastreo ya trae el hito, no duplica. Usa la numeración de la ponencia (152): se cayeron el 37 (consumo de licores), 61 (intereses e inflación), 62 (premios de loterías) y 73 (remesas), tachados en la sala 6; la cerveza (42-44) se negó a la 1:13 a. m. y volvió a las 4. La sala 7 muestra el voto de cada comisión a la ponencia (17-2, 9-3, 18-6, 11-3); los escritorios siguen con la postura de bancada.
+
 ## Actualización del 1-dic-2026
 
 - Museo enlazado desde el hub (franja bajo el título), la barra de secciones de todas las páginas (`SECCIONES` en `ley-rescate-base.js`) y la calculadora.
