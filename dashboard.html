@@ -1160,6 +1160,8 @@ a.hl-item:hover .t { color: var(--accent); }
       <h2 id="sync-modal-h2">Sincronizar mi <em>pago</em>.</h2>
       <p class="lead" id="sync-modal-desc">Si pagaste por Wompi y tu plan no se actualizó, pega aquí el ID de la transacción. Lo encuentras en el correo de confirmación de Wompi (formato <code>1401350-…-…</code>).</p>
       <input type="text" class="sync-input" id="sync-tx-input" placeholder="1401350-1234567890-12345" autocomplete="off" />
+      <!-- Solo admin: aplicar un pago hecho con un correo distinto al de la cuenta -->
+      <input type="email" class="sync-input" id="sync-email-input" placeholder="Correo de la cuenta del cliente (opcional)" autocomplete="off" style="display:none;margin-top:.6rem" />
       <div class="sync-msg" id="sync-modal-msg"></div>
       <div class="modal-actions">
         <button class="secondary" id="sync-back-btn" onclick="closeSyncModal()">Cerrar</button>
@@ -1442,6 +1444,9 @@ const I18N = {
     syncErrUnknownLink:'Este pago no corresponde a un plan reconocido.',
     syncErrEmailMismatch:'Esa transacción corresponde a otra cuenta. Inicia sesión con el mismo email del pago.',
     syncErrUserNotFound:'No existe cuenta registrada con el email del pago.',
+    syncErrOtroCorreo:'Este pago se hizo con un correo distinto al de tu cuenta. Ya nos llegó el aviso y lo activamos en tu cuenta a mano; si quieres, escríbenos a hola@ricardoruiz.co.',
+    syncErrPagoConCuenta:'El correo del pago ya tiene su propia cuenta: el plan es de esa cuenta.',
+    syncEmailPh:'Correo de la cuenta del cliente (opcional)',
     syncErrNotApproved:'El pago no está aprobado todavía.',
     syncErrNotFound:'No encontré esa transacción en Wompi. Revisa el ID.',
     syncErrGeneric:'No pude sincronizar. Intenta de nuevo o escríbeme.',
@@ -1489,6 +1494,9 @@ const I18N = {
     syncErrUnknownLink:'This payment does not match a recognized plan.',
     syncErrEmailMismatch:'That transaction belongs to another account. Log in with the email used for payment.',
     syncErrUserNotFound:'There is no account registered with the payment email.',
+    syncErrOtroCorreo:'This payment was made with an email different from your account. We have been notified and will activate it on your account manually; you can also write to hola@ricardoruiz.co.',
+    syncErrPagoConCuenta:'The payment email already has its own account: the plan belongs to that account.',
+    syncEmailPh:'Customer account email (optional)',
     syncErrNotApproved:'The payment is not approved yet.',
     syncErrNotFound:'I could not find that transaction at Wompi. Check the ID.',
     syncErrGeneric:'Could not sync. Try again or reach out.',
@@ -1536,6 +1544,9 @@ const I18N = {
     syncErrUnknownLink:'此付款不对应已识别的计划。',
     syncErrEmailMismatch:'该交易属于其他账户。请使用付款时的邮箱登录。',
     syncErrUserNotFound:'没有使用该付款邮箱注册的账户。',
+    syncErrOtroCorreo:'此付款使用的邮箱与您的账户不同。我们已收到通知，将手动为您的账户激活；您也可以写信至 hola@ricardoruiz.co。',
+    syncErrPagoConCuenta:'付款邮箱已有自己的账户：该计划属于那个账户。',
+    syncEmailPh:'客户账户邮箱（可选）',
     syncErrNotApproved:'付款尚未批准。',
     syncErrNotFound:'在 Wompi 找不到该交易。请检查 ID。',
     syncErrGeneric:'无法同步。请重试或联系我。',
@@ -1864,6 +1875,7 @@ function render() {
   document.getElementById('sync-modal-h2').innerHTML = t.syncH2html;
   document.getElementById('sync-modal-desc').innerHTML = t.syncDescHtml;
   document.getElementById('sync-tx-input').placeholder = t.syncPlaceholder;
+  document.getElementById('sync-email-input').placeholder = t.syncEmailPh;
   document.getElementById('sync-back-btn').textContent = t.syncClose;
   document.getElementById('sync-confirm-btn').textContent = t.syncCta;
 
@@ -1968,6 +1980,9 @@ function _setSyncMsg(text, kind) {
 }
 function openSyncModal() {
   document.getElementById('sync-tx-input').value = '';
+  const emailIn = document.getElementById('sync-email-input');
+  emailIn.value = '';
+  emailIn.style.display = user && user.isAdmin === true ? '' : 'none';   // el worker igual lo exige
   _setSyncMsg('', null);
   document.getElementById('sync-confirm-btn').disabled = false;
   document.getElementById('sync-modal').classList.add('show');
@@ -1980,7 +1995,9 @@ function closeSyncModal() {
 function _mapReconcileError(reason, T) {
   if (!reason) return T.syncErrGeneric;
   if (reason === 'email_mismatch') return T.syncErrEmailMismatch;
-  if (reason.startsWith('user_not_found')) return T.syncErrUserNotFound;
+  if (reason === 'pago_otro_correo') return T.syncErrOtroCorreo;
+  if (reason.startsWith('pago_con_cuenta')) return T.syncErrPagoConCuenta + (user && user.isAdmin ? ' (' + reason.split(':')[1] + ')' : '');
+  if (reason.startsWith('user_not_found')) return T.syncErrUserNotFound + (user && user.isAdmin && reason.includes(':') ? ' (' + reason.split(':')[1] + ')' : '');
   if (reason.startsWith('unknown_link_id')) return T.syncErrUnknownLink;
   if (reason.startsWith('status=')) return T.syncErrNotApproved;
   if (reason === 'no_customer_email') return T.syncErrUserNotFound;
@@ -1989,6 +2006,7 @@ function _mapReconcileError(reason, T) {
 async function runSync() {
   const t = getT();
   const txId = document.getElementById('sync-tx-input').value.trim();
+  const emailIn = document.getElementById('sync-email-input').value.trim().toLowerCase();
   const btn = document.getElementById('sync-confirm-btn');
   if (!txId) { _setSyncMsg(t.syncErrEmpty, 'error'); return; }
   btn.disabled = true;
@@ -1997,7 +2015,7 @@ async function runSync() {
     const res = await fetch('https://rr-auth.reruizc.workers.dev/wompi/reconcile', {
       method: 'POST',
       headers: { 'Content-Type':'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({ transactionId: txId }),
+      body: JSON.stringify(Object.assign({ transactionId: txId }, (user && user.isAdmin && emailIn) ? { email: emailIn } : {})),
     });
     const data = await res.json();
     if (data.ok) {
@@ -2011,7 +2029,7 @@ async function runSync() {
       await refreshUser();
       setTimeout(closeSyncModal, 2200);
     } else {
-      const msg = res.status === 404 && !data.error?.startsWith('user_not_found')
+      const msg = res.status === 404 && !data.error?.startsWith('user_not_found') && data.error !== 'pago_otro_correo'
         ? t.syncErrNotFound
         : _mapReconcileError(data.error, t);
       _setSyncMsg(msg, 'error');
