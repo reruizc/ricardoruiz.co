@@ -1432,7 +1432,7 @@ const I18N = {
     aUpgrade:'Mejorar plan', aCancel:'Cancelar suscripción', aChangePass:'Cambiar contraseña', aLogout:'Cerrar sesión',
     syncPaid:'¿Pagaste y no se activó? Sincronizar →',
     asideTpl:(n,r)=>`Tu mesa de trabajo de hoy reúne <span class="stat">${n} actualizaciones</span> sobre el ciclo 2026, la primera lectura territorial de la consulta del Pacto Histórico y el módulo de endoso publicado anoche.${r>0?` Quedan pendientes <span class="stat">${r} descargas</span> de tu cuota mensual.`:''}`,
-    qsDownloads:'Descargas mes', qsTools:'Herramientas activas', qsRenewal:'Próxima renovación', qsRenewalNone:'Sin vencimiento',
+    qsDownloads:'Descargas del mes · se renuevan el día 1', qsTools:'Herramientas activas', qsRenewal:'Renovación del plan', qsRenewalNone:'Sin vencimiento',
     cancelTitleHtml:'¿Cancelar tu <em>suscripción</em>?',
     cancelLeadHtml:exp=>`Conservarás acceso a todas las herramientas hasta <strong>${exp}</strong>. Después de esa fecha tu cuenta pasará al plan Básico y se interrumpirán las descargas, el análisis de partidos y la medición de endoso. Puedes reactivarla en cualquier momento.`,
     cancelBack:'Volver', cancelConfirm:'Sí, cancelar', cancelGoing:'Cancelando…',
@@ -1482,7 +1482,7 @@ const I18N = {
     aUpgrade:'Upgrade plan', aCancel:'Cancel subscription', aChangePass:'Change password', aLogout:'Log out',
     syncPaid:'Paid but plan not activated? Sync →',
     asideTpl:(n,r)=>`Today's desk includes <span class="stat">${n} updates</span> on the 2026 cycle, the first territorial read of the Pacto Histórico primary and the endorsement module shipped last night.${r>0?` <span class="stat">${r} downloads</span> remain in your monthly quota.`:''}`,
-    qsDownloads:'Monthly downloads', qsTools:'Active tools', qsRenewal:'Next renewal', qsRenewalNone:'No expiry',
+    qsDownloads:'Monthly downloads · reset on the 1st', qsTools:'Active tools', qsRenewal:'Plan renewal', qsRenewalNone:'No expiry',
     cancelTitleHtml:'Cancel your <em>subscription</em>?',
     cancelLeadHtml:exp=>`You will keep access to all tools until <strong>${exp}</strong>. After that, your account will move to Basic and downloads, party analysis and endorsement scoring will stop. You can reactivate any time.`,
     cancelBack:'Back', cancelConfirm:'Yes, cancel', cancelGoing:'Cancelling…',
@@ -1532,7 +1532,7 @@ const I18N = {
     aUpgrade:'升级计划', aCancel:'取消订阅', aChangePass:'修改密码', aLogout:'退出登录',
     syncPaid:'已付款但未激活？同步 →',
     asideTpl:(n,r)=>`今日工作台汇集 <span class="stat">${n} 项更新</span>，关于2026选举周期、协约党初选首次区域读取以及昨夜发布的背书模块。${r>0?` 您本月还有 <span class="stat">${r} 次下载</span> 可用。`:''}`,
-    qsDownloads:'本月下载', qsTools:'已启用工具', qsRenewal:'下次续费', qsRenewalNone:'无到期',
+    qsDownloads:'本月下载 · 每月1日重置', qsTools:'已启用工具', qsRenewal:'套餐续费', qsRenewalNone:'无到期',
     cancelTitleHtml:'确认 <em>取消</em>？',
     cancelLeadHtml:exp=>`您将保留全部工具访问权限直到 <strong>${exp}</strong>。之后账户将转为基础版，下载、政党分析和背书指数将停止。可随时重新激活。`,
     cancelBack:'返回', cancelConfirm:'是的，取消', cancelGoing:'取消中…',
@@ -1727,8 +1727,17 @@ function render() {
   pintarCaudalHoy(heroEl);
 
   const renewalShort = user.planExpiresAt ? formatExpiryShort(user.planExpiresAt) : t.qsRenewalNone;
-  const usedNow = planKey === 'free' ? 0 : 1;
+  // El contador real vive en el worker (/dl/status, por mes calendario). Antes
+  // aquí iba un «1» fijo para todo plan de pago: el panel decía 1/10 con la
+  // cuota agotada. Se pinta «·» y se reemplaza al llegar la respuesta.
+  const usedNow = plan.downloads === 0 ? 0 : '<span id="qs-dl-used">·</span>';
   const totalNow = plan.downloads === 0 ? '—' : plan.downloads;
+  if (plan.downloads !== 0) {
+    fetch('https://rr-auth.reruizc.workers.dev/dl/status', { headers:{ 'Authorization':'Bearer ' + localStorage.getItem('rr-token') } })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => { const el = document.getElementById('qs-dl-used'); if (el) el.textContent = d ? (d.used|0) : '—'; })
+      .catch(() => { const el = document.getElementById('qs-dl-used'); if (el) el.textContent = '—'; });
+  }
   const qsHtml = `
     <div class="qs">
       <span class="v">${usedNow}<span class="of">/${totalNow}</span></span>
