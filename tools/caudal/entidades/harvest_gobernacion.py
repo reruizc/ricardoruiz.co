@@ -113,6 +113,8 @@ def sumario(pp):
                 d = re.search(r'Descripci[óo]n\s*(.*?)\s*(?:Sumario|\n\s*,)', b, re.S)
                 if u and f:
                     out.append((u.group(1), C.fold(f.group(1)), int(f.group(2)), 3, C.limpio(d.group(1)) if d else ''))
+                elif not u:           # edición de una sola ordenanza («Número 39»): entra por la Asamblea
+                    saltados += 1
                 continue
             nums = re.findall(r'(?<![\d.])\d{1,14}(?![\d.])', b[:b.find('Fecha')] if 'Fecha' in b else b[:pa.start()])
             # ⚠️ un dígito de más en el sumario (20260700016611 en la 25.641): van seguidos
@@ -162,8 +164,14 @@ def leer_gaceta(num, url):
         actos.append({'numero': n, 'clase': 'Decreto' if n[4:6] == '07' else 'Resolución', 'fecha': fa, 'pagina': p,
                       'titulo': tit, 'dependencia': dep, 'sin_texto': sin_texto,
                       'radicado_en_pagina': n in re.sub(r'\s', '', t)})
+    # Ediciones que no traen decretos ni resoluciones (un contrato, un convenio, un
+    # edicto): el sumario lo dice en la página 2. Antes quedaban «sin sumario» y se
+    # reintentaban en cada corrida, con lo que la etapa terminaba en error para siempre
+    # (la 26.032, un contrato de la FLA, tumbó la etapa desde nov-2026).
+    otra = re.search(r'(?i)\bSumario\s+(Contratos?|Convenios?|Edictos?|Avisos?|Actas?|Acuerdos?|Fe\s+de\s+erratas)\b',
+                     pp[1] if len(pp) > 1 else '')
     return {'gaceta': num, 'url': url, 'fecha': fecha, 'paginas': len(pp), 'actos': actos,
-            'ordenanzas_saltadas': ord_saltadas}
+            'ordenanzas_saltadas': ord_saltadas, 'otra_edicion': C.limpio(otra.group(1)) if otra and not actos else ''}
 
 
 def norma(g, a):
@@ -196,7 +204,7 @@ def fetch(anio, maximo):
             for i, f in enumerate(concurrent.futures.as_completed(fut), 1):
                 try:
                     r = f.result()
-                    if r['actos'] or r['ordenanzas_saltadas'] or 'Convocatoria' in r['url']:
+                    if r['actos'] or r['ordenanzas_saltadas'] or r.get('otra_edicion') or 'Convocatoria' in r['url']:
                         gs[r['gaceta']] = r
                     else:
                         fallas[fut[f]] = 'sin sumario'

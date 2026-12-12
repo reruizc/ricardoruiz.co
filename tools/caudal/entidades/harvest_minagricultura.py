@@ -112,9 +112,40 @@ def normas(prev):
     return res + nuevos, n1 + n2, len(dec)
 
 
+def _noticias_portada(out):
+    """Respaldo cuando el listado de la sala de prensa no responde. Desde el
+    11-dic-2026 /el-ministerio/sala-de-p/noticias da 404 aunque la portada lo sigue
+    enlazando y cada noticia sí abre (rediseño del sitio). La portada trae las
+    últimas; la fecha sale de `datePublished` de cada nota, que solo se abre si no
+    la teníamos. Devuelve cuántas leyó."""
+    h = C.curl(f'{BASE}/', timeout=90)
+    vistos = {}
+    for t, u in re.findall(r'<a itemprop="url"[^>]*?title="([^"]*)"[^>]*?href="(/el-ministerio/sala-de-p/noticias/[^"#]+)"', h):
+        vistos.setdefault(BASE + u, C.limpio(html.unescape(t)))
+    if not vistos:
+        raise RuntimeError('la portada no trae enlaces de noticias: ¿cambió el sitio?')
+    for url, titulo in vistos.items():
+        if url in out:
+            continue
+        nota = C.curl(url, timeout=90)
+        f = re.search(r'<time datetime="(\d{4}-\d{2}-\d{2})"[^>]*itemprop="datePublished"', nota)
+        out[url] = C.comunicado(titulo, f.group(1) if f else '', url)
+    return len(vistos)
+
+
 def noticias(prev):
     out = {x['url']: x for x in prev.get('items', [])}
     leidos = 0
+    try:
+        C.curl(f'{BASE}/el-ministerio/sala-de-p/noticias', timeout=90)
+    except Exception as e:                       # noqa: BLE001
+        print(f'  minagricultura · el listado de noticias no responde ({e}): leo la portada', file=sys.stderr)
+        n = _noticias_portada(out)
+        print(f'  minagricultura · {n} noticias en la portada (respaldo)', file=sys.stderr)
+        # La portada trae 5, no las 90 del listado: no pasa por la guarda de caída y
+        # conserva el conteo anterior, para que la guarda siga midiendo contra el
+        # listado cuando vuelva.
+        return list(out.values()), (prev.get('leidos') or n)
     for p in range(1, 4):
         h = C.curl(f"{BASE}/el-ministerio/sala-de-p/noticias{f'/page-{p}' if p > 1 else ''}", timeout=90)
         for t, u, cuerpo in re.findall(r'<a itemprop="url" title="([^"]*)" href="(/el-ministerio/sala-de-p/noticias/[^"]+)">(.*?)</a>', h, re.S):

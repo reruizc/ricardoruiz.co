@@ -38,6 +38,7 @@ import subprocess
 import sys
 import time
 import unicodedata
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -178,8 +179,13 @@ def _deepseek(key, user, max_tokens):
     }).encode('utf-8')
     req = urllib.request.Request(DEEPSEEK_URL, data=body, headers={
         'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        d = json.loads(r.read())
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            d = json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        if e.code == 402:   # la última línea del log es lo que lee el correo del vigilante
+            sys.exit('DeepSeek sin saldo (HTTP 402): recargar en platform.deepseek.com · en S3 queda el JSON anterior')
+        raise
     ch = d['choices'][0]
     return (ch['message'].get('content') or '').strip(), ch.get('finish_reason')
 

@@ -318,6 +318,14 @@ def explicar(items, camara, base_pdf='', force=False, cache=None, key=None,
             d, _ = _pedir(key, user)
             ex = _valida(d, base)
         except Exception as e:                          # noqa: BLE001
+            if getattr(e, 'code', None) == 402:
+                # Sin saldo en DeepSeek: ninguno de los siguientes va a pasar. Antes se
+                # intentaba uno por uno y el cron.log se llenaba de 402 (1.239 líneas
+                # entre el 25-nov y el 11-dic-2026) sin decir qué hacer.
+                print('  ! DeepSeek sin saldo (HTTP 402): los proyectos nuevos quedan sin resumen '
+                      'hasta recargar en platform.deepseek.com', file=sys.stderr)
+                key = None
+                continue
             print(f'  ! no pude explicar {ck}: {e}', file=sys.stderr)
             ex = None
         if ex:
