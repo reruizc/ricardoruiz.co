@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>Monitor · Alcaldías 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@800&display=swap" rel="stylesheet">
+<style>
+  @font-face { font-family:'HN'; src:url('fonts/helveticaneue-light.woff2') format('woff2'); font-weight:300; }
+  @font-face { font-family:'HN'; src:url('fonts/helveticaneue.woff2') format('woff2'); font-weight:400; }
+  @font-face { font-family:'HN'; src:url('fonts/helveticaneue-medium.woff2') format('woff2'); font-weight:500; }
+  @font-face { font-family:'HN'; src:url('fonts/helveticaneue-bold.woff2') format('woff2'); font-weight:700; }
+  @font-face { font-family:'HN'; src:url('fonts/helveticaneue-italic.woff2') format('woff2'); font-style:italic; }
+
+  :root{
+    --bg:#060810; --card:rgba(12,13,20,.8); --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.14);
+    --text:#f4f3ef; --dim:#9a9ca8; --dim2:#5d606d;
+    --blue:#0047FF; --accent:#3d6fff; --green:#4ade80; --orange:#f97316; --amber:#f0c040;
+    --izq:#ef5b4c; --cen:#e0b13c; --der:#5b86ff; --sd:#7b7f8c;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'HN','Helvetica Neue',Helvetica,Arial,sans-serif;font-weight:300;line-height:1.5;min-height:100vh;
+    background-image:radial-gradient(ellipse 70% 40% at 15% 0%,rgba(0,71,255,.16),transparent 70%),radial-gradient(ellipse 50% 35% at 100% 30%,rgba(61,111,255,.07),transparent 70%);background-attachment:fixed}
+  a{color:inherit}
+  nav.top{display:flex;justify-content:space-between;align-items:center;padding:1rem 2.5rem;border-bottom:1px solid var(--line)}
+  .btn-back{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:var(--green);border:1.5px solid rgba(74,222,128,.45);padding:.35rem .85rem}
+  .logo{display:flex;align-items:center;gap:.55rem;text-decoration:none}
+  .logo-bars{display:flex;gap:3px;align-items:flex-end;height:18px}
+  .logo-bars span{width:4px;background:var(--blue);display:block}
+  .logo-bars span:nth-child(1){height:8px}.logo-bars span:nth-child(2){height:14px}.logo-bars span:nth-child(3){height:18px}.logo-bars span:nth-child(4){height:11px}
+  .logo-text{font-family:'Syne',sans-serif;font-weight:800;font-size:1.05rem}
+  .logo-text span{color:var(--blue)}
+
+  .wrap{max-width:1240px;margin:0 auto;padding:2.4rem 2.5rem 4rem}
+  .eyebrow{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:500;display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}
+  .tag{font-size:.6rem;letter-spacing:.12em;padding:.18rem .5rem;border:1px solid rgba(240,192,64,.5);color:var(--amber)}
+  h1{font-weight:300;font-size:clamp(2rem,4.4vw,3.3rem);line-height:1.05;letter-spacing:-.02em;margin:.6rem 0 .9rem}
+  h1 em{font-style:italic;color:var(--accent)}
+  .sub{color:var(--dim);max-width:66ch}
+  .meta{margin-top:.9rem;font-size:.78rem;color:var(--dim2)}
+
+  .tabs{display:flex;flex-wrap:wrap;gap:.4rem;margin:2rem 0 1.6rem;border-bottom:1px solid var(--line);padding-bottom:1rem}
+  .tab{font:inherit;font-size:.9rem;font-weight:400;color:var(--dim);background:transparent;border:1px solid var(--line2);padding:.5rem 1rem;border-radius:999px;cursor:pointer}
+  .tab:hover{color:var(--text);border-color:var(--accent)}
+  .tab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .tab small{opacity:.7;margin-left:.35rem;font-size:.72rem}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin-bottom:1.6rem}
+  .kpi{background:var(--card);border:1px solid var(--line);padding:1rem 1.1rem}
+  .kpi .l{font-size:.64rem;letter-spacing:.13em;text-transform:uppercase;color:var(--dim2)}
+  .kpi .v{font-size:1.7rem;font-weight:300;margin-top:.25rem;line-height:1.1}
+  .kpi .s{font-size:.78rem;color:var(--dim);margin-top:.2rem}
+
+  .grid2{display:grid;grid-template-columns:1.55fr 1fr;gap:1rem;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);padding:1.2rem 1.3rem;margin-bottom:1rem}
+  .card h2{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;font-weight:500;color:var(--accent);margin-bottom:.3rem}
+  .card .q{font-size:1.05rem;font-weight:400;margin-bottom:.9rem}
+  .card .nota{font-size:.76rem;color:var(--dim2);margin-top:.8rem;line-height:1.45}
+
+  /* Filas de candidatos */
+  .orden{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.8rem}
+  .orden button{font:inherit;font-size:.72rem;color:var(--dim);background:none;border:1px solid var(--line2);padding:.25rem .65rem;border-radius:999px;cursor:pointer}
+  .orden button.on{color:#fff;border-color:var(--accent);background:rgba(61,111,255,.18)}
+  .cand{border-top:1px solid var(--line);padding:.85rem 0}
+  .cand-top{display:grid;grid-template-columns:minmax(0,1.6fr) 90px 120px 120px;gap:.9rem;align-items:center;cursor:pointer}
+  .nom{font-size:1rem;font-weight:400;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .rol{font-size:.76rem;color:var(--dim);margin-top:.1rem}
+  .est{font-size:.58rem;letter-spacing:.1em;text-transform:uppercase;padding:.12rem .4rem;border:1px solid var(--line2);color:var(--dim)}
+  .est.anuncio{border-color:rgba(74,222,128,.5);color:var(--green)}
+  .est.eval{border-color:rgba(240,192,64,.45);color:var(--amber)}
+  .num{text-align:right}
+  .num b{font-size:1.25rem;font-weight:300;display:block;line-height:1}
+  .num span{font-size:.68rem;color:var(--dim2)}
+  .delta{font-size:.72rem;margin-top:.15rem}
+  .up{color:var(--green)} .down{color:var(--izq)} .flat{color:var(--dim2)}
+  .spark{display:block}
+  .spk-l{font-size:.6rem;color:var(--dim2);letter-spacing:.08em;text-transform:uppercase;text-align:right}
+  .det{display:none;margin-top:.8rem;padding:.8rem .9rem;background:rgba(255,255,255,.025);border-left:2px solid var(--accent)}
+  .cand.open .det{display:block}
+  .det ul{list-style:none}
+  .det li{padding:.35rem 0;border-bottom:1px solid var(--line);font-size:.86rem}
+  .det li:last-child{border-bottom:0}
+  .det li a{text-decoration:none}.det li a:hover{color:var(--accent)}
+  .det .md{font-size:.7rem;color:var(--dim2);margin-left:.4rem}
+  .det .pr{color:var(--amber);font-size:.62rem;margin-right:.3rem}
+  .det .foot{font-size:.7rem;color:var(--dim2);margin-top:.5rem}
+
+  .titulares li{list-style:none;padding:.55rem 0;border-top:1px solid var(--line);font-size:.88rem}
+  .titulares li a{text-decoration:none}.titulares li a:hover{color:var(--accent)}
+  .titulares .md{display:block;font-size:.7rem;color:var(--dim2);margin-top:.1rem}
+
+  .leyenda{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin-top:.7rem}
+  .leyenda span{font-size:.74rem;color:var(--dim);display:flex;align-items:center;gap:.35rem;cursor:default}
+  .leyenda i{width:14px;height:3px;display:block}
+  .tt{position:fixed;pointer-events:none;background:rgba(6,8,16,.97);border:1px solid rgba(0,71,255,.4);padding:.45rem .65rem;font-size:.76rem;z-index:50;display:none;min-width:150px}
+
+  .hist{list-style:none}
+  .hist li{padding:.5rem 0;border-top:1px solid var(--line)}
+  .hist .e{font-size:.9rem;font-weight:400}
+  .hist .m{font-size:.7rem;color:var(--dim2)}
+
+  .pend{border:1px dashed var(--line2);padding:1rem 1.1rem;margin-bottom:1rem;color:var(--dim)}
+  .pend h3{font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);font-weight:500;margin-bottom:.35rem}
+  .pend p{font-size:.82rem}
+
+  .fuentes{font-size:.78rem;color:var(--dim);margin-top:2.4rem;border-top:1px solid var(--line);padding-top:1.2rem}
+  .fuentes a{color:var(--dim)} .fuentes p{margin-bottom:.4rem}
+  .err{color:var(--izq);padding:2rem 0}
+  .gate{position:fixed;inset:0;z-index:5000;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1rem}
+  .gate-text{font-size:.74rem;letter-spacing:.18em;text-transform:uppercase;color:var(--dim2)}
+  .gate-bar{width:130px;height:1px;background:var(--line2);position:relative;overflow:hidden}
+  .gate-bar::after{content:'';position:absolute;inset:0;background:var(--accent);animation:gs 1.4s ease-in-out infinite}
+  @keyframes gs{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+  @media (max-width:900px){
+    nav.top{padding:.9rem 1.1rem}.wrap{padding:1.6rem 1.1rem 3rem}
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid2{grid-template-columns:1fr}
+    .cand-top{grid-template-columns:minmax(0,1fr) 110px}
+    .cand-top .col-tr{display:none}
+    .cand-top .col-pr{grid-column:1/-1}
+    .cand-top .col-pr .spk-l{text-align:left}
+    .nom{display:block}
+    .nom .dot{display:inline-block;margin-right:.4rem;vertical-align:middle}
+    .nom .est{margin-left:.3rem;vertical-align:middle}
+  }
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><div class="gate-text">Verificando acceso</div><div class="gate-bar"></div></div>
+<nav class="top" id="topNav" hidden>
+  <a class="btn-back" href="dashboard.html">← Volver</a>
+  <a class="logo" href="index.html"><span class="logo-bars"><span></span><span></span><span></span><span></span></span><span class="logo-text">Ricardo<span>.</span>Ruiz</span></a>
+</nav>
+
+<main class="wrap" id="main" hidden>
+  <div class="eyebrow">Monitor interno · Alcaldías 2027 <span class="tag">Borrador</span></div>
+  <h1>Quién está sonando en <em id="h-ciudad">las cinco ciudades</em></h1>
+  <p class="sub">Seguimiento de los precandidatos a la alcaldía de Bogotá, Medellín, Cali, Barranquilla y Bucaramanga: cuánto los nombra la prensa, si suben o bajan, y cuánto los busca la gente en Google. Esta versión solo usa fuentes gratuitas.</p>
+  <p class="meta" id="meta">Cargando…</p>
+
+  <div class="tabs" id="tabs"></div>
+  <div id="vista"></div>
+
+  <div class="fuentes" id="fuentes"></div>
+</main>
+<div class="tt" id="tt"></div>
+
+<script>
+(function(){
+  const qs = new URLSearchParams(location.search);
+  const DATA_URL = qs.has('local') ? 'Bases de datos/monitor-alcaldias/monitor.json'
+    : 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output/monitor-alcaldias/monitor.json';
+  const ESCUCHA = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output/escucha/noticias/';
+  const SECTOR = { izquierda:['Izquierda','var(--izq)'], centro:['Centro','var(--cen)'], derecha:['Derecha','var(--der)'], 'sin dato':['Sin dato','var(--sd)'] };
+  const PALETA = ['#5b86ff','#ef5b4c','#e0b13c','#4ade80','#c084fc','#22d3ee','#f97316','#f472b6','#a3e635','#94a3b8','#fde047'];
+  let D = null, ciudad = qs.get('c') || 'bogota', orden = 'n7';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmtF = iso => { const d = new Date(iso); return d.toLocaleDateString('es-CO',{day:'numeric',month:'short'}); };
+  const nf = n => (n ?? 0).toLocaleString('es-CO');
+
+  function spark(vals, w, h, color, area){
+    if(!vals || !vals.length) return '';
+    const mx = Math.max(...vals) || 1, n = vals.length;
+    const pts = vals.map((v,i) => [ (i/(n-1||1))*(w-2)+1, h-1-(v/mx)*(h-3) ]);
+    const d = pts.map((p,i) => (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+    const a = area ? `<path d="${d} L${w-1} ${h-1} L1 ${h-1}Z" fill="${color}" opacity=".14"/>` : '';
+    return `<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${a}<path d="${d}" fill="none" stroke="${color}" stroke-width="1.4"/></svg>`;
+  }
+  function barras(vals, w, h, color){
+    if(!vals || !vals.length) return '';
+    const mx = Math.max(...vals) || 1, bw = w/vals.length;
+    return `<svg class="spark" width="${w}" height="${h}">${vals.map((v,i)=>`<rect x="${(i*bw).toFixed(1)}" y="${(h-(v/mx)*(h-1)).toFixed(1)}" width="${Math.max(bw-1,1).toFixed(1)}" height="${((v/mx)*(h-1)).toFixed(1)}" fill="${color}" opacity="${i>=vals.length-7?1:.45}"/>`).join('')}</svg>`;
+  }
+  function delta(n7, prev){
+    const d = n7 - prev;
+    if(!n7 && !prev) return '<div class="delta flat">sin notas</div>';
+    if(d === 0) return '<div class="delta flat">= igual</div>';
+    return `<div class="delta ${d>0?'up':'down'}">${d>0?'↑ +':'↓ '}${d} vs. semana anterior</div>`;
+  }
+
+  function render(){
+    const c = D.ciudades.find(x => x.id === ciudad) || D.ciudades[0];
+    ciudad = c.id;
+    $('h-ciudad').textContent = c.nombre;
+    document.title = `Monitor · ${c.nombre} 2027`;
+    $('tabs').innerHTML = D.ciudades.map(x => `<button class="tab ${x.id===ciudad?'on':''}" data-c="${x.id}">${esc(x.nombre)}<small>${x.candidatos.length}</small></button>`).join('');
+    $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { ciudad = b.dataset.c; history.replaceState(null,'','?c='+ciudad); render(); });
+
+    const cs = c.candidatos.map(k => ({...k, n: k.noticias || {n7:0,n7prev:0,n30:0,medios:0,serie:[],titulares:[]}}));
+    const tot7 = cs.reduce((s,k)=>s+k.n.n7,0), tot7p = cs.reduce((s,k)=>s+k.n.n7prev,0);
+    const top = [...cs].sort((a,b)=>b.n.n7-a.n.n7)[0];
+    const sube = [...cs].sort((a,b)=>(b.n.n7-b.n.n7prev)-(a.n.n7-a.n.n7prev))[0];
+    const tr = c.trends;
+    const trProm = tr && tr.semanal ? Object.entries(tr.semanal).filter(([,v])=>v).map(([k,v])=>[k, v.slice(-4).reduce((s,x)=>s+x,0)]).sort((a,b)=>b[1]-a[1])[0] : null;
+
+    const sorted = [...cs].sort((a,b) => orden==='n7' ? (b.n.n7-a.n.n7)||(b.n.n30-a.n.n30)
+      : orden==='n30' ? b.n.n30-a.n.n30
+      : orden==='sube' ? (b.n.n7-b.n.n7prev)-(a.n.n7-a.n.n7prev)
+      : orden==='trends' ? trSum(tr,b.nombre)-trSum(tr,a.nombre)
+      : a.sector.localeCompare(b.sector));
+
+    const fila = (k) => {
+      const s = SECTOR[k.sector] || SECTOR['sin dato'];
+      const est = /anunci/.test(k.estado) ? 'anuncio' : /eval/.test(k.estado) ? 'eval' : '';
+      const trv = tr && tr.semanal ? tr.semanal[k.nombre] : null;
+      const sinVol = !trv || !trv.some(v=>v>0);
+      const tit = (k.n.titulares||[]).map(t => `<li>${t.p?'<span class="pr">●</span>':''}<a href="${esc(t.u)}" target="_blank" rel="noopener">${esc(t.t)}</a><span class="md">${esc(t.m)} · ${fmtF(t.f)}</span></li>`).join('');
+      const fuentes = (k.f||[]).map(f => D.fuentes[f] ? `<a href="${esc(D.fuentes[f].url)}" target="_blank" rel="noopener">${esc(D.fuentes[f].medio)}</a>` : '').filter(Boolean).join(' · ');
+      return `<div class="cand">
+        <div class="cand-top">
+          <div><div class="nom"><span class="dot" style="background:${s[1]}" title="${s[0]}"></span>${esc(k.nombre)}${k.alias?` <span class="rol">«${esc(k.alias)}»</span>`:''} <span class="est ${est}">${esc(k.estado)}</span></div>
+            <div class="rol">${esc(k.rol)}${k.nota?' · '+esc(k.nota):''}</div></div>
+          <div class="num"><b>${k.n.n7}</b><span>notas 7 días</span>${delta(k.n.n7,k.n.n7prev)}</div>
+          <div class="col-pr"><div class="spk-l">Prensa · 30 días</div>${barras(k.n.serie,120,30,s[1])}</div>
+          <div class="col-tr"><div class="spk-l">Google · 14 semanas</div>${sinVol?'<div class="spk-l" style="color:var(--dim2);padding-top:.5rem">sin volumen</div>':spark(trv,120,30,'#9ab4ff',true)}</div>
+        </div>
+        <div class="det">
+          <ul>${tit || '<li style="color:var(--dim2)">Sin notas en los últimos 30 días.</li>'}</ul>
+          <div class="foot">${k.n.n30} notas en 30 días · ${k.n.medios} medios distintos${k.n.crudos>=100?' · <b>tope de Google (100)</b>: la cifra real es mayor':''} · ● = lo nombra el titular · Búsqueda: <code>${esc(k.n.consulta||'')}</code>${fuentes?`<br>Por qué está en la lista: ${fuentes}`:''}</div>
+        </div>
+      </div>`;
+    };
+
+    const carrera = (c.carrera?.titulares||[]).slice(0,10).map(t => `<li><a href="${esc(t.u)}" target="_blank" rel="noopener">${esc(t.t)}</a><span class="md">${esc(t.m)} · ${fmtF(t.f)}</span></li>`).join('');
+
+    $('vista').innerHTML = `
+      <div class="kpis">
+        <div class="kpi"><div class="l">Precandidatos seguidos</div><div class="v">${cs.length}</div><div class="s">ninguno inscrito todavía</div></div>
+        <div class="kpi"><div class="l">Notas esta semana</div><div class="v">${nf(tot7)}</div><div class="s">${tot7>=tot7p?'↑':'↓'} contra ${nf(tot7p)} la semana anterior</div></div>
+        <div class="kpi"><div class="l">El más nombrado</div><div class="v" style="font-size:1.15rem;padding-top:.35rem">${esc(top?.nombre||'—')}</div><div class="s">${top?.n.n7||0} notas en 7 días</div></div>
+        <div class="kpi"><div class="l">Más buscado en Google</div><div class="v" style="font-size:1.15rem;padding-top:.35rem">${esc(trProm && trProm[1]>0 ? trProm[0] : 'Sin volumen')}</div><div class="s">últimas 4 semanas · Colombia</div></div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <div class="card">
+            <h2>Precandidatos</h2>
+            <div class="q">Quién está en la conversación y hacia dónde va</div>
+            <div class="orden" id="orden">
+              ${[['n7','Esta semana'],['sube','Los que suben'],['n30','30 días'],['trends','Google'],['sector','Sector']].map(([k,l])=>`<button data-o="${k}" class="${orden===k?'on':''}">${l}</button>`).join('')}
+            </div>
+            <div id="filas">${sorted.map(fila).join('')}</div>
+            <p class="nota">Toca un nombre para ver sus titulares. «Notas» = notas de Google News que lo mencionan (titular o cuerpo), sin repetir la misma nota republicada. Una nota no es buena ni mala: el tono llega cuando DeepSeek tenga saldo.</p>
+          </div>
+          <div class="card">
+            <h2>Google Trends</h2>
+            <div class="q">Cuánto los busca la gente, semana a semana</div>
+            <div id="trends"></div>
+            <p class="nota">Escala 0-100 relativa al pico de cualquiera de ellos en las 14 semanas, encadenada con un ancla (${esc(tr?.ancla||'—')}) para comparar más de cinco nombres. Se lee para Colombia entera: a nivel de departamento estos nombres todavía casi no tienen búsquedas. Un nacional (Benedetti, Claudia López) se busca por razones que no son la alcaldía.</p>
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <h2>La carrera</h2>
+            <div class="q">Titulares sobre la elección · 30 días</div>
+            <ul class="titulares">${carrera || '<li style="color:var(--dim2)">Sin titulares.</li>'}</ul>
+          </div>
+          <div class="card" id="agenda-card" style="display:none">
+            <h2>Agenda de la ciudad</h2>
+            <div class="q">De qué se habla hoy, lo cubran o no los candidatos</div>
+            <ul class="hist" id="agenda"></ul>
+            <p class="nota" id="agenda-nota"></p>
+          </div>
+          <div class="pend"><h3>Redes sociales · pendiente</h3><p>X, Instagram, TikTok y Facebook se encienden por niveles: los punteros con lectura completa dos veces por semana y el resto solo con sus propias publicaciones. Cuesta ~US$110-150 al mes las cinco ciudades. Espera la decisión de presupuesto.</p></div>
+          <div class="pend"><h3>Tono y temas · pendiente</h3><p>Clasificar si cada nota es favorable o desfavorable, y de qué tema habla, necesita DeepSeek, que hoy está sin saldo.</p></div>
+        </div>
+      </div>`;
+
+    $('orden').querySelectorAll('button').forEach(b => b.onclick = () => { orden = b.dataset.o; render(); });
+    $('filas').querySelectorAll('.cand-top').forEach(el => el.onclick = () => el.parentElement.classList.toggle('open'));
+    pintarTrends(c);
+    agenda(c);
+  }
+  const trSum = (tr, k) => tr && tr.semanal && tr.semanal[k] ? tr.semanal[k].slice(-4).reduce((s,x)=>s+x,0) : -1;
+
+  function pintarTrends(c){
+    const tr = c.trends, box = $('trends');
+    if(!tr || !tr.semanal){ box.innerHTML = '<p style="color:var(--dim2)">Trends no respondió en la última corrida.</p>'; return; }
+    const W = 640, H = 220, P = {l:30,r:10,t:10,b:24};
+    const sem = tr.semanas, n = sem.length;
+    const series = Object.entries(tr.semanal).filter(([,v]) => v && v.some(x=>x>0));
+    const sinVol = Object.entries(tr.semanal).filter(([,v]) => !v || !v.some(x=>x>0)).map(([k])=>k);
+    const x = i => P.l + i*(W-P.l-P.r)/(n-1||1), y = v => H-P.b - v/100*(H-P.t-P.b);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block" id="tr-svg">`;
+    [0,50,100].forEach(v => svg += `<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.07)"/><text x="${P.l-6}" y="${y(v)+3}" fill="#5d606d" font-size="9" text-anchor="end">${v}</text>`);
+    sem.forEach((s,i) => { if(i%3===0||i===n-1) svg += `<text x="${x(i)}" y="${H-6}" fill="#5d606d" font-size="9" text-anchor="middle">${fmtF(s+'T12:00')}</text>`; });
+    series.forEach(([k,v],j) => {
+      const col = PALETA[j % PALETA.length];
+      svg += `<path d="${v.map((val,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(val).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="1.8" opacity=".9"/>`;
+    });
+    svg += `<line id="tr-guia" y1="${P.t}" y2="${H-P.b}" stroke="rgba(255,255,255,.25)" style="display:none"/></svg>`;
+    box.innerHTML = svg + `<div class="leyenda">${series.map(([k],j)=>`<span><i style="background:${PALETA[j%PALETA.length]}"></i>${esc(k)}</span>`).join('')}</div>`
+      + (sinVol.length ? `<p class="nota" style="margin-top:.5rem">Sin búsquedas suficientes: ${sinVol.map(esc).join(', ')}.</p>` : '');
+    const el = $('tr-svg'), tt = $('tt'), g = $('tr-guia');
+    el.onmousemove = ev => {
+      const r = el.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+      const i = Math.max(0, Math.min(n-1, Math.round((px-P.l)/((W-P.l-P.r)/(n-1||1)))));
+      g.setAttribute('x1', x(i)); g.setAttribute('x2', x(i)); g.style.display = '';
+      const filas = series.map(([k,v],j)=>[k,v[i],PALETA[j%PALETA.length]]).sort((a,b)=>b[1]-a[1]);
+      tt.innerHTML = `<div style="color:#9a9ca8;margin-bottom:.2rem">Semana del ${fmtF(sem[i]+'T12:00')}</div>` + filas.map(([k,v,c])=>`<div><span style="color:${c}">■</span> ${esc(k)}: <b>${Math.round(v)}</b></div>`).join('');
+      tt.style.display = 'block'; tt.style.left = Math.min(ev.clientX+14, innerWidth-220)+'px'; tt.style.top = (ev.clientY+14)+'px';
+    };
+    el.onmouseleave = () => { tt.style.display = 'none'; g.style.display = 'none'; };
+  }
+
+  async function agenda(c){
+    if(!['bogota','medellin','cali'].includes(c.id)) return;
+    try{
+      const r = await fetch(ESCUCHA + c.id + '/historias-24h.json', {cache:'no-store'});
+      if(!r.ok) return;
+      const h = await r.json();
+      if(ciudad !== c.id) return;
+      const items = (h.historias||[]).slice(0,6);
+      if(!items.length) return;
+      $('agenda').innerHTML = items.map(x => `<li><div class="e">${esc(x.etiqueta)}</div><div class="m">${x.n} notas · ${(x.medios||[]).length} medios</div></li>`).join('');
+      $('agenda-nota').textContent = `Del rastreo de medios de la ciudad · corte ${new Date(h.generado_en).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}.`;
+      $('agenda-card').style.display = '';
+    }catch(e){}
+  }
+
+  window.__monitorInit = function(){
+  fetch(DATA_URL + '?v=' + Date.now()).then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+    D = d;
+    $('meta').textContent = `Actualizado ${new Date(d.generado).toLocaleString('es-CO',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'})} · ${d.ciudades.reduce((s,c)=>s+c.candidatos.length,0)} precandidatos en 5 ciudades · elecciones el 31 de octubre de 2027`;
+    $('fuentes').innerHTML = `<p><b>De dónde sale la lista.</b> ${esc(d.nota)} ${Object.values(d.fuentes).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.medio)}</a>`).join(' · ')}.</p>
+      <p><b>Cómo se cuenta.</b> Prensa: Google News, búsqueda por nombre exacto (más la ciudad cuando el nombre es común), 30 días. Google entrega como máximo 100 notas por búsqueda. Búsquedas: Google Trends, 90 días, sumado por semana.</p>`;
+    render();
+  }).catch(e => { $('meta').textContent = ''; $('vista').innerHTML = `<p class="err">No se pudo leer el archivo de datos (${esc(e.message)}). Corre <code>python3 tools/monitor-alcaldias/build.py</code>.</p>`; });
+  };
+})();
+
+/* Gate: quién entra lo decide el worker (/auth/me → accesos). */
+(function(){
+  var ACCESO = 'monitor-alcaldias';
+  var token = localStorage.getItem('rr-token'), raw = localStorage.getItem('rr-user'), user = null;
+  try { user = raw ? JSON.parse(raw) : null; } catch(e) { user = null; }
+  function ok(u){ return !!u && Array.isArray(u.accesos) && u.accesos.indexOf(ACCESO) >= 0; }
+  function cacheNiega(u){ return !!u && Array.isArray(u.accesos) && !ok(u); }
+  function toLogin(){ localStorage.removeItem('rr-token'); localStorage.removeItem('rr-user'); location.replace('login.html?next=monitor-alcaldias.html'); }
+  function toDash(){ location.replace('dashboard.html'); }
+  if (!token || !user) { toLogin(); return; }
+  if (cacheNiega(user)) { toDash(); return; }
+  fetch('https://rr-auth.reruizc.workers.dev/auth/me', { headers: { 'Authorization': 'Bearer ' + token } })
+    .then(function(r){ if (r.status === 401) { toLogin(); return null; } return r.json(); })
+    .then(function(d){ if (!d) return; if (!d.ok || !ok(d.user)) { toDash(); return; } try { localStorage.setItem('rr-user', JSON.stringify(Object.assign({}, user, d.user))); } catch(e) {} reveal(); })
+    .catch(function(){ reveal(); });
+  function reveal(){
+    var g = document.getElementById('gate'); if (g) g.remove();
+    document.getElementById('topNav').hidden = false;
+    document.getElementById('main').hidden = false;
+    window.__monitorInit();
+  }
+})();
+</script>
+</body>
+</html>
