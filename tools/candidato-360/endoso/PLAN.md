@@ -304,6 +304,12 @@ puesto, que `totales-puesto/` todavía no trae.
 Visto al pasar y dejado como tarea aparte: el normalizador de la campaña en el
 worker descarta `avales` y `espectro`, que el CRM y el Día D leen de vuelta.
 
+**Su propia base (13-dic-2026).** El líder de zona aplicado al propio candidato, con varias
+candidaturas apoyadas: `medirBase` las mide una por una con `medirLider`, desgasta cada una a su
+distancia de 2027 y las promedia pesadas por 1/error² (no las suma: es la misma base votando
+varios tarjetones). `{tipo:'base'}` en la lista; `conZona` dice quién necesita comunas. Detalle y
+verificación en `candidato-360.md`, «Su propia base».
+
 ## Lo que queda (mejoras posibles, no pendientes del plan)
 
 1. Medir el solape de VOTANTES entre dos aliados con la regresión de la fase 4

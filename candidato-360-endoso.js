@@ -258,36 +258,94 @@
     if (C.length < MIN_COMPARACION) return { valida: false, motivo: `solo ${C.length} puestos para comparar alrededor de su zona` };
     const W = C.reduce((t, k) => t + TB[k][0], 0), shareC = C.reduce((t, k) => t + (B[k] || 0), 0) / W;
     const var_ = C.reduce((t, k) => t + TB[k][0] * ((B[k] || 0) / TB[k][0] - shareC) ** 2, 0) / W;
-    const porPuesto = {}; let obs = 0, esperado = 0, v2 = 0;
-    Z.forEach(k => { const o = B[k] || 0, e = TB[k][0] * shareC; obs += o; esperado += e; porPuesto[k] = o - e; v2 += TB[k][0] ** 2; });
+    const porPuesto = {}, detalle = []; let obs = 0, esperado = 0, v2 = 0;
+    Z.forEach(k => { const o = B[k] || 0, e = TB[k][0] * shareC; obs += o; esperado += e; porPuesto[k] = o - e; v2 += TB[k][0] ** 2; detalle.push({ code: k, votos: o, esperado: e, validos: TB[k][0] }); });
     const validosZona = Z.reduce((t, k) => t + TB[k][0], 0);
+    /* `detalle`: la votación del apoyado puesto por puesto en la zona, contra lo
+       esperado. Es lo que se muestra cuando alguien quiere VER cómo le fue en
+       sus puestos a quien apoyó, no solo el efecto neto. */
+    detalle.sort((a, b) => (b.votos - b.esperado) - (a.votos - a.esperado));
     return { valida: true, obs, esperado, efecto: obs - esperado, error: Math.sqrt(var_ * v2), base, nZona: Z.length, nComparacion: C.length,
-      sinEleccion, fueraTarjeton, shareZ: obs / validosZona, shareC, validosZona, porPuesto, anio: anio(lider.apoyo) };
+      sinEleccion, fueraTarjeton, shareZ: obs / validosZona, shareC, validosZona, porPuesto, detalle, anio: anio(lider.apoyo) };
   }
   /* La fila de un líder, con la forma de la de un excandidato: sus «votos en
      el territorio» son el efecto medido (o lo declarado), repartido en los
      puestos donde se notó. Así pasa igual por la unión, el mapa y los solapes. */
-  function filaLider(al, m, den) {
+  /* La fila de alguien que trabaja una zona (líder o base propia): el efecto
+     medido se reparte en los puestos donde se notó; si no hay medición, lo
+     declarado se reparte por el tamaño de cada puesto. */
+  function filaZona(al, den, med) {
     const zona = al.zona || [], nombres = Object.fromEntries(zona.map(z => [z.code, z]));
     const mesaDe = (k, v) => hacerMesa(k, { v, pueNom: nombres[k]?.nombre || '', comNom: nombres[k]?.comNom || '', munNom: nombres[k]?.munNom || '' });
     const votosZona = den ? zona.reduce((t, z) => t + (den[z.code]?.[0] || 0), 0) : 0;
-    const fila = { al, lider: m, votosZona };
-    if (m?.valida && m.efecto > 0) {
+    const fila = { al, votosZona };
+    if (med?.valida && med.efecto > 0) {
       /* Se reparte donde el apoyado sacó MÁS de lo esperado, y se escala para
          que sume el efecto neto de la zona. */
-      const pos = Object.entries(m.porPuesto).filter(([, x]) => x > 0), P = pos.reduce((t, [, x]) => t + x, 0);
-      fila.dentro = pos.map(([k, x]) => mesaDe(k, x * m.efecto / P));
+      const pos = Object.entries(med.pesos || {}).filter(([, x]) => x > 0), P = pos.reduce((t, [, x]) => t + x, 0);
+      fila.dentro = pos.map(([k, x]) => mesaDe(k, x * med.efecto / P));
       fila.origen = 'medido';
     } else if (Number.isFinite(al.declarado) && al.declarado > 0) {
-      /* Lo declarado se reparte por el tamaño de cada puesto. */
       const pesos = zona.map(z => [z.code, den?.[z.code]?.[0] || 1]), P = pesos.reduce((t, [, x]) => t + x, 0);
       fila.dentro = pesos.map(([k, x]) => mesaDe(k, al.declarado * x / P));
       fila.origen = 'declarado';
-    } else { fila.dentro = []; fila.origen = m?.valida ? 'sin-efecto' : 'sin-dato'; }
+    } else { fila.dentro = []; fila.origen = med?.valida ? 'sin-efecto' : 'sin-dato'; }
     fila.terr = fila.total = fila.dentro.reduce((t, x) => t + x.v, 0);
     if (Number.isFinite(al.declarado) && al.declarado > 0 && votosZona) fila.declaradoParte = al.declarado / votosZona;
     return fila;
   }
+  function filaLider(al, m, den) {
+    const fila = filaZona(al, den, m && { valida: m.valida, efecto: m.efecto, pesos: m.porPuesto });
+    fila.lider = m;
+    return fila;
+  }
+
+  /* ── Su propia base (dic-2026) ─────────────────────────────────────────
+     Quien nunca ha estado en un tarjetón pero les ha conseguido votos a
+     otros (un concejal, el alcalde, una representante): su base se mide con
+     lo que dejó. Es el líder de zona, pero para el propio candidato y con
+     VARIAS candidaturas apoyadas en la misma zona. Cada una se mide con
+     `medirLider` (lo que sacó de más en sus puestos contra el resto de su
+     comuna) y se desgasta con la retención a su distancia de 2027.
+     ⚠️ No se suman: si apoyó al alcalde y a un concejal el mismo día, es la
+     misma gente votando dos tarjetones. Son lecturas de UNA base, y se
+     promedian pesando cada una por lo precisa que es (1 / error²). Una
+     candidatura apoyada en la que no se nota efecto entra con cero: también
+     es evidencia. */
+  const MAX_APOYOS = 6;
+  async function medirBase(base, opts = {}) {
+    const apoyos = (base?.apoyos || []).filter(Boolean).slice(0, MAX_APOYOS);
+    if (!(base?.zona || []).length) return { valida: false, lecturas: [], motivo: 'no tiene puestos marcados' };
+    if (!apoyos.length) return { valida: false, lecturas: [], motivo: 'sin las candidaturas que apoyó no hay qué medir' };
+    const lecturas = await Promise.all(apoyos.map(async apoyo => {
+      let m;
+      try { m = await medirLider({ zona: base.zona, apoyo }, opts); } catch { m = { valida: false, motivo: 'no se pudo medir' }; }
+      const ret = m.valida && m.anio ? retencionDe({ corp: `BASE · ${m.anio}` }, opts.retencion || RETENCION) : null;
+      let r = null;
+      if (m.valida) {
+        const q = ret?.q || [1, 1, 1], e = m.efecto;
+        r = e > 0 ? [q[0] * Math.max(0, e - 1.96 * m.error), q[1] * e, q[2] * e] : [0, 0, 0];
+      }
+      return { apoyo, m, ret, r };
+    }));
+    const validas = lecturas.filter(x => x.r);
+    if (!validas.length) return { valida: false, lecturas, motivo: 'ninguna de las candidaturas que apoyó se pudo medir en su zona' };
+    const peso = x => 1 / Math.max(1, x.m.error) ** 2, W = validas.reduce((t, x) => t + peso(x), 0);
+    validas.forEach(x => { x.peso = peso(x) / W; });
+    const r = [0, 1, 2].map(l => validas.reduce((t, x) => t + x.peso * x.r[l], 0));
+    const efecto = validas.reduce((t, x) => t + x.peso * Math.max(0, x.m.efecto), 0);
+    const pesos = {};
+    validas.forEach(x => { if (x.m.efecto > 0) Object.entries(x.m.porPuesto).forEach(([k, v]) => { if (v > 0) pesos[k] = (pesos[k] || 0) + x.peso * v; }); });
+    return { valida: true, lecturas, efecto, r, pesos, nValidas: validas.length };
+  }
+  function filaBase(al, mb, den) {
+    const fila = filaZona(al, den, mb);
+    fila.base = mb;
+    return fila;
+  }
+  /* Quién trabaja una zona marcada en el mapa y necesita la comuna de cada
+     puesto para compararse. */
+  const conZona = a => a?.tipo === 'lider' || a?.tipo === 'base';
 
   /* ── La lectura completa ───────────────────────────────────────────────
      opts:
@@ -309,10 +367,11 @@
     if (opts.corpCampana) { try { den = await (opts.totalesDe || totales)(`${opts.corpCampana}-2023`); } catch { den = null; } }
     const filas = await Promise.all((aliados || []).map(async al => {
       try {
-        if (al.tipo === 'lider') {
+        if (conZona(al)) {
           let m = null;
-          try { m = await medirLider(al, { mesasDe, totalesDe: opts.totalesDe, comunaDe: opts.comunaDe }); } catch { m = { valida: false, motivo: 'no se pudo medir' }; }
-          const fila = filaLider(al, m, den);
+          const o = { mesasDe, totalesDe: opts.totalesDe, comunaDe: opts.comunaDe, retencion: opts.retencion };
+          try { m = al.tipo === 'base' ? await medirBase(al, o) : await medirLider(al, o); } catch { m = { valida: false, motivo: 'no se pudo medir' }; }
+          const fila = al.tipo === 'base' ? filaBase(al, m, den) : filaLider(al, m, den);
           if (propio && fila.terr) { const pa = agrupar(fila.dentro, llavePuesto); let s = 0; Object.entries(pa).forEach(([k, v]) => { s += Math.min(v, propio[k] || 0); }); fila.solape = s / fila.terr; }
           return fila;
         }
@@ -334,10 +393,17 @@
       /* El líder no tiene corporación propia: su desgaste es el de todas, a la
          distancia desde la elección en la que se midió. Lo declarado es de hoy
          y no se desgasta, pero tampoco se mide: queda rotulado. */
-      f.ret = f.al.tipo !== 'lider' ? retencionDe(f.al, opts.retencion || RETENCION)
+      /* La base propia trae su desgaste ya aplicado, lectura por lectura: cada
+         candidatura apoyada está a su propia distancia de 2027. */
+      f.ret = f.al.tipo === 'base' ? null : f.al.tipo !== 'lider' ? retencionDe(f.al, opts.retencion || RETENCION)
         : f.lider?.anio ? retencionDe({ corp: `LÍDER · ${f.lider.anio}` }, opts.retencion || RETENCION) : null;
       let r;
       if (Number.isFinite(f.al.manual)) { const t = f.al.manual / 100; r = [t, t, t]; f.fuente = 'suya'; }
+      else if (f.al.tipo === 'base') {
+        if (f.origen === 'medido') { r = f.base.r.map(x => x / f.terr); f.fuente = 'base'; }
+        else if (f.origen === 'sin-efecto') { r = [0, 0, 0]; f.fuente = 'base'; }
+        else { r = [1, 1, 1]; f.fuente = f.origen === 'declarado' ? 'declarado' : 'sin-dato'; }
+      }
       else if (f.al.tipo === 'lider') {
         if (f.origen === 'medido') {
           const q = f.ret?.q || [1, 1, 1], piso = Math.max(0, f.lider.efecto - 1.96 * f.lider.error) / f.lider.efecto;
@@ -576,7 +642,7 @@
     const alcance = await alcanceDe({ campana: v?.campana || {}, corpHistorica: corpHistorica(v?.candidato), mesasPropias: propio, codigoMunicipio: EL.codigoMunicipio });
     const corpCampana = v?.campana?.corp || corpHistorica(v?.candidato);
     let georef = null;
-    if (aliados.some(a => a.tipo === 'lider')) { try { georef = await EL.puestos(); } catch { georef = null; } }
+    if (aliados.some(conZona)) { try { georef = await EL.puestos(); } catch { georef = null; } }
     return { clave: clave_, claveMeta: claveMeta(correo, cand), aliados, propio, alcance, corpCampana, georef, comunaDe: georef ? comunaDesde(georef) : null,
       metaGuardada: Number(v?.campana?.meta || 0) };
   }
@@ -587,6 +653,7 @@
     retencion: 'lo que conserva de su propio voto: diga a quién apoyó para medirla',
     regresion: 'estimada puesto a puesto con a quién apoyó',
     lider: 'lo que rindió de más quien apoyó en su zona',
+    base: 'lo que rindieron de más, en su zona, las candidaturas que usted apoyó',
     declarado: 'lo que usted dice que maneja, sin medir',
     'sin-dato': 'sin medir: diga a quién apoyó o cuántos votos maneja',
     supuesto: 'supuesto: escriba el suyo o mida el par',
@@ -596,7 +663,7 @@
     transferencia: 'elecciones distintas: transferencia entre fechas, comparada por puesto',
   };
 
-  global.C360Endoso = { SUPUESTO, SATURACION, MAX, FUENTE, CLASE, anio, corp, clase, ficha, mesas, suma, llavePuesto, llaveMesa, agrupar, medirPar, regresion, eleccionDe, medirLider, comunaDesde, totales, evaluar, solapes, retencionDe, corpRetencion, RETENCION,
+  global.C360Endoso = { SUPUESTO, SATURACION, MAX, FUENTE, CLASE, anio, corp, clase, ficha, mesas, suma, llavePuesto, llaveMesa, agrupar, medirPar, regresion, eleccionDe, medirLider, medirBase, MAX_APOYOS, conZona, comunaDesde, totales, evaluar, solapes, retencionDe, corpRetencion, RETENCION,
     enAlcance, areaDe, corpHistorica, municipioMayoritario, alcanceDe, codigoPuesto, porPuesto, clave, candidaturaId, cargar, guardar,
     ESCALONES, claveMeta, guardarEscalones, cargarEscalones, coberturaMeta, prepararDesdeVinculo };
 })(typeof window !== 'undefined' ? window : globalThis);

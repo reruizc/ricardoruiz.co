@@ -4945,7 +4945,7 @@ async function endosoEvaluar() {
      de cada puesto, para no contar dos veces a quien votó por dos aliados. */
   const corpCampana = currentTargetTerritory()?.corporation || CAMPANA_ACTUAL?.corp || SESSION.vinculo?.campana?.corp || corporacionHistorica(crmCandidate);
   /* Un líder de zona se compara con el resto de su comuna, que sale del georef. */
-  const comunaDe = ENDOSO.aliados.some(a => a.tipo === 'lider') ? E360.comunaDesde(await C360Electorado.puestos().catch(() => null)) : null;
+  const comunaDe = ENDOSO.aliados.some(E360.conZona) ? E360.comunaDesde(await C360Electorado.puestos().catch(() => null)) : null;
   return E360.evaluar(ENDOSO.aliados, { alcance, lugar: endosoLugar(alcance), enAlcance: mesaEnAlcance, areaDe: endosoArea, propio, corpCampana, comunaDe });
 }
 async function pintarEndoso() {
@@ -4955,7 +4955,7 @@ async function pintarEndoso() {
   if (!n) {
     ENDOSO.lectura = null;
     $('crmEndosoTitulo').textContent = '¿Cuántos votos le pueden pasar sus aliados?';
-    $('crmEndosoCopy').textContent = 'Sume a los líderes y excandidatos que lo van a apoyar. Medimos cuánto le pasaron antes a quien apoyaron y cuántos de sus votos caen en su territorio.';
+    $('crmEndosoCopy').textContent = 'Sume a los líderes y excandidatos que lo van a apoyar. Medimos cuánto le pasaron antes a quien apoyaron y cuántos de sus votos caen en su territorio. Si usted nunca ha sido candidato pero les ha conseguido votos a otros, ahí mismo medimos su propia base.';
     $('crmEndosoDato').textContent = '—'; $('crmEndosoSub').textContent = 'sin aliados todavía';
     return;
   }
@@ -4965,13 +4965,18 @@ async function pintarEndoso() {
     const L = ENDOSO.lectura = await endosoEvaluar();
     const meta = endosoMeta();
     const cifra = x => x.toLocaleString('es-CO');
-    const medidos = L.filas.filter(f => f.fuente === 'medida' || f.fuente === 'regresion' || (f.fuente === 'lider' && f.origen === 'medido')).length;
+    const medidos = L.filas.filter(f => f.fuente === 'medida' || f.fuente === 'regresion' || ((f.fuente === 'lider' || f.fuente === 'base') && f.origen === 'medido')).length;
+    /* La base propia (quien nunca fue candidato pero les consiguió votos a
+       otros) va en la misma cuenta, pero no es un aliado: se nombra aparte. */
+    const hayBase = ENDOSO.aliados.some(a => a.tipo === 'base'), nAl = ENDOSO.aliados.filter(a => a.tipo !== 'base').length;
+    const quien = !hayBase ? 'Sus aliados le pueden pasar' : !nAl ? 'Su propia base suma' : 'Su base y sus aliados suman';
     /* Un rango, no una cifra: la retención del voto propio varía mucho entre
        personas, y un solo número escondería esa dispersión. */
-    $('crmEndosoTitulo').textContent = L.bajo === L.alto ? `Sus aliados le pueden pasar hasta ${cifra(L.total)} votos.` : `Sus aliados le pueden pasar entre ${cifra(L.bajo)} y ${cifra(L.alto)} votos.`;
-    $('crmEndosoCopy').textContent = `${n === 1 ? 'Su aliado tiene' : `Sus ${n} aliados tienen`} ${cifra(L.techo)} votos en ${L.lugar}${meta ? `; el punto medio es el ${Math.round(L.total / meta * 100)} % de su meta` : ''}${L.dobleConteo > 0 ? `, sin contar dos veces a quien votó por más de uno` : ''}. ${medidos ? `${medidos} ${medidos === 1 ? 'tasa sale medida' : 'tasas salen medidas'} con a quién apoyaron antes.` : 'Diga a quién apoyó cada uno para medir su tasa: hoy se estima con lo que conserva cada uno de su propio voto.'}`;
+    $('crmEndosoTitulo').textContent = L.bajo === L.alto ? `${quien} hasta ${cifra(L.total)} votos.` : `${quien} entre ${cifra(L.bajo)} y ${cifra(L.alto)} votos.`;
+    const sujeto = !hayBase ? (nAl === 1 ? 'Su aliado tiene' : `Sus ${nAl} aliados tienen`) : !nAl ? 'Su base tiene' : `Su base y ${nAl === 1 ? 'su aliado tienen' : `sus ${nAl} aliados tienen`}`;
+    $('crmEndosoCopy').textContent = `${sujeto} ${cifra(L.techo)} votos en ${L.lugar}${meta ? `; el punto medio es el ${Math.round(L.total / meta * 100)} % de su meta` : ''}${L.dobleConteo > 0 ? `, sin contar dos veces a quien votó por más de uno` : ''}. ${medidos ? `${medidos} ${medidos === 1 ? 'cifra sale medida' : 'cifras salen medidas'} con a quién se apoyó antes.` : 'Diga a quién apoyó cada uno para medir su tasa: hoy se estima con lo que conserva cada uno de su propio voto.'}`;
     $('crmEndosoDato').textContent = L.total.toLocaleString('es-CO');
-    $('crmEndosoSub').textContent = `votos, punto medio · ${n} ${n === 1 ? 'aliado' : 'aliados'}`;
+    $('crmEndosoSub').textContent = `votos, punto medio · ${[hayBase ? 'su base' : '', nAl ? `${nAl} ${nAl === 1 ? 'aliado' : 'aliados'}` : ''].filter(Boolean).join(' y ')}`;
   } catch (e) {
     $('crmEndosoTitulo').textContent = 'No pudimos calcular el endoso todavía.';
     $('crmEndosoDato').textContent = '—'; $('crmEndosoSub').textContent = 'vuelva a intentar en un momento';

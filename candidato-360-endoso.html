@@ -74,6 +74,17 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
 .en-lider .en-mapa{height:360px}
 .en-zona-cuenta{font:500 12px var(--mono);letter-spacing:.04em;color:var(--green);margin-top:6px}
 .en-privado{margin-top:12px;border-left:3px solid var(--green);padding:8px 12px;background:rgba(20,124,112,.06);font-size:13px;line-height:1.55;color:var(--ink)}
+
+/* ── Su propia base ───────────────────────────────────────────────────── */
+.en-base{border:1px solid rgba(20,124,112,.35);border-left:4px solid var(--green);background:rgba(20,124,112,.04);padding:16px 18px;margin:4px 0 22px}
+.en-base h4{margin:0 0 4px;font:700 17px var(--display)}
+.en-base > p{margin:0 0 10px}
+.en-base .endoso-fila{background:#fff;margin-top:10px}
+.en-apoyos{list-style:none;margin:0;padding:0}
+.en-apoyos li{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.en-apoyos li:last-child{border-bottom:0}
+.en-lecturas{margin:8px 0 0;padding:0;list-style:none;font-size:13.5px;line-height:1.5}
+.en-lecturas li{padding:6px 0;border-top:1px dashed var(--line)}
 </style>
 </head>
 <body data-candi-vista="endoso">
@@ -82,14 +93,20 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   <header class="panel-hero">
     <div class="kicker">Candidato 360 · panel 08</div>
     <h1>Endoso de aliados.</h1>
-    <p>Un aliado no le pasa todos sus votos: le pasa una parte, y solo la que está <b>en el territorio donde usted compite</b>. Sume a los excandidatos que lo van a apoyar y a los líderes sin candidatura propia, marcando en el mapa dónde trabajan. Si dice a quién apoyaron antes, medimos cuánto rindió esa persona donde ellos estaban, y con eso estimamos lo que le pueden pasar a usted.</p>
+    <p>Un aliado no le pasa todos sus votos: le pasa una parte, y solo la que está <b>en el territorio donde usted compite</b>. Sume a los excandidatos que lo van a apoyar y a los líderes sin candidatura propia, marcando en el mapa dónde trabajan. Si dice a quién apoyaron antes, medimos cuánto rindió esa persona donde ellos estaban, y con eso estimamos lo que le pueden pasar a usted. Y si usted nunca ha estado en un tarjetón pero les ha conseguido votos a otros, medimos también <b>su propia base</b>.</p>
     <span class="panel-candidatura" id="panelCandidatura"></span>
   </header>
   <div id="panelMuro" class="hidden"></div>
   <div id="panelCuerpo" class="c360-endoso">
 
     <section class="panel" id="enAliadosSec">
-      <span class="panel-num">01 · Sus aliados</span>
+      <span class="panel-num">01 · Su base y sus aliados</span>
+      <div id="enBase" class="en-base">
+        <h4>Su propia base: ¿a quién le ha conseguido votos?</h4>
+        <p class="helper" id="enBaseCopy">Si no ha sido candidato, su punto de partida no está en ningún tarjetón: está en lo que movió para otros. Marque los puestos donde trabaja y diga a quién apoyó —un concejal, el alcalde, una representante—. En esos puestos medimos cuánto sacó de más cada uno contra el resto de su comuna, y eso es su base. Ver la votación de cada uno, puesto por puesto, no le cuesta otra suscripción.</p>
+        <div id="enBaseFila"></div>
+        <div class="en-acciones" id="enBaseAcciones"><button type="button" class="solid" id="enNuevaBase">Medir mi propia base</button></div>
+      </div>
       <h3 id="enBuscarTitulo">Sume a quien lo va a apoyar.</h3>
       <p id="enBuscarCopy">Los excandidatos se buscan por nombre: sirve cualquier candidatura con resultados desde 2010 (Congreso, Asamblea, Concejo, JAL, alcaldías y gobernaciones), y primero salen las de su departamento. A quien no estuvo en un tarjetón, súmelo como líder.</p>
       <div id="enPara" class="en-para hidden"></div>
@@ -99,18 +116,20 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
       <div class="en-acciones"><button type="button" class="ghost" id="enNuevoLider">+ Sumar un líder sin candidatura</button></div>
       <div id="enLiderForm" class="en-lider hidden">
         <h4 id="enLiderTitulo">Un líder sin candidatura propia</h4>
-        <p class="helper" style="margin:0">Una junta de acción comunal, una iglesia, una organización: alguien que mueve votos sin haber estado en el tarjetón. Marque dónde trabaja y diga a quién apoyó; medimos cuánto rindió esa persona ahí contra el resto de la comuna.</p>
-        <label for="enLiderNombre">Nombre o apodo</label>
-        <input type="text" id="enLiderNombre" maxlength="60" placeholder="Como usted lo reconozca: «Doña Rosa, JAC El Lago»">
-        <label>¿A quién apoyó antes?</label>
+        <p class="helper" style="margin:0" id="enLiderIntro">Una junta de acción comunal, una iglesia, una organización: alguien que mueve votos sin haber estado en el tarjetón. Marque dónde trabaja y diga a quién apoyó; medimos cuánto rindió esa persona ahí contra el resto de la comuna.</p>
+        <div id="enLiderNombreCaja">
+          <label for="enLiderNombre">Nombre o apodo</label>
+          <input type="text" id="enLiderNombre" maxlength="60" placeholder="Como usted lo reconozca: «Doña Rosa, JAC El Lago»">
+        </div>
+        <label id="enLiderApoyoEt">¿A quién apoyó antes?</label>
         <div id="enLiderApoyo" class="helper" style="margin:0"></div>
         <label for="enLiderComuna">Dónde trabaja: toque los puestos en el mapa, o sume una localidad o comuna entera</label>
         <select id="enLiderComuna"><option value="">Sumar una localidad o comuna completa…</option></select>
         <div class="en-mapa" id="enLiderMapa" style="margin-top:8px"></div>
         <div class="en-zona-cuenta" id="enLiderCuenta">Ningún puesto marcado</div>
-        <label for="enLiderDeclarado">¿Cuántos votos dice que maneja? (opcional)</label>
+        <label for="enLiderDeclarado" id="enLiderDeclaradoEt">¿Cuántos votos dice que maneja? (opcional)</label>
         <input type="number" id="enLiderDeclarado" min="0" step="1" placeholder="Si no lo sabe, déjelo en blanco">
-        <p class="en-privado"><b>Este nombre se queda en su navegador.</b> No lo guardamos en ningún servidor ni lo vemos nosotros: es un dato de una persona que no está en ningún registro público. Lo que se mide sale de votaciones y puestos, que sí son públicos. Si borra los datos del navegador o cambia de computador, tendrá que volver a sumarlo.</p>
+        <p class="en-privado" id="enLiderPrivado"><b>Este nombre se queda en su navegador.</b> No lo guardamos en ningún servidor ni lo vemos nosotros: es un dato de una persona que no está en ningún registro público. Lo que se mide sale de votaciones y puestos, que sí son públicos. Si borra los datos del navegador o cambia de computador, tendrá que volver a sumarlo.</p>
         <div class="en-acciones"><button type="button" class="solid" id="enLiderGuardar">Guardar líder</button><button type="button" class="ghost" id="enLiderCancelar">Cancelar</button></div>
       </div>
       <div id="enLista" class="endoso-lista"></div>
@@ -169,7 +188,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="partidos-bloques.js?v=20261102"></script>
 <script src="candidato-360-electorado.js?v=20260929"></script>
-<script src="candidato-360-endoso.js?v=20260928g"></script>
+<script src="candidato-360-endoso.js?v=20261213-base"></script>
 <script src="candidato-360-panel.js?v=20261102-vence"></script>
 <!-- Candi: la guía de la página. Lee la vista de <body data-candi-vista>. -->
 <script src="assets/candidato-360/candi/candi-atletica.js?v=4"></script>
@@ -198,6 +217,9 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     const r = f.ret, quien = r?.propia ? CORP_TXT[r.corp] || 'un candidato' : 'un candidato';
     const ret = r ? `quien repite como ${quien} conserva entre el ${pct0(r.q[0])} y el ${pct0(r.q[2])} de su voto ${r.medida} años después (mediana ${pct0(r.q[1])}, ${num(r.n)} casos${r.propia ? '' : ' de todas las corporaciones'})` : '';
     if (f.fuente === 'suya') return 'tasa que usted escribió';
+    if (f.fuente === 'base') return f.terr > 0
+      ? 'lo que rindieron de más en su zona las candidaturas que usted apoyó, llevado a 2027 con lo que conserva una base electoral según los años que han pasado desde cada elección'
+      : 'medido: en su zona no se nota que las candidaturas que apoyó hayan rendido de más';
     if (f.fuente === 'lider') {
       const R = f.ret, des = R ? `una base electoral conserva entre el ${pct0(R.q[0])} y el ${pct0(R.q[2])} de sus votos ${R.medida} años después (mediana ${pct0(R.q[1])}, ${num(R.n)} casos)` : '';
       return f.terr > 0 ? `el efecto medido, desgastado por el tiempo${des ? `: ${des}` : ''}` : 'medido: no se nota efecto en su zona';
@@ -249,7 +271,12 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   function elegir(c) {
     if (!c) return;
     if (ST.para === 'lider' && ST.lider) {
-      ST.lider.apoyo = E.ficha(c, CandRegistry.dataUrlFor);
+      const f = E.ficha(c, CandRegistry.dataUrlFor);
+      if (ST.lider.modo === 'base') {
+        if (ST.lider.apoyos.some(a => a.slug === f.slug)) return alert('Esa candidatura ya está en su lista.');
+        if (ST.lider.apoyos.length >= E.MAX_APOYOS) return alert(`Por ahora se pueden medir hasta ${E.MAX_APOYOS} candidaturas.`);
+        ST.lider.apoyos.push(f);
+      } else ST.lider.apoyo = f;
       ST.para = null; $('enBuscar').value = ''; $('enResultados').innerHTML = '';
       pintarModo(); pintarLiderApoyo();
       $('enLiderForm').scrollIntoView({ behavior: 'instant', block: 'start' });
@@ -272,7 +299,10 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     const al = ST.para === 'lider' ? { nombre: ST.lider?.nombre || 'su líder' } : ST.para !== null ? ST.aliados[ST.para] : null, caja = $('enPara');
     $('enBuscar').placeholder = al ? 'Nombre de la candidatura que apoyó' : 'Nombre y apellido';
     if (!al) { caja.classList.add('hidden'); caja.innerHTML = ''; return; }
-    caja.innerHTML = `<span>¿A quién apoyó <b>${esc(al.nombre)}</b> antes? Búsquelo abajo.</span><button type="button" class="enlace-boton" id="enCancelar">cancelar</button>`;
+    const pregunta = ST.para === 'lider' && ST.lider?.modo === 'base'
+      ? '¿A quién le consiguió votos? Búsquelo abajo: el alcalde, un concejal, una representante.'
+      : `¿A quién apoyó <b>${esc(al.nombre)}</b> antes? Búsquelo abajo.`;
+    caja.innerHTML = `<span>${pregunta}</span><button type="button" class="enlace-boton" id="enCancelar">cancelar</button>`;
     caja.classList.remove('hidden');
     $('enCancelar').onclick = () => { ST.para = null; pintarModo(); buscar(''); };
   }
@@ -284,7 +314,8 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     quitarApoyo(i) { if (ST.aliados[i]) { ST.aliados[i].apoyo = null; guardar(); calcular(); } },
     editarLider(i) { abrirLider(i); },
     apoyoLider() { if (!ST.lider) return; ST.lider.nombre = $('enLiderNombre').value.trim(); ST.para = 'lider'; pintarModo(); const inp = $('enBuscar'); inp.value = ''; inp.focus(); inp.scrollIntoView({ behavior: 'instant', block: 'center' }); },
-    quitarApoyoLider() { if (ST.lider) { ST.lider.apoyo = null; pintarLiderApoyo(); } },
+    quitarApoyoLider(j) { if (!ST.lider) return; if (ST.lider.modo === 'base') ST.lider.apoyos.splice(j, 1); else ST.lider.apoyo = null; pintarLiderApoyo(); },
+    editarBase() { const k = ST.aliados.findIndex(a => a.tipo === 'base'); abrirLider(k >= 0 ? k : null, 'base'); },
     tasa(i, valor) {
       const al = ST.aliados[i]; if (!al) return;
       const v = String(valor).trim() === '' ? null : Math.max(0, Math.min(100, Number(valor)));
@@ -310,16 +341,39 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   const NO_ES_LUGAR = /^(NULL|C[AÁ]RCEL|PUESTO CENSO)/i;
   function claveComuna(n) {
     if (!n || NO_ES_LUGAR.test(n)) return '';
-    return n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/^LA\s+/, '').replace(/\s+/g, ' ').trim();
+    /* Cartagena escribe la misma localidad \u00abLOC 1\u00bb, \u00abLOC. 1\u00bb y \u00abLOC.3\u00bb: sin
+       quitar la puntuaci\u00f3n sal\u00edan seis localidades donde hay tres. */
+    return n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\./g, ' ').replace(/^LA\s+/, '').replace(/\s+/g, ' ').trim();
   }
   const zonaItem = (code, g) => ({ code, nombre: g?.nombre || '', comNom: g?.mesa?.comNom || '', munNom: g?.mesa?.munNom || '' });
-  async function abrirLider(i = null) {
+  /* El mismo formulario sirve para un líder y para la base propia del
+     candidato: cambian los textos, el nombre (la base no lo pide) y que la
+     base admite varias candidaturas apoyadas. Los textos del líder se toman
+     del HTML la primera vez, para poder volver a ellos. */
+  const TEXTOS_FORM = ['enLiderIntro', 'enLiderApoyoEt', 'enLiderDeclaradoEt', 'enLiderPrivado', 'enLiderGuardar'];
+  let textosLider = null;
+  const TEXTOS_BASE = {
+    enLiderIntro: 'Marque los puestos donde usted trabaja —o sume la localidad o comuna entera— y las candidaturas a las que les consiguió votos ahí. Medimos, una por una, cuánto sacó cada una de más en esos puestos contra el resto de su comuna.',
+    enLiderApoyoEt: '¿A quién le ha conseguido votos?',
+    enLiderDeclaradoEt: '¿Cuántos votos cree que mueve usted? (opcional)',
+    enLiderPrivado: '<b>Esto se queda en su navegador.</b> Su zona y la lista de candidaturas que apoyó no se guardan en ningún servidor. Lo que se mide sale de votaciones y puestos, que son públicos. Si borra los datos del navegador o cambia de computador, tendrá que volver a marcarla.',
+    enLiderGuardar: 'Guardar mi base',
+  };
+  async function abrirLider(i = null, modo = 'lider') {
     const al = i !== null ? ST.aliados[i] : null;
-    ST.lider = { i, nombre: al?.nombre || '', apoyo: al?.apoyo || null, declarado: al?.declarado ?? null, zona: new Map((al?.zona || []).map(z => [z.code, z])) };
-    $('enLiderTitulo').textContent = al ? `Editar a ${al.nombre}` : 'Un líder sin candidatura propia';
+    if (al?.tipo === 'base') modo = 'base';
+    if (!textosLider) textosLider = Object.fromEntries(TEXTOS_FORM.map(id => [id, $(id).innerHTML]));
+    const textos = modo === 'base' ? TEXTOS_BASE : textosLider;
+    TEXTOS_FORM.forEach(id => { $(id).innerHTML = textos[id]; });
+    $('enLiderNombreCaja').classList.toggle('hidden', modo === 'base');
+    /* Pegado a lo que se está editando: la base, arriba; el líder, junto a su botón. */
+    const form = $('enLiderForm');
+    if (modo === 'base') $('enBase').after(form); else $('enNuevoLider').closest('.en-acciones').after(form);
+    ST.lider = { i, modo, nombre: al?.nombre || '', apoyo: al?.apoyo || null, apoyos: (al?.apoyos || []).slice(), declarado: al?.declarado ?? null, zona: new Map((al?.zona || []).map(z => [z.code, z])) };
+    $('enLiderTitulo').textContent = modo === 'base' ? (al ? 'Editar su propia base' : 'Su propia base') : al ? `Editar a ${al.nombre}` : 'Un líder sin candidatura propia';
     $('enLiderNombre').value = ST.lider.nombre;
     $('enLiderDeclarado').value = Number.isFinite(ST.lider.declarado) ? ST.lider.declarado : '';
-    $('enLiderForm').classList.remove('hidden');
+    form.classList.remove('hidden');
     pintarLiderApoyo();
     $('enLiderForm').scrollIntoView({ behavior: 'instant', block: 'start' });
     $('enLiderCuenta').textContent = 'Cargando los puestos de su territorio…';
@@ -335,11 +389,22 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   }
   function cerrarLider() { ST.lider = null; if (ST.para === 'lider') { ST.para = null; pintarModo(); } $('enLiderForm').classList.add('hidden'); }
   function pintarLiderApoyo() {
+    if (ST.lider?.modo === 'base') {
+      const ap = ST.lider.apoyos;
+      $('enLiderApoyo').innerHTML = (ap.length
+        ? `<ul class="en-apoyos">${ap.map((a, j) => `<li><b>${esc(P.lugar(a.nombre))}</b> <small>${esc(rotulo(a))}</small> <button type="button" class="enlace-boton" onclick="EN.quitarApoyoLider(${j})">quitar</button></li>`).join('')}</ul>`
+        : '<span>Todavía ninguna. Sin al menos una no hay qué medir: solo cuenta lo que usted diga que mueve.</span><br>')
+        + (ap.length < E.MAX_APOYOS ? `<button type="button" class="enlace-boton" onclick="EN.apoyoLider()">+ ${ap.length ? 'Sumar otra candidatura' : 'Buscar la candidatura que apoyó'}</button>` : '');
+      return;
+    }
     const a = ST.lider?.apoyo;
     $('enLiderApoyo').innerHTML = a
       ? `<b>${esc(P.lugar(a.nombre))}</b> <small>${esc(rotulo(a))}</small> <button type="button" class="enlace-boton" onclick="EN.apoyoLider()">cambiar</button> <button type="button" class="enlace-boton" onclick="EN.quitarApoyoLider()">quitar</button>`
       : `<button type="button" class="enlace-boton" onclick="EN.apoyoLider()">+ Buscar la candidatura que apoyó</button> <span>Sin esto no hay qué medir: solo cuenta lo que usted diga que maneja.</span>`;
   }
+  /* El nombre con que se muestra cada fila en el mapa y las tablas: «Su base
+     propia» no es un lugar y P.lugar le pondría mayúscula a cada palabra. */
+  const nombreFila = f => f?.al?.tipo === 'base' ? 'Su base propia' : P.lugar(f?.al?.nombre || '');
   async function contarZona() {
     const z = ST.lider?.zona; if (!z) return;
     let texto = z.size ? `${num(z.size)} puesto${z.size === 1 ? '' : 's'} marcado${z.size === 1 ? '' : 's'}` : 'Ningún puesto marcado';
@@ -374,8 +439,23 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     }, 0);
     contarZona();
   }
+  async function guardarBase() {
+    const L = ST.lider;
+    const d = String($('enLiderDeclarado').value).trim(), declarado = d === '' ? null : Math.max(0, Math.round(Number(d)));
+    if (!L.zona.size) return alert('Marque en el mapa al menos un puesto donde trabaja.');
+    if (!L.apoyos.length && !(declarado > 0)) return alert('Sume al menos una candidatura a la que le consiguió votos, o diga cuántos votos cree que mueve.');
+    const obj = { tipo: 'base', id: 'base', nombre: 'Su base propia', zona: [...L.zona.values()], apoyos: L.apoyos, declarado: Number.isFinite(declarado) ? declarado : null, manual: null };
+    const k = ST.aliados.findIndex(a => a.tipo === 'base');
+    if (k >= 0) ST.aliados[k] = obj;
+    else { if (ST.aliados.length >= E.MAX) return alert(`Por ahora se pueden sumar hasta ${E.MAX} entradas entre su base y sus aliados.`); ST.aliados.unshift(obj); }
+    guardar(); cerrarLider();
+    await calcular();
+    $('enBase').scrollIntoView({ behavior: 'instant', block: 'start' });
+    window.Candi?.decir?.('Listo: tu base quedó guardada solo en este navegador. Ojo con la cifra: mide lo que rindieron de más quienes apoyaste en tus puestos, no lo que tú dices que mueves.');
+  }
   async function guardarLider() {
     const L = ST.lider; if (!L) return;
+    if (L.modo === 'base') return guardarBase();
     const nombre = $('enLiderNombre').value.trim();
     if (!nombre) return alert('Póngale un nombre o apodo, para reconocerlo en la lista.');
     if (!L.zona.size) return alert('Marque en el mapa al menos un puesto donde trabaja.');
@@ -397,15 +477,19 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     if (!ST.aliados.length) {
       ST.lectura = null;
       lista.innerHTML = '<p class="helper">Todavía no hay aliados. Búsquelos por nombre arriba.</p>';
+      pintarBase(null);
       ['enTotalSec', 'enMapaSec', 'enSolapeSec', 'enNuevosSec'].forEach(id => $(id).classList.add('hidden'));
       $('enNota').innerHTML = nota(null);
       return;
     }
-    lista.innerHTML = '<p class="helper">Leyendo la votación de sus aliados, mesa por mesa…</p>';
+    lista.innerHTML = ST.aliados.some(a => a.tipo !== 'base') ? '<p class="helper">Leyendo la votación de sus aliados, mesa por mesa…</p>' : '';
+    if (ST.aliados.some(a => a.tipo === 'base')) { $('enBaseFila').innerHTML = '<p class="helper">Midiendo su base, puesto por puesto…</p>'; $('enBaseAcciones').classList.add('hidden'); }
     window.Candi?.calculo?.(true, '¡Estoy midiendo a tus aliados, mesa por mesa!');
     let L;
     try {
-      const comunaDe = ST.aliados.some(a => a.tipo === 'lider') ? E.comunaDesde(await cargarGeoref()) : null;
+      /* Los geodatos hacen falta para la comuna de la base y de los líderes, y
+         para nombrar los puestos del detalle. */
+      const comunaDe = ST.aliados.some(E.conZona) ? E.comunaDesde(await cargarGeoref()) : null;
       L = await E.evaluar(ST.aliados, { alcance: ST.alcance, lugar: ST.lugar, enAlcance: E.enAlcance, areaDe: (m, a) => P.lugar(E.areaDe(m, a)), propio: ST.propio, corpCampana: ST.corp, comunaDe });
     } catch (e) { lista.innerHTML = '<p class="helper">No pudimos leer la votación de sus aliados. Intente de nuevo.</p>'; return; }
     finally { window.Candi?.calculo?.(false); }
@@ -415,9 +499,67 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     $('enNota').innerHTML = nota(L);
   }
 
+  /* ── Su propia base ──────────────────────────────────────────────────
+     Va arriba, en su recuadro, y no en la lista de aliados: es el punto de
+     partida del candidato, no alguien que se lo presta. */
+  function pintarBase(L) {
+    const k = ST.aliados.findIndex(a => a.tipo === 'base');
+    $('enBaseAcciones').classList.toggle('hidden', k >= 0);
+    $('enBaseFila').innerHTML = k >= 0 && L?.filas[k] ? fichaBase(L.filas[k], k) : '';
+  }
+  function fichaBase(f, k) {
+    const al = f.al, mb = f.base, n = (al.zona || []).length, punto = `<span class="en-color" style="background:${colorDe(k)}"></span>`;
+    const r0 = x => num(Math.round(x));
+    const lecturas = (mb?.lecturas || []).map(x => {
+      const quien = esc(P.lugar(x.apoyo.nombre)), m = x.m, cab = `<b>${quien}</b> <small>${esc(rotulo(x.apoyo))}</small>`;
+      if (!m?.valida) return `<li>${cab}<br><span class="endoso-aviso">No se pudo medir: ${esc(m?.motivo || 'sin datos')}.</span></li>`;
+      const donde = m.base === 'comuna' ? 'el resto de su comuna' : 'el resto de su municipio';
+      let t = m.efecto > 0
+        ? `En sus ${num(m.nZona)} puestos sacó <b>${r0(m.obs)}</b> votos; votando como ${donde} habría sacado ${r0(m.esperado)}. Son <b>${r0(m.efecto)} de más</b> (± ${r0(1.96 * m.error)}).`
+        : `En sus ${num(m.nZona)} puestos sacó ${r0(m.obs)} votos, y votando como ${donde} habría sacado ${r0(m.esperado)}: ahí no se nota que usted le haya sumado.`;
+      if (x.r && m.efecto > 0 && x.ret) t += ` Llevado a 2027 (${num(x.ret.anos)} años después): entre ${r0(x.r[0])} y ${r0(x.r[2])}.`;
+      if (mb.nValidas > 1 && x.peso != null) t += ` Pesa el ${pct0(x.peso)} del resultado.`;
+      if (m.sinEleccion) t += `<br><span class="endoso-aviso">${num(m.sinEleccion)} de sus puestos no existían en esa elección: no entran.</span>`;
+      if (m.fueraTarjeton) t += `<br><span class="endoso-aviso">En ${num(m.fueraTarjeton)} de sus puestos no estaba en el tarjetón: no cuentan.</span>`;
+      /* La votación puesto por puesto: lo que se quiere ver de quien apoyó. */
+      const filas = (m.detalle || []).slice(0, 40).map(d => {
+        const g = ST.georef?.[d.code], dif = d.votos - d.esperado;
+        /* Los puestos rurales traen «NO APLICA» como barrio: ahí va la localidad. */
+        const barrio = g?.barrio && !/^no aplica$/i.test(String(g.barrio).trim()) ? g.barrio : String(g?.mesa?.comNom || '').replace(/^\d{2}(?=\S)/, '');
+        return `<tr><td>${esc(P.lugar(g?.nombre || d.code))}<br><small>${esc(P.lugar(barrio).replace(/\s+/g, ' '))}</small></td><td class="num">${num(d.votos)}</td><td class="num">${r0(d.esperado)}</td><td class="num">${dif >= 0 ? '+' : '−'}${r0(Math.abs(dif))}</td></tr>`;
+      }).join('');
+      const tabla = filas ? `<details style="margin-top:6px"><summary class="enlace-boton">Ver su votación puesto por puesto</summary><div style="overflow-x:auto"><table class="en-tabla"><thead><tr><th>Puesto</th><th class="num">Votos</th><th class="num">Esperado</th><th class="num">Diferencia</th></tr></thead><tbody>${filas}</tbody></table></div>${m.detalle.length > 40 ? `<p class="helper">Los 40 puestos con más diferencia de ${num(m.detalle.length)}.</p>` : ''}</details>` : '';
+      return `<li>${cab}<br>${t}${tabla}</li>`;
+    }).join('');
+    const cifras = f.terr > 0
+      ? `<div class="endoso-cifras"><span><b>${r0(f.terr)}</b> votos ${f.origen === 'declarado' ? 'que usted dice mover' : 'de efecto medido en su zona'}</span><span>= <b class="endoso-est">${num(f.est)}</b>${f.estBajo !== f.estAlto ? ` <small>(entre ${num(f.estBajo)} y ${num(f.estAlto)} en 2027)</small>` : ''}</span></div>`
+      : `<div class="endoso-cifras"><span>= <b class="endoso-est">0</b> <small>sin base medible todavía</small></span></div>`;
+    const varias = mb?.nValidas > 1 ? '<p class="helper" style="margin:8px 0 0">No se suman: si le consiguió votos al alcalde y a un concejal el mismo día, es la misma gente votando dos tarjetones. Son lecturas de una sola base, y se promedian; pesa más la que se pudo medir con más precisión.</p>' : '';
+    /* Con la localidad o comuna entera no queda vecindario con qué comparar y
+       se compara con toda la ciudad: la diferencia mezcla su trabajo con lo
+       fuerte que ya era esa candidatura ahí. */
+    const amplia = (mb?.lecturas || []).some(x => x.m?.valida && x.m.base === 'municipio')
+      ? '<p class="helper" style="margin:8px 0 0"><span class="endoso-aviso">Su zona ocupa toda su localidad o comuna, así que se compara con el resto del municipio. Parte de la diferencia puede ser lo fuerte que ya era cada candidatura en esa zona, sin usted. Con una zona más chica —los puestos donde de verdad trabaja— la comparación es más limpia.</span></p>' : '';
+    let dicho = '';
+    if (Number.isFinite(al.declarado) && al.declarado > 0) {
+      const parte = f.declaradoParte;
+      dicho = `<p class="helper" style="margin:6px 0 0">Dice mover <b>${num(al.declarado)}</b> votos${parte ? `: es el ${pct0(parte)} de los que votaron en esos puestos en 2023` : ''}.${f.origen === 'medido' ? ` La medición dice ${r0(f.terr)}: manda la medición.` : ''}</p>`;
+    }
+    return `<div class="endoso-fila">
+      <div class="endoso-fila-top"><div><b>${punto}Su base propia</b><small>${num(n)} puesto${n === 1 ? '' : 's'} · ${num((al.apoyos || []).length)} candidatura${(al.apoyos || []).length === 1 ? '' : 's'} apoyada${(al.apoyos || []).length === 1 ? '' : 's'}</small></div><button type="button" class="endoso-x" onclick="EN.quitar(${k})" aria-label="Quitar su base">×</button></div>
+      ${cifras}
+      <p class="helper" style="margin:4px 0 6px">${esc(fuenteDe(f))}.</p>
+      ${lecturas ? `<ul class="en-lecturas">${lecturas}</ul>` : ''}
+      ${varias}${amplia}${dicho}
+      <div class="en-acciones"><button type="button" class="enlace-boton" onclick="EN.editarBase()">editar zona y candidaturas</button></div>
+    </div>`;
+  }
+
   function pintarFichas(L) {
-    $('enLista').innerHTML = L.filas.map((f, k) => {
+    pintarBase(L);
+    const html = L.filas.map((f, k) => {
       const al = f.al, punto = `<span class="en-color" style="background:${colorDe(k)}"></span>`;
+      if (al.tipo === 'base') return '';
       if (al.tipo === 'lider') return fichaLider(f, k, L);
       if (f.error) return `<div class="endoso-fila"><div class="endoso-fila-top"><b>${punto}${esc(al.nombre)}</b><button type="button" class="endoso-x" onclick="EN.quitar(${k})" aria-label="Quitar">×</button></div><p class="helper">No pudimos leer la votación de esta candidatura.</p></div>`;
       const par = f.par;
@@ -434,6 +576,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
         ${Number.isFinite(f.solape) && f.solape > .05 ? `<p class="helper">Hasta el ${pct0(f.solape)} de sus votos está en puestos donde usted ya saca votos: parte de ese endoso puede ser voto que ya tiene.</p>` : ''}
       </div>`;
     }).join('');
+    $('enLista').innerHTML = html || '<p class="helper">Todavía no hay aliados. Búsquelos por nombre arriba.</p>';
   }
 
   function fichaLider(f, k, L) {
@@ -470,7 +613,9 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     $('enTotal').textContent = num(L.total);
     $('enTotalSub').textContent = L.bajo === L.alto ? 'votos, como techo' : `votos, punto medio · entre ${num(L.bajo)} y ${num(L.alto)}`;
     $('enTecho').textContent = num(L.techo);
-    $('enTechoSub').textContent = `votos de sus aliados en ${L.lugar}`;
+    const hayBase = ST.aliados.some(a => a.tipo === 'base');
+    const nAl = ST.aliados.filter(a => a.tipo !== 'base').length;
+    $('enTechoSub').textContent = `votos ${hayBase ? (nAl ? 'de su base y sus aliados' : 'de efecto medido de su base') : 'de sus aliados'} en ${L.lugar}`;
     const meta = ST.meta;
     $('enMetaCaja').classList.toggle('hidden', !meta);
     ['enBarraCaja', 'enBarraEt'].forEach(id => $(id).classList.toggle('hidden', !meta));
@@ -481,12 +626,17 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
       $('enBarra').style.width = `${Math.min(100, Math.max(1, parte * 100))}%`;
       $('enBarraEt').textContent = parte >= 1 ? 'el endoso estimado supera la meta: revise si los aliados se pisan' : `faltarían ${num(meta - L.total)} votos si todo el endoso llegara`;
     }
-    const n = ST.aliados.length;
-    $('enTotalTitulo').textContent = L.bajo === L.alto ? `${n === 1 ? 'Su aliado le puede' : `Sus ${n} aliados le pueden`} pasar hasta ${num(L.total)} votos.` : `${n === 1 ? 'Su aliado le puede' : `Sus ${n} aliados le pueden`} pasar entre ${num(L.bajo)} y ${num(L.alto)} votos.`;
+    const n = ST.aliados.filter(a => a.tipo !== 'base').length;
+    const cuanto = L.bajo === L.alto ? `hasta ${num(L.total)} votos` : `entre ${num(L.bajo)} y ${num(L.alto)} votos`;
+    $('enTotalTitulo').textContent = !hayBase ? `${n === 1 ? 'Su aliado le puede' : `Sus ${n} aliados le pueden`} pasar ${cuanto}.`
+      : !n ? `Su propia base: ${cuanto}.`
+      : `Su base y ${n === 1 ? 'su aliado' : `sus ${n} aliados`} suman ${cuanto}.`;
     const sinMedir = L.filas.filter(f => f.fuente === 'retencion').length;
     const medidos = L.filas.filter(f => f.fuente === 'medida' || f.fuente === 'regresion' || (f.fuente === 'lider' && f.origen === 'medido')).length, conReg = L.filas.filter(f => f.fuente === 'regresion').length;
-    $('enTotalCopy').innerHTML = (medidos ? `${medidos === 1 ? 'Una tasa sale medida' : `${medidos} tasas salen medidas`} con a quién apoyaron antes${conReg ? ` (${conReg === medidos ? (conReg === 1 ? 'con' : 'todas con') : `${conReg} con`} regresión puesto a puesto)` : ''}.` : 'Ninguna tasa está medida con a quién apoyaron antes.')
-      + (sinMedir ? ` ${sinMedir === 1 ? 'Un aliado se estima' : `${sinMedir} aliados se estiman`} con lo que conserva de su propio voto quien repite en su corporación: es lo más que podría mover.` : '')
+    const fb = L.filas.find(f => f.al.tipo === 'base');
+    const baseTxt = !fb ? '' : fb.origen === 'medido' ? `Su base sale de lo que rindieron de más en su zona ${fb.base.nValidas === 1 ? 'la candidatura' : `las ${fb.base.nValidas} candidaturas`} que apoyó, desgastado a 2027. ` : fb.origen === 'declarado' ? 'Su base es lo que usted dice que mueve, sin medir. ' : 'En su zona no se nota que las candidaturas que apoyó hayan rendido de más. ';
+    $('enTotalCopy').innerHTML = baseTxt + (!n ? '' : medidos ? `${medidos === 1 ? 'Una tasa sale medida' : `${medidos} tasas salen medidas`} con a quién apoyaron antes${conReg ? ` (${conReg === medidos ? (conReg === 1 ? 'con' : 'todas con') : `${conReg} con`} regresión puesto a puesto)` : ''}.` : 'Ninguna tasa está medida con a quién apoyaron antes.')
+      + (n && sinMedir ? ` ${sinMedir === 1 ? 'Un aliado se estima' : `${sinMedir} aliados se estiman`} con lo que conserva de su propio voto quien repite en su corporación: es lo más que podría mover.` : '')
       + ' El rango sale de cuánto varía esa retención entre personas: el extremo bajo es el cuarto que menos conserva, el alto el que más.'
       + (L.filas.filter(f => !f.error && f.terr).length > 1 ? dobleTexto(L) : '');
   }
@@ -520,7 +670,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     $('enNuevosCopy').innerHTML = ST.propio
       ? `El <b>${pct0(enNuevos / Math.max(1, L.total))}</b> del endoso cae en puestos donde usted sacó menos votos de los que le pueden pasar ahí: esos son votos nuevos, no los que ya tiene. Los puestos marcados «nuevo» son donde conviene que el aliado ponga la cara.`
       : 'Ordenados por cuánto le pueden pasar sus aliados en cada puesto.';
-    const nom = i => esc(P.lugar(L.filas[i]?.al?.nombre || ''));
+    const nom = i => esc(nombreFila(L.filas[i]));
     $('enNuevosFilas').innerHTML = ST.filasNuevos.slice(0, 25).map((p, j) => {
       const top = Object.entries(p.porAliado).sort((a, b) => b[1] - a[1])[0];
       const g = ST.georef?.[p.code];
@@ -559,7 +709,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     const pares = E.solapes(L), sec = $('enSolapeSec');
     if (!pares.length) { sec.classList.add('hidden'); return; }
     sec.classList.remove('hidden');
-    const nom = i => esc(P.lugar(L.filas[i].al.nombre));
+    const nom = i => esc(nombreFila(L.filas[i]));
     $('enSolapes').innerHTML = pares.slice(0, 15).map(x => `<li><span class="arq-punto" style="background:${x.coincidencia >= .6 ? '#c88a2e' : 'var(--green)'}"></span><b>${pct0(x.coincidencia)}</b> ${nom(x.i)} <span style="color:var(--muted)">y</span> ${nom(x.j)}<em>${num(x.puestos)} puestos</em></li>`).join('');
     const fuertes = pares.filter(x => x.coincidencia >= .6).length;
     $('enSolapeCopy').innerHTML = `Para cada par, qué parte de los votos del más chico cae en puestos donde el otro también saca votos. ${fuertes ? `<b>${num(fuertes)} ${fuertes === 1 ? 'par se pisa' : 'pares se pisan'}</b> en más del 60 %: ahí sumarlos es contar dos veces a buena parte de la misma gente, y conviene que trabajen territorios distintos.` : 'Ningún par se pisa en más del 60 %: sus territorios se complementan.'} Es geografía, no votantes: dice dónde puede haber doble conteo, no cuánto lo hay.`;
@@ -573,7 +723,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     const max = Math.max(1, ...L.areas.map(a => a.v));
     $('enAreasTitulo').textContent = ST.alcance?.tipo === 'departamento' ? 'Por municipio' : ST.alcance?.tipo === 'localidad' ? 'Por puesto' : 'Por localidad o comuna';
     $('enAreas').innerHTML = L.areas.slice(0, 12).map(a => `<li><span class="arq-punto" style="background:var(--green)"></span><b>${num(a.v)}</b> ${esc(a.nombre)}<em>${Math.round(a.v / max * 100)} %</em></li>`).join('');
-    $('enLeyenda').innerHTML = L.filas.map((f, k) => f.error ? '' : `<span><span class="en-color" style="background:${colorDe(k)}"></span>${esc(P.lugar(f.al.nombre))}</span>`).join('');
+    $('enLeyenda').innerHTML = L.filas.map((f, k) => f.error ? '' : `<span><span class="en-color" style="background:${colorDe(k)}"></span>${esc(nombreFila(f))}</span>`).join('');
 
     if (!ST.georef) { try { ST.georef = await EL.puestos(); } catch { ST.georef = {}; } }
     if (!ST.mapa) {
@@ -586,7 +736,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     const tope = Math.max(1, ...conPunto.map(x => x.p.total));
     ST.capa = window.L.featureGroup(conPunto.map(({ p, g }) => {
       const partes = Object.entries(p.porAliado).sort((a, b) => b[1] - a[1]), dom = Number(partes[0][0]);
-      const detalle = partes.slice(0, 3).map(([i, v]) => `${esc(P.lugar(L.filas[i].al.nombre))}: ${num(Math.round(v))}`).join('<br>');
+      const detalle = partes.slice(0, 3).map(([i, v]) => `${esc(nombreFila(L.filas[i]))}: ${num(Math.round(v))}`).join('<br>');
       return window.L.circleMarker([g.lat, g.lng], { radius: 3 + 15 * Math.sqrt(p.total / tope), color: '#fff', weight: 1, fillColor: colorDe(dom), fillOpacity: .78 })
         .bindTooltip(`<b>${esc(P.lugar(g.nombre || p.nombre))}</b><br>${esc(P.lugar(g.barrio || p.comNom || p.munNom))}<br><b>${num(Math.round(p.total))}</b> votos de endoso (punto medio)${p.aliados > 1 ? `, ya sin contar dos veces a quien votó por ${p.aliados === 2 ? 'los dos' : `varios de sus ${p.aliados} aliados`}` : ''}<br>${detalle}`, { sticky: true, className: 'tp' });
     })).addTo(ST.mapa);
@@ -634,6 +784,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
 
   $('enCsv').addEventListener('click', descargarCsv);
   $('enNuevoLider').addEventListener('click', () => abrirLider(null));
+  $('enNuevaBase').addEventListener('click', () => abrirLider(null, 'base'));
   $('enLiderCancelar').addEventListener('click', cerrarLider);
   $('enLiderGuardar').addEventListener('click', guardarLider);
   $('enLiderComuna').addEventListener('change', e => {

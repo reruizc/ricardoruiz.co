@@ -164,6 +164,29 @@ ok(E.corpRetencion({ corp: 'CÁMARA · ANTIOQUIA · 2022' }) === 'camara' && E.c
   const mB2 = mB.map(x => ({ ...x, v: 100 }));
   const L9 = await E.evaluar([lider], { alcance, enAlcance, ...o, mesasDe: async () => mB2, retencion: RET });
   ok(L9.filas[0].fuente === 'lider' && L9.filas[0].lider.efecto === 0 && L9.total === 0, 'líder medido sin efecto: cero, y se dice');
+
+  /* Su propia base (dic-2026): el candidato marca su zona y dice a quién le
+     consiguió votos. En la misma zona: un concejal 2023 que sacó 400 de más
+     (como el líder) y una alcaldía 2019 donde no se nota nada. No se suman:
+     se promedian (los dos con error 0 pesan igual), cada uno desgastado a su
+     distancia de 2027 → (180 · 260 · 360 + 0 · 0 · 0) / 2. */
+  const apoyo2 = { slug: 'ALC2019-16-1-9-9', nombre: 'ALCALDE', corp: 'ALCALDÍA · BOGOTÁ · 2019', dataUrl: 'B2' };
+  const ob = { ...o, mesasDe: async u => u === 'B2' ? mB2 : mB };
+  const baseP = { tipo: 'base', id: 'base', nombre: 'Su base propia', zona, apoyos: [apoyo, apoyo2], declarado: null, manual: null };
+  const mb = await E.medirBase(baseP, { ...ob, retencion: RET });
+  ok(mb.valida && mb.nValidas === 2 && cerca(mb.efecto, 200) && mb.r.join() === '90,130,180', `base propia: dos lecturas de la misma base se promedian, no se suman (${mb.r.join(' · ')})`);
+  ok(mb.lecturas[0].ret.medida === 4 && mb.lecturas[1].ret.medida === 8, 'base propia: cada candidatura apoyada se desgasta a su propia distancia de 2027');
+  const LB = await E.evaluar([baseP], { alcance, enAlcance, ...ob, retencion: RET, corpCampana: 'concejo' });
+  const fb = LB.filas[0];
+  ok(fb.fuente === 'base' && fb.terr === 200 && fb.estBajo === 90 && fb.est === 130 && fb.estAlto === 180 && LB.total === 130, `base propia: entra al total como un aliado más (${fb.estBajo} · ${fb.est} · ${fb.estAlto})`);
+  ok(cerca(LB.puestos.reduce((t, p) => t + p.total, 0), 130) && LB.puestos.length === 2, 'base propia: se reparte en los puestos donde se notó');
+  const LB2 = await E.evaluar([{ ...baseP, apoyos: [apoyo2] }], { alcance, enAlcance, ...ob, retencion: RET });
+  ok(LB2.filas[0].fuente === 'base' && LB2.total === 0, 'base propia medida sin efecto: cero, y se dice');
+  const LB3 = await E.evaluar([{ ...baseP, apoyos: [], declarado: 300 }], { alcance, enAlcance, ...ob, retencion: RET, corpCampana: 'concejo' });
+  ok(LB3.filas[0].fuente === 'declarado' && LB3.total === 300, 'base propia sin candidaturas apoyadas: solo lo declarado, rotulado');
+  ok((await E.medirBase({ ...baseP, zona: [] }, ob)).valida === false && E.conZona(baseP) && E.conZona(lider) && !E.conZona({ tipo: undefined }), 'base propia: sin zona no se mide; la base y el líder usan comunas');
+  const LB4 = await E.evaluar([baseP, lider], { alcance, enAlcance, ...ob, retencion: RET, corpCampana: 'concejo' });
+  ok(LB4.filas.map(f => f.fuente).join() === 'base,lider' && LB4.total < 130 + 260, `base y aliados en los mismos puestos: la unión no los cuenta dos veces (${LB4.total} < ${130 + 260})`);
 }
 
 /* La meta escalón por escalón (fase 7). El CRM guarda los escalones con la
