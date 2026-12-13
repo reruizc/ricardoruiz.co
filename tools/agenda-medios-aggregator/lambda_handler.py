@@ -37,7 +37,15 @@ WINDOWS = {
 }
 TOP_WORDS = 50
 TOP_ACTORES = 30
-TOP_HEADLINES = 20
+TOP_HEADLINES = int(os.environ.get("AGENDA_TOP_TITULARES", "20"))
+
+# AGENDA_PUBLICO_PREFIX → además de escribir en agregados/ (privado), copia
+# los mismos archivos a un prefijo que la bucket policy ya sirve en público,
+# para que una página estática los lea. AGENDA_PUBLICO_SUBS limita qué
+# subcarpetas se copian ("bogota,medellin,cali,nacional"; "-" = el general).
+# Sin la variable, nada cambia (el módulo 07 de Medellín no la usa).
+PUBLICO_PREFIX = os.environ.get("AGENDA_PUBLICO_PREFIX", "").strip().rstrip("/")
+PUBLICO_SUBS = {s.strip() for s in os.environ.get("AGENDA_PUBLICO_SUBS", "").split(",") if s.strip()}
 MIN_WORD_LEN = 4
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -59,6 +67,28 @@ STOPWORDS |= {
 # AGENDA_POR_CIUDAD=1 → además del agregado general, escribe los mismos
 # archivos por ciudad en agregados/{ciudad}/ (usa el campo "ciudad" del evento).
 POR_CIUDAD = os.environ.get("AGENDA_POR_CIUDAD", "") == "1"
+
+# AGENDA_GENERALISTAS = "minuto30,lalibertad,…" → medios de una ciudad que
+# publican de todo (Minuto30: 15% de sus notas nombran Medellín). Sus notas
+# cuentan para la ciudad solo si la nombran (AGENDA_CIUDAD_POR_TEXTO). Con
+# AGENDA_POR_CIUDAD, cada ciudad sale en DOS lecturas:
+#   {ciudad}/         qué se dice DE la ciudad (lo que usa el monitor)
+#   {ciudad}-medios/  de qué hablan SUS medios, todo lo que publican
+GENERALISTAS = {m.strip() for m in os.environ.get("AGENDA_GENERALISTAS", "").split(",") if m.strip()}
+
+# AGENDA_CIUDAD_POR_TEXTO = {"bogota": "regex"} → una nota de un medio
+# NACIONAL también cuenta para la ciudad si su titular o su enlace la nombra.
+# Los nacionales (La FM, Infobae, Caracol) no tienen sección por ciudad pero
+# escriben «bogota» en el enlace de cada nota de la ciudad. Se aplica al leer,
+# así que vale también para lo ya guardado.
+def _patrones_ciudad():
+    try:
+        crudo = json.loads(os.environ.get("AGENDA_CIUDAD_POR_TEXTO", "") or "{}")
+        return {c: re.compile(rx, re.IGNORECASE) for c, rx in crudo.items()}
+    except Exception as e:
+        print(f"[config] AGENDA_CIUDAD_POR_TEXTO inválido: {e}")
+        return {}
+CIUDAD_POR_TEXTO = _patrones_ciudad()
 
 # Letras ES (con tildes y ñ). Tokens = secuencias de letras.
 TOKEN_RE = re.compile(r"[A-Za-zÁÉÍÓÚáéíóúÑñÜü]+")
@@ -151,18 +181,33 @@ def read_events(s3, keys, cutoff_iso):
             if not eid:
                 continue
             ciudad = ev.get("ciudad")
+            # La regla solo aplica a la ciudad: lo nacional de Blu sigue siendo nacional.
+            propia = bool(ciudad) and (ciudad == "nacional" or ev.get("medio") not in GENERALISTAS)
             if eid in seen_ids:
                 # La misma nota puede venir por el feed nacional y el de la
                 # ciudad: se cuenta una vez pero queda en las dos ciudades.
-                previas = by_id[eid].setdefault("ciudades", [])
-                if ciudad and ciudad not in previas:
-                    previas.append(ciudad)
+                base = by_id[eid]
+                if propia and ciudad not in base.setdefault("ciudades", []):
+                    base["ciudades"].append(ciudad)
+                if ciudad and ciudad not in base.setdefault("medios_de", []):
+                    base["medios_de"].append(ciudad)
                 continue
             seen_ids.add(eid)
-            if ciudad:
+            if propia:
                 ev["ciudades"] = [ciudad]
+            if ciudad:
+                ev["medios_de"] = [ciudad]
             by_id[eid] = ev
             out.append(ev)
+    for ev in out:
+        if not CIUDAD_POR_TEXTO:
+            break
+        texto = f"{ev.get('titulo') or ''} {ev.get('url') or ''}"
+        for c, rx in CIUDAD_POR_TEXTO.items():
+            if rx.search(texto):
+                lista = ev.setdefault("ciudades", [])
+                if c not in lista:
+                    lista.append(c)
     return out
 
 
@@ -252,6 +297,157 @@ def compute_words(events):
     return counter.most_common(TOP_WORDS)
 
 
+# ── Historias: los temas concretos del día, sin modelo ──────────────────────
+# La nube dice qué PALABRAS pesan; esto dice qué ASUNTOS se repiten. Agrupa
+# los titulares que comparten una misma expresión de dos palabras con
+# contenido («calidad del aire», «metro de Bogotá») y solo la cuenta como
+# historia si la publicaron al menos dos medios distintos: una nota que un
+# solo medio repite no es un tema de conversación. Corre sin DeepSeek, así
+# que sigue funcionando aunque la cuenta del modelo esté sin saldo.
+TOP_HISTORIAS = 12
+GENERICOS = {
+    ("fin", "semana"), ("este", "ano"), ("esta", "semana"), ("ultimas", "horas"),
+    ("primera", "vez"), ("redes", "sociales"), ("anos", "edad"), ("hace", "anos"),
+    ("cada", "vez"), ("otra", "vez"), ("mismo", "tiempo"), ("video", "viral"),
+    ("noche", "resultado"), ("resultado", "sorteo"), ("ultimo", "sorteo"),
+}
+# Titulares de servicio que se repiten a diario en todos los medios y no son
+# conversación: loterías, horóscopo, pico y placa del día.
+RUIDO_TITULO = re.compile(
+    r"\b(sorteo|loter[ií]a|chance|baloto|hor[óo]scopo|pico y placa hoy|signo zodiacal)\b",
+    re.IGNORECASE)
+
+
+def compute_historias(events, enriched_idx=None):
+    docs, vistos = [], set()
+    for ev in events:
+        titulo = (ev.get("titulo") or "").strip()
+        clave = strip_accents(titulo.lower())
+        if not titulo or clave in vistos or RUIDO_TITULO.search(titulo):
+            continue
+        vistos.add(clave)
+        limpio = URL_RE.sub(" ", titulo)
+        toks = [(m.group().lower(), m.start(), m.end()) for m in TOKEN_RE.finditer(limpio)]
+        buenos = [t for t in toks if good_token(t[0])]
+        pares = {}
+        for a, b in zip(buenos, buenos[1:]):
+            # Admite hasta dos palabras vacías en medio («calidad del aire»,
+            # «metro de la ciudad»), no más: si no, juntaría palabras sueltas.
+            entre = sum(1 for t in toks if a[2] <= t[1] < b[1])
+            if entre > 2:
+                continue
+            k = (strip_accents(a[0]), strip_accents(b[0]))
+            if k in GENERICOS:
+                continue
+            pares[k] = limpio[a[1]:b[2]]
+        docs.append((ev, pares, {strip_accents(t[0]) for t in buenos}))
+
+    indice, formas = {}, {}
+    for i, (_, pares, _t) in enumerate(docs):
+        for k, forma in pares.items():
+            indice.setdefault(k, set()).add(i)
+            formas.setdefault(k, Counter())[forma] += 1
+
+    def medios_de(ids):
+        return {docs[i][0].get("medio") for i in ids}
+
+    def etiqueta(k):
+        f = formas[k].most_common(1)[0][0]
+        return f[:1].upper() + f[1:]
+
+    cands = [k for k, ids in indice.items() if len(ids) >= 2 and len(medios_de(ids)) >= 2]
+    cands.sort(key=lambda k: (len(medios_de(indice[k])), len(indice[k])), reverse=True)
+
+    grupos, usados = [], set()
+    for k in cands:
+        ids = indice[k]
+        destino = None
+        for g in grupos:
+            if len(ids & g["ids"]) >= max(1, 0.5 * min(len(ids), len(g["ids"]))):
+                destino = g
+                break
+        if destino is not None:
+            destino["ids"] |= ids
+            if len(destino["claves"]) < 4:
+                destino["claves"].append(etiqueta(k))
+            continue
+        libres = ids - usados
+        if len(libres) < 2 or len(medios_de(libres)) < 2:
+            continue
+        grupos.append({"ids": set(ids), "claves": [etiqueta(k)]})
+        usados |= ids
+        if len(grupos) >= TOP_HISTORIAS * 2:
+            break
+
+    # Segunda pasada: una misma historia escrita de dos formas («Noemí» y
+    # «Nohemí», «MinMinas» y «ministra de Minas») queda en dos grupos sin
+    # titulares en común. Se unen si sus núcleos —las palabras que están en
+    # la mitad o más de sus titulares— comparten tres palabras o más.
+    def nucleo(ids):
+        c = Counter(t for i in ids for t in docs[i][2])
+        return {t for t, n in c.items() if n >= max(2, len(ids) / 2)}
+    def palabras(texto):
+        return {strip_accents(m.group().lower()) for m in TOKEN_RE.finditer(texto) if good_token(m.group().lower())}
+    unidos = True
+    while unidos:
+        unidos = False
+        for a in range(len(grupos)):
+            for b in range(a + 1, len(grupos)):
+                comun = nucleo(grupos[a]["ids"]) & nucleo(grupos[b]["ids"])
+                # Tres palabras de núcleo en común, o dos si una de ellas está
+                # en las dos etiquetas («cámaras de fotomultas» y «cámaras de
+                # fotodetección» son la misma noticia).
+                en_etiquetas = comun & palabras(grupos[a]["claves"][0]) & palabras(grupos[b]["claves"][0])
+                comparten = grupos[a]["ids"] & grupos[b]["ids"]
+                if comparten or len(comun) >= 3 or (len(comun) >= 2 and en_etiquetas):
+                    grupos[a]["ids"] |= grupos[b]["ids"]
+                    grupos[a]["claves"] += [c for c in grupos[b]["claves"] if c not in grupos[a]["claves"]]
+                    del grupos[b]
+                    unidos = True
+                    break
+            if unidos:
+                break
+
+    def mejor_etiqueta(g):
+        # La expresión que aparece en más titulares del grupo; a igualdad, la
+        # más rara en toda la ventana (es la más específica).
+        cuenta = {}
+        for k in indice:
+            if etiqueta(k) in g["claves"]:
+                cuenta[etiqueta(k)] = (len(indice[k] & g["ids"]), -len(indice[k]))
+        return max(g["claves"], key=lambda c: cuenta.get(c, (0, 0)))
+
+    salida = []
+    for g in grupos:
+        principal = mejor_etiqueta(g)
+        g["claves"] = [principal] + [c for c in g["claves"] if c != principal][:3]
+        evs = sorted((docs[i][0] for i in g["ids"]),
+                     key=lambda e: e.get("fecha_pub") or e.get("fecha_capturada") or "",
+                     reverse=True)
+        fechas = [e.get("fecha_pub") or e.get("fecha_capturada") or "" for e in evs]
+        sent, temas = Counter(), Counter()
+        if enriched_idx:
+            for e in evs:
+                enr = enriched_idx.get(e.get("id"))
+                if enr:
+                    sent[enr["sentimiento"]] += 1
+                    temas[enr["tema"]] += 1
+        salida.append({
+            "etiqueta": g["claves"][0],
+            "claves": g["claves"][1:],
+            "n": len(evs),
+            "medios": sorted(medios_de(g["ids"])),
+            "primera": min(f for f in fechas if f) if any(fechas) else None,
+            "ultima": max(fechas) if any(fechas) else None,
+            "tema": temas.most_common(1)[0][0] if temas else None,
+            "sentimientos": dict(sent),
+            "titulares": [{"titulo": e.get("titulo"), "medio": e.get("medio"),
+                           "url": e.get("url"), "fecha_pub": e.get("fecha_pub")} for e in evs[:6]],
+        })
+    salida.sort(key=lambda h: (len(h["medios"]), h["n"], h["ultima"] or ""), reverse=True)
+    return salida[:TOP_HISTORIAS]
+
+
 def compute_medios(events):
     c = Counter(ev.get("medio") for ev in events if ev.get("medio"))
     total = sum(c.values()) or 1
@@ -282,19 +478,35 @@ def compute_titulares(events, enriched_idx=None):
                 item["actores"] = enr["actores"]
                 item["tema"] = enr["tema"]
                 item["sentimiento"] = enr["sentimiento"]
+                if "es_local" in enr:
+                    item["es_local"] = enr["es_local"]
         out.append(item)
     return out
 
 
+def _publicar(name):
+    if not PUBLICO_PREFIX:
+        return False
+    sub = name.split("/", 1)[0] if "/" in name else "-"
+    return not PUBLICO_SUBS or sub in PUBLICO_SUBS
+
+
 def write_json(s3, name, body):
     key = f"{OUT_PREFIX}/{name}"
+    data = json.dumps(body, ensure_ascii=False).encode("utf-8")
     s3.put_object(
         Bucket=S3_BUCKET,
         Key=key,
-        Body=json.dumps(body, ensure_ascii=False).encode("utf-8"),
+        Body=data,
         ContentType="application/json",
         CacheControl="public, max-age=300",
     )
+    if _publicar(name):
+        try:
+            s3.put_object(Bucket=S3_BUCKET, Key=f"{PUBLICO_PREFIX}/{name}", Body=data,
+                          ContentType="application/json", CacheControl="public, max-age=300")
+        except Exception as e:  # la copia pública nunca tumba el agregado privado
+            print(f"[publico] FAIL {name}: {type(e).__name__}: {e}")
     return key
 
 
@@ -351,6 +563,13 @@ def escribir_ventanas(s3, all_events, enriched_idx, now, sub, out_paths):
         out_paths.append(write_json(s3, f"{sub}titulares-{win}.json", titulares))
         out_paths.append(write_json(s3, f"{sub}actores-{win}.json", actores))
         out_paths.append(write_json(s3, f"{sub}temas-{win}.json", temas))
+        historias = compute_historias(events, enriched_idx)
+        out_paths.append(write_json(s3, f"{sub}historias-{win}.json", {
+            "ventana": win,
+            "generado_en": now.isoformat(),
+            "n_eventos": n_eventos,
+            "historias": historias,
+        }))
         summary[win] = {
             "eventos": n_eventos,
             "palabras": len(nube["palabras"]),
@@ -387,6 +606,11 @@ def run():
         for c in ciudades:
             evs = [e for e in all_events if c in e.get("ciudades", [])]
             summary[c] = escribir_ventanas(s3, evs, enriched_idx, now, f"{c}/", out_paths)
+        if GENERALISTAS:
+            propias = sorted({c for e in all_events for c in e.get("medios_de", []) if c != "nacional"})
+            for c in propias:
+                evs = [e for e in all_events if c in e.get("medios_de", [])]
+                summary[f"{c}-medios"] = escribir_ventanas(s3, evs, enriched_idx, now, f"{c}-medios/", out_paths)
 
     return {
         "generado_en": now.isoformat(),

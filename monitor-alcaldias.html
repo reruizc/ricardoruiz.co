@@ -158,7 +158,7 @@
   const ESCUCHA = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output/escucha/noticias/';
   const SECTOR = { izquierda:['Izquierda','var(--izq)'], centro:['Centro','var(--cen)'], derecha:['Derecha','var(--der)'], 'sin dato':['Sin dato','var(--sd)'] };
   const PALETA = ['#5b86ff','#ef5b4c','#e0b13c','#4ade80','#c084fc','#22d3ee','#f97316','#f472b6','#a3e635','#94a3b8','#fde047'];
-  let D = null, ciudad = qs.get('c') || 'bogota', orden = 'n7';
+  let D = null, ciudad = qs.get('c') || 'bogota', orden = 'n7', lente = 'sobre';
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmtF = iso => { const d = new Date(iso); return d.toLocaleDateString('es-CO',{day:'numeric',month:'short'}); };
@@ -264,6 +264,10 @@
           <div class="card" id="agenda-card" style="display:none">
             <h2>Agenda de la ciudad</h2>
             <div class="q">De qué se habla hoy, lo cubran o no los candidatos</div>
+            <div class="orden" id="lente">
+              <button data-l="sobre" class="${lente==='sobre'?'on':''}" title="Notas que nombran la ciudad, de medios locales o nacionales">Sobre la ciudad</button>
+              <button data-l="medios" class="${lente==='medios'?'on':''}" title="Todo lo que publican los medios de la ciudad, sea o no de la ciudad">Sus medios</button>
+            </div>
             <ul class="hist" id="agenda"></ul>
             <p class="nota" id="agenda-nota"></p>
           </div>
@@ -273,6 +277,7 @@
       </div>`;
 
     $('orden').querySelectorAll('button').forEach(b => b.onclick = () => { orden = b.dataset.o; render(); });
+    $('lente').querySelectorAll('button').forEach(b => b.onclick = () => { lente = b.dataset.l; render(); });
     $('filas').querySelectorAll('.cand-top').forEach(el => el.onclick = () => el.parentElement.classList.toggle('open'));
     pintarTrends(c);
     agenda(c);
@@ -315,14 +320,15 @@
     // pocos medios y no hay temas, se muestran sus últimos titulares.
     try{
       const corte = iso => new Date(iso).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-      const r = await fetch(ESCUCHA + c.id + '/historias-24h.json', {cache:'no-store'});
+      const sub = c.id + (lente === 'medios' ? '-medios' : '');
+      const r = await fetch(ESCUCHA + sub + '/historias-24h.json', {cache:'no-store'});
       if(!r.ok) return;
       const h = await r.json();
-      if(ciudad !== c.id) return;
+      if(ciudad !== c.id || sub !== c.id + (lente === 'medios' ? '-medios' : '')) return;
       const temas = (h.historias||[]).slice(0,6);
       let html = temas.map(x => `<li><div class="e">${esc(x.etiqueta)}</div><div class="m">${x.n} notas · ${(x.medios||[]).length} medios</div></li>`).join('');
       if(temas.length < 3){
-        const rt = await fetch(ESCUCHA + c.id + '/titulares-24h.json', {cache:'no-store'});
+        const rt = await fetch(ESCUCHA + sub + '/titulares-24h.json', {cache:'no-store'});
         if(rt.ok && ciudad === c.id){
           const t = (await rt.json()).titulares || [];
           html += t.slice(0, 8 - temas.length).map(x => `<li><div class="e" style="font-weight:300"><a href="${esc(x.url)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(x.titulo)}</a></div><div class="m">${esc(x.medio)}</div></li>`).join('');
@@ -330,7 +336,7 @@
       }
       if(!html) return;
       $('agenda').innerHTML = html;
-      $('agenda-nota').textContent = `${h.n_eventos} notas de medios de la ciudad en 24 horas · corte ${corte(h.generado_en)}` + (temas.length < 3 ? ' · Pocos temas compartidos entre medios: se muestran los últimos titulares' : '');
+      $('agenda-nota').textContent = `${h.n_eventos} notas ${lente==='medios' ? 'de los medios de la ciudad' : 'que nombran la ciudad'} en 24 horas · corte ${corte(h.generado_en)}` + (temas.length < 3 ? ' · Pocos temas compartidos entre medios: se muestran los últimos titulares' : '');
       $('agenda-card').style.display = '';
     }catch(e){}
   }
