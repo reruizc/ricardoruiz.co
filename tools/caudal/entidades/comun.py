@@ -41,6 +41,25 @@ def limpio(s):
     return re.sub(r'\s+', ' ', s).strip()
 
 
+# Sitios del Estado que renuevan su certificado y dejan de mandar el
+# intermedio (DNP, dic-2026: GoDaddy DV R1v1). El navegador lo baja solo; curl
+# no, y responde rc=60. Ante ese error se reintenta con las raíces del sistema
+# + estos intermedios públicos: la cadena se sigue verificando completa hasta
+# una raíz de confianza, no se apaga ninguna verificación.
+INTERMEDIOS = HERE / 'intermedios.pem'
+_BUNDLE = None
+
+
+def _bundle():
+    global _BUNDLE
+    if _BUNDLE is None:
+        f = tempfile.NamedTemporaryFile('wb', suffix='.pem', delete=False)
+        f.write(Path('/etc/ssl/cert.pem').read_bytes() + b'\n' + INTERMEDIOS.read_bytes())
+        f.close()
+        _BUNDLE = f.name
+    return _BUNDLE
+
+
 def curl(url, accept=None, salida=None, timeout=60, intentos=3):
     """GET con curl (esquiva el TLS de python sin certifi, igual que el resto
     del proyecto). Reintenta: los SharePoint públicos dan 503 sueltos."""
@@ -58,6 +77,9 @@ def curl(url, accept=None, salida=None, timeout=60, intentos=3):
         if r.returncode == 0 and code == '200':
             return '' if salida else out[:-3]
         ultimo = f'rc={r.returncode} http={code}'
+        if r.returncode == 60 and '--cacert' not in cmd and INTERMEDIOS.exists():
+            cmd[1:1] = ['--cacert', _bundle()]      # falta el intermedio: reintento ya, sin esperar
+            continue
         time.sleep(3 * (i + 1))
     raise RuntimeError(f'{ultimo} en {url[:100]}')
 
