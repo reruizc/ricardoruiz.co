@@ -310,16 +310,27 @@
   }
 
   async function agenda(c){
-    if(!['bogota','medellin','cali'].includes(c.id)) return;
+    // Rastreo de medios de la ciudad (Lambdas agenda-nacional-*, cada hora).
+    // «Temas» = lo que cubren al menos dos medios distintos; si la ciudad tiene
+    // pocos medios y no hay temas, se muestran sus últimos titulares.
     try{
+      const corte = iso => new Date(iso).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
       const r = await fetch(ESCUCHA + c.id + '/historias-24h.json', {cache:'no-store'});
       if(!r.ok) return;
       const h = await r.json();
       if(ciudad !== c.id) return;
-      const items = (h.historias||[]).slice(0,6);
-      if(!items.length) return;
-      $('agenda').innerHTML = items.map(x => `<li><div class="e">${esc(x.etiqueta)}</div><div class="m">${x.n} notas · ${(x.medios||[]).length} medios</div></li>`).join('');
-      $('agenda-nota').textContent = `Del rastreo de medios de la ciudad · corte ${new Date(h.generado_en).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})}.`;
+      const temas = (h.historias||[]).slice(0,6);
+      let html = temas.map(x => `<li><div class="e">${esc(x.etiqueta)}</div><div class="m">${x.n} notas · ${(x.medios||[]).length} medios</div></li>`).join('');
+      if(temas.length < 3){
+        const rt = await fetch(ESCUCHA + c.id + '/titulares-24h.json', {cache:'no-store'});
+        if(rt.ok && ciudad === c.id){
+          const t = (await rt.json()).titulares || [];
+          html += t.slice(0, 8 - temas.length).map(x => `<li><div class="e" style="font-weight:300"><a href="${esc(x.url)}" target="_blank" rel="noopener" style="text-decoration:none">${esc(x.titulo)}</a></div><div class="m">${esc(x.medio)}</div></li>`).join('');
+        }
+      }
+      if(!html) return;
+      $('agenda').innerHTML = html;
+      $('agenda-nota').textContent = `${h.n_eventos} notas de medios de la ciudad en 24 horas · corte ${corte(h.generado_en)}` + (temas.length < 3 ? ' · Pocos temas compartidos entre medios: se muestran los últimos titulares' : '');
       $('agenda-card').style.display = '';
     }catch(e){}
   }
