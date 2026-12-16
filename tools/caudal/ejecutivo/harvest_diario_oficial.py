@@ -77,7 +77,19 @@ class Sesion:
     def __init__(self):
         self.jar = tempfile.NamedTemporaryFile(prefix='do-', suffix='.jar', delete=False).name
         self.vs = None
-        h = self._curl(INDEX)
+        # La Imprenta corta la conexión a ratos (rc=7, rc=35: dic-2026, dos
+        # corridas perdidas por un solo pedido). Se reintenta solo la entrada.
+        h = ''
+        for i in range(4):
+            try:
+                h = self._curl(INDEX)
+                break
+            except (RuntimeError, subprocess.TimeoutExpired) as e:
+                if i == 3:
+                    raise
+                espera = 20 * (i + 1)
+                print(f'  · la Imprenta no respondió ({e}); reintento en {espera} s', file=sys.stderr)
+                time.sleep(espera)
         self.vs = self._viewstate(h)
         if not self.vs:
             raise RuntimeError('no se obtuvo javax.faces.ViewState: ¿cambió la página?')

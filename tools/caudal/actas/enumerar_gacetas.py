@@ -51,10 +51,24 @@ def curl(args):
                           capture_output=True, timeout=90).stdout.decode('utf-8', 'replace')
 
 
-def fresh_vs():
-    page = curl(['-c', CK, f'{BASE}/index.xhtml'])
-    m = re.search(r'name="javax.faces.ViewState"[^>]*value="([^"]+)"', page)
-    return m.group(1) if m else None
+def fresh_vs(intentos=1):
+    """ViewState de una sesión nueva. Con intentos>1 reintenta con espera: el
+    portal de la Gaceta tiene caídas de minutos (12 y 13-dic-2026 falló la
+    etapa entera por un solo pedido sin respuesta)."""
+    for i in range(intentos):
+        try:
+            page = curl(['-c', CK, f'{BASE}/index.xhtml'])
+        except subprocess.TimeoutExpired:
+            page = ''
+        m = re.search(r'name="javax.faces.ViewState"[^>]*value="([^"]+)"', page)
+        if m:
+            return m.group(1)
+        if i + 1 < intentos:
+            espera = 20 * (i + 1)
+            print(f'· sin ViewState (intento {i + 1}/{intentos}), reintento en {espera} s…',
+                  file=sys.stderr)
+            time.sleep(espera)
+    return None
 
 
 def post(vs, extra):
@@ -136,7 +150,7 @@ def main():
         print(f'· {len(acc)} filas ya en el índice (se fusionan, no se pisan)')
     n_antes = len(acc)
 
-    vs = fresh_vs()
+    vs = fresh_vs(intentos=4)
     if not vs:
         print('no pude leer ViewState (¿portal caído?)', file=sys.stderr)
         sys.exit(1)
