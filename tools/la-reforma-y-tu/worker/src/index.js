@@ -67,8 +67,12 @@ export default {
       if (req.method === 'POST') { try { return await registrar(req, env); } catch (e) { return json({ ok: false, error: 'base' }, 500, cors(req)); } }
       return json({ ok: false }, 405);
     }
-    if (url.pathname === '/api/resumen' || url.pathname === '/api/descarga.csv') {
+    if (url.pathname === '/api/resumen' || url.pathname === '/api/descarga.csv' || url.pathname === '/api/datos') {
       if (!autorizado(req, env, url)) return json({ ok: false, error: 'clave' }, 401);
+      if (url.pathname === '/api/datos') {   // las filas anónimas, para el tablero interno (agrega en el navegador)
+        const { results } = await env.DB.prepare("SELECT * FROM respuestas WHERE origen <> 'prueba' ORDER BY dia").all();
+        return json({ filas: results });
+      }
       return url.pathname === '/api/resumen' ? resumen(env, url) : descarga(env);
     }
     if (url.pathname.startsWith('/api/')) return json({ ok: false }, 404);

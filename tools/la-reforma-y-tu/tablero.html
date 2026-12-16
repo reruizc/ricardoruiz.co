@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>Tablero interno · La reforma y tú</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<!-- Tablero INTERNO de la-reforma-y-tu: lee /api/datos (filas anónimas) con la clave del Worker y agrega en el navegador.
+     Solo se publica en el Worker de Cloudflare (publicar.sh lo saca de la copia de GitHub Pages). -->
+<style>
+  :root {
+    --bg: #f4f4f4; --surface: #ffffff; --tinta: #191919; --gris: #666666; --linea: #e5e7eb; --grid: #eef0f3;
+    --acento: #dc2626;
+    --series-1: #257de0;   /* conteos (paleta validada, slot 1) */
+    --sube: #f47230;       /* lo que te sube (slot 2) */
+    --baja: #008a17;       /* lo que te favorece (slot 6) */
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Montserrat', system-ui, sans-serif; background: var(--bg); color: var(--tinta); font-size: 14px; line-height: 1.4; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 1.4rem 1.2rem 3rem; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .6rem; margin-bottom: 1rem; }
+  h1 { font-size: 1.35rem; letter-spacing: -.01em; }
+  h1 small { display: block; font-size: .78rem; font-weight: 500; color: var(--gris); margin-top: .2rem; }
+  .btn { font: inherit; font-weight: 600; font-size: .82rem; border: 1px solid var(--linea); background: var(--surface); color: var(--tinta); border-radius: 999px; padding: .45rem .9rem; cursor: pointer; }
+  .btn.pri { background: var(--acento); border-color: var(--acento); color: #fff; }
+  .filtros { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; background: var(--surface); border: 1px solid var(--linea); border-radius: 12px; padding: .6rem .7rem; margin-bottom: 1rem; }
+  .filtros label { font-size: .72rem; color: var(--gris); display: flex; flex-direction: column; gap: .15rem; }
+  .filtros select, .filtros input { font: inherit; font-size: .82rem; border: 1px solid var(--linea); border-radius: 8px; padding: .3rem .45rem; background: #fff; min-width: 140px; }
+  .filtros .esp { flex: 1; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: .7rem; margin-bottom: 1rem; }
+  .kpi { background: var(--surface); border: 1px solid var(--linea); border-radius: 12px; padding: .8rem .9rem; }
+  .kpi b { display: block; font-size: 1.75rem; letter-spacing: -.02em; line-height: 1.1; }
+  .kpi span { font-size: .76rem; color: var(--gris); }
+  .aviso { font-size: .78rem; color: #6b4a07; background: #fdf6dd; border-radius: 8px; padding: .45rem .7rem; margin-bottom: 1rem; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .8rem; }
+  .card { background: var(--surface); border: 1px solid var(--linea); border-radius: 12px; padding: .9rem 1rem 1rem; min-width: 0; }
+  .card.ancha { grid-column: 1 / -1; }
+  .card h2 { font-size: .95rem; margin-bottom: .15rem; }
+  .card p.sub { font-size: .74rem; color: var(--gris); margin-bottom: .7rem; }
+  .vacio { font-size: .8rem; color: var(--gris); padding: .6rem 0; }
+  /* barras horizontales: nombre · barra · valor */
+  .hb { display: grid; grid-template-columns: minmax(110px, 38%) 1fr auto; align-items: center; column-gap: .6rem; row-gap: 4px; }
+  .hb .n { font-size: .78rem; color: var(--tinta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hb .pista { position: relative; height: 16px; }
+  .hb .pista::before { content: ''; position: absolute; inset: 7px 0; background: var(--grid); border-radius: 2px; }
+  .hb .b { position: relative; height: 16px; border-radius: 0 4px 4px 0; min-width: 2px; }
+  .hb .v { font-size: .76rem; color: var(--gris); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hb .fila { display: contents; }
+  .hb .fila:hover .n, .hb .fila:hover .v { color: var(--tinta); font-weight: 600; }
+  /* columnas por día */
+  .vb { display: flex; align-items: flex-end; gap: 4px; height: 150px; border-bottom: 1px solid var(--linea); padding-top: 18px; }
+  .vb .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 0; position: relative; }
+  .vb .b { width: 100%; max-width: 46px; background: var(--series-1); border-radius: 4px 4px 0 0; min-height: 2px; }
+  .vb .t { position: absolute; top: -16px; font-size: .7rem; color: var(--gris); }
+  .vb-x { display: flex; gap: 4px; margin-top: .3rem; }
+  .vb-x span { flex: 1; text-align: center; font-size: .66rem; color: var(--gris); overflow: hidden; white-space: nowrap; }
+  #tip { position: fixed; pointer-events: none; background: #191919; color: #fff; font-size: .76rem; padding: .4rem .55rem; border-radius: 6px; opacity: 0; transition: opacity .1s; z-index: 10; max-width: 260px; }
+  #login { max-width: 380px; margin: 12vh auto; background: var(--surface); border: 1px solid var(--linea); border-radius: 14px; padding: 1.4rem; }
+  #login h1 { margin-bottom: .6rem; }
+  #login p { font-size: .82rem; color: var(--gris); margin-bottom: .8rem; }
+  #login input { width: 100%; font: inherit; border: 1px solid var(--linea); border-radius: 8px; padding: .55rem .7rem; margin-bottom: .7rem; }
+  #login .err { color: var(--acento); font-size: .8rem; margin-bottom: .6rem; min-height: 1em; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } .kpis { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h1>Tablero interno</h1>
+  <p>Escribe la clave del tablero (está en <code>~/.config/la-reforma-y-tu/clave.env</code>). Queda guardada en este navegador.</p>
+  <input id="clave" type="password" autocomplete="off" placeholder="Clave" />
+  <div class="err" id="err"></div>
+  <button class="btn pri" id="entrar">Entrar</button>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <h1>La reforma y tú · tablero interno<small id="corte"></small></h1>
+    <div><button class="btn" id="csv">Descargar CSV</button> <button class="btn" id="salir">Salir</button></div>
+  </header>
+  <div class="filtros">
+    <label>Departamento<select id="f-dep"></select></label>
+    <label>Oficio<select id="f-ofi"></select></label>
+    <label>Ingreso<select id="f-ing"></select></label>
+    <label>Desde<input type="date" id="f-des" /></label>
+    <span class="esp"></span>
+    <button class="btn" id="limpiar">Quitar filtros</button>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="aviso" id="aviso" hidden></div>
+  <div class="grid">
+    <div class="card ancha"><h2>Personas por día</h2><p class="sub">Cuántas personas llegaron al resultado cada día.</p><div id="g-dia"></div></div>
+    <div class="card"><h2>Lo que más les sube</h2><p class="sub">Porcentaje de personas a las que les sale cada tarjeta en «Lo que te sube».</p><div id="g-sube"></div></div>
+    <div class="card"><h2>Lo que más les favorece</h2><p class="sub">Porcentaje de personas a las que les sale cada tarjeta en «Lo que te favorece».</p><div id="g-baja"></div></div>
+    <div class="card"><h2>Plata calculada por ingreso</h2><p class="sub">Promedio de lo que se puede poner en pesos, al mes, según el rango de ingreso.</p><div id="g-plata-ing"></div></div>
+    <div class="card"><h2>Cuánta plata les sube</h2><p class="sub">Personas según lo que se puede calcular en pesos, al mes.</p><div id="g-plata"></div></div>
+    <div class="card"><h2>Departamento</h2><p class="sub">Personas por departamento.</p><div id="g-dep"></div></div>
+    <div class="card"><h2>Oficio</h2><p class="sub">Personas por oficio.</p><div id="g-ofi"></div></div>
+    <div class="card"><h2>Estrato</h2><p class="sub">Personas por estrato de la vivienda.</p><div id="g-est"></div></div>
+    <div class="card"><h2>Con quién vive</h2><p class="sub">Personas según con quién viven.</p><div id="g-hog"></div></div>
+    <div class="card"><h2>Lo que compran</h2><p class="sub">Porcentaje de personas que marcó cada cosa.</p><div id="g-com"></div></div>
+    <div class="card"><h2>Cómo se mueven</h2><p class="sub">Porcentaje de personas que marcó cada medio.</p><div id="g-mue"></div></div>
+    <div class="card ancha"><h2>Su situación</h2><p class="sub">Porcentaje de personas que marcó cada caso de la pregunta 10.</p><div id="g-sit"></div></div>
+  </div>
+</div>
+<div id="tip"></div>
+
+<script>
+const LLAVE = 'lrt-tablero-clave';
+const $ = s => document.querySelector(s);
+const pesos = v => '$' + Math.round(v).toLocaleString('es-CO');
+const pct = v => (Math.round(v * 10) / 10).toLocaleString('es-CO') + '%';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+const DEP = {"05":"Antioquia","08":"Atlántico","11":"Bogotá, D.C.","13":"Bolívar","15":"Boyacá","17":"Caldas","18":"Caquetá","19":"Cauca","20":"Cesar","23":"Córdoba","25":"Cundinamarca","27":"Chocó","41":"Huila","44":"La Guajira","47":"Magdalena","50":"Meta","52":"Nariño","54":"Norte de Santander","63":"Quindío","66":"Risaralda","68":"Santander","70":"Sucre","73":"Tolima","76":"Valle del Cauca","81":"Arauca","85":"Casanare","86":"Putumayo","88":"San Andrés","91":"Amazonas","94":"Guainía","95":"Guaviare","97":"Vaupés","99":"Vichada"};
+const OFI = { empleado: 'Con contrato', indep: 'Independiente o contratista', negocio: 'Negocio o empresa', campo: 'Campo', informal: 'Por su cuenta sin aportes', pension: 'Pensionado', estudia: 'Estudia', hogar: 'Hogar o busca empleo' };
+const ING = ['hasta 1,5 SM', '1,5 a 2 SM', '2 a 3 SM', '3 a 5 SM', '5 a 10 SM', '10 a 20 SM', '20 SM o más'];
+const HOG = { sola: 'Sola o solo', pareja: 'Con su pareja', pareja_hijos: 'Pareja e hijos', hijos: 'Hijos, sin pareja', familia: 'Papás u otros familiares', comparto: 'Comparte con otras personas' };
+const COM = { cerveza: 'Cerveza', licor: 'Licor', cigarrillo: 'Cigarrillo o vapeador', gaseosa: 'Gaseosas y bebidas con azúcar', celular: 'Celular, tableta o computador', exterior: 'Compras al exterior', digital: 'Plataformas digitales', software: 'Hosting o software', apuestas: 'Apuestas por internet', prepagada: 'Medicina prepagada', educacion: 'Educación', ninguno: 'Ninguna' };
+const MUE = { moto: 'Moto', carro: 'Carro', bus: 'Bus o buseta', masivo: 'TransMilenio, Metro o MIO', inter: 'Viaja a otros municipios', bici: 'Bici o patineta', pie: 'A pie', nuevo: 'Piensa comprar carro nuevo' };
+const SIT = { declaro: 'Ya declara renta', dian: 'Deudas con la DIAN', cdt: 'CDT o ahorros con intereses', dividendos: 'Recibe dividendos', remesas: 'Recibe remesas', sisben: 'Sisbén', airbnb: 'Alquila por Airbnb', hospeda: 'Se hospeda por Airbnb', transportador: 'Vehículos de carga o pasajeros', mascota: 'Perro o gato', ninguno: 'Ninguna' };
+const BINS = [['Nada en pesos', v => v <= 0], ['Hasta $50.000', v => v > 0 && v <= 50000], ['$50.000 a $100.000', v => v > 50000 && v <= 100000], ['$100.000 a $200.000', v => v > 100000 && v <= 200000], ['$200.000 a $500.000', v => v > 200000 && v <= 500000], ['$500.000 a $1 millón', v => v > 500000 && v <= 1e6], ['Más de $1 millón', v => v > 1e6]];
+
+let FILAS = [];
+
+/* ── tooltip ── */
+const tip = $('#tip');
+document.addEventListener('mousemove', e => {
+  const t = e.target.closest('[data-tip]');
+  if (!t) { tip.style.opacity = 0; return; }
+  tip.innerHTML = t.dataset.tip; tip.style.opacity = 1;
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+});
+
+/* ── gráficos ── */
+// items: [{label, valor, texto, tip}] ya ordenados; color: variable CSS
+function barras(el, items, color, max) {
+  if (!items.length) { el.innerHTML = '<div class="vacio">Sin datos con estos filtros.</div>'; return; }
+  const m = max || Math.max(...items.map(i => i.valor), 1);
+  el.innerHTML = `<div class="hb">${items.map(i => `<div class="fila" data-tip="${esc(i.tip)}"><span class="n" title="${esc(i.label)}">${esc(i.label)}</span><span class="pista"><span class="b" style="display:block;width:${(i.valor / m * 100).toFixed(1)}%;background:var(${color})"></span></span><span class="v">${i.texto}</span></div>`).join('')}</div>`;
+}
+const conteo = (filas, f) => { const c = {}; for (const r of filas) { const k = f(r); if (k != null && k !== '') c[k] = (c[k] || 0) + 1; } return c; };
+// conteo de listas separadas por «|» (compras, situación, tarjetas)
+const conteoLista = (filas, col) => { const c = {}; for (const r of filas) for (const k of (r[col] || '').split('|').filter(Boolean)) c[k] = (c[k] || 0) + 1; return c; };
+function porcentajes(el, filas, c, nombres, color, tope = 14) {
+  const N = filas.length;
+  const items = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, tope)
+    .map(([k, n]) => ({ label: (nombres && nombres[k]) || k, valor: n / N * 100, texto: pct(n / N * 100), tip: `<b>${esc((nombres && nombres[k]) || k)}</b><br>${n} de ${N} personas · ${pct(n / N * 100)}` }));
+  barras(el, items, color, 100);
+}
+function personas(el, filas, c, nombres, orden) {
+  const N = filas.length;
+  let ent = Object.entries(c);
+  ent = orden ? orden.filter(k => c[k]).map(k => [k, c[k]]) : ent.sort((a, b) => b[1] - a[1]);
+  barras(el, ent.map(([k, n]) => ({ label: (nombres && nombres[k]) || k, valor: n, texto: `${n} · ${pct(n / N * 100)}`, tip: `<b>${esc((nombres && nombres[k]) || k)}</b><br>${n} personas · ${pct(n / N * 100)} del total` })), '--series-1');
+}
+function porDia(el, filas) {
+  const c = conteo(filas, r => r.dia), dias = Object.keys(c).sort();
+  if (!dias.length) { el.innerHTML = '<div class="vacio">Sin datos con estos filtros.</div>'; return; }
+  // rellena los días sin respuestas para no esconder los huecos
+  const todos = []; for (let d = new Date(dias[0] + 'T12:00'); d <= new Date(dias[dias.length - 1] + 'T12:00'); d.setDate(d.getDate() + 1)) todos.push(d.toISOString().slice(0, 10));
+  const m = Math.max(...todos.map(d => c[d] || 0), 1);
+  const corto = d => { const [, mm, dd] = d.split('-'); return `${+dd}/${+mm}`; };
+  el.innerHTML = `<div class="vb">${todos.map(d => `<div class="col" data-tip="<b>${corto(d)}</b><br>${c[d] || 0} personas"><span class="t">${c[d] || ''}</span><span class="b" style="height:${(c[d] || 0) / m * 100}%"></span></div>`).join('')}</div><div class="vb-x">${todos.map(d => `<span>${corto(d)}</span>`).join('')}</div>`;
+}
+
+/* ── filtros ── */
+function opciones(sel, valores, nombres) {
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">Todos</option>' + valores.map(v => `<option value="${esc(v)}">${esc((nombres && nombres[v]) || v)}</option>`).join('');
+  if (valores.includes(prev)) sel.value = prev;
+}
+function filtradas() {
+  const d = $('#f-dep').value, o = $('#f-ofi').value, i = $('#f-ing').value, des = $('#f-des').value;
+  return FILAS.filter(r => (!d || r.dep === d) && (!o || r.oficio === o) && (!i || r.ingreso === i) && (!des || r.dia >= des));
+}
+
+function pintar() {
+  const F = filtradas(), N = F.length;
+  const conPlata = F.filter(r => r.plata > 0);
+  const prom = (a, f) => a.length ? a.reduce((s, r) => s + f(r), 0) / a.length : 0;
+  $('#kpis').innerHTML = [
+    [N.toLocaleString('es-CO'), N === FILAS.length ? 'personas llegaron al resultado' : `personas con estos filtros (de ${FILAS.length.toLocaleString('es-CO')})`],
+    [pesos(prom(F, r => r.plata || 0)), 'promedio al mes de lo que se puede calcular en pesos'],
+    [prom(F, r => r.n_sube || 0).toLocaleString('es-CO', { maximumFractionDigits: 1 }), 'cosas que les suben en promedio'],
+    [N ? pct(F.filter(r => r.n_baja > 0).length / N * 100) : '—', 'tienen al menos una cosa que les favorece'],
+  ].map(([v, t]) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`).join('');
+  const av = $('#aviso');
+  av.hidden = N >= 30;
+  av.textContent = N < 30 ? `Son ${N} personas: con tan pocas, cada una mueve los porcentajes varios puntos. Sirve para ver que funciona, no para sacar conclusiones.` : '';
+
+  porDia($('#g-dia'), F);
+  porcentajes($('#g-sube'), F, conteoLista(F, 'sube'), null, '--sube');
+  porcentajes($('#g-baja'), F, conteoLista(F, 'baja'), null, '--baja');
+  // plata promedio por rango de ingreso (solo quienes tienen ingreso propio)
+  const porIng = ING.map(k => { const g = F.filter(r => r.ingreso === k); return { k, n: g.length, v: prom(g, r => r.plata || 0) }; }).filter(x => x.n);
+  barras($('#g-plata-ing'), porIng.map(x => ({ label: x.k, valor: x.v, texto: pesos(x.v), tip: `<b>${x.k}</b><br>${pesos(x.v)} al mes en promedio · ${x.n} personas` })), '--sube');
+  const bins = BINS.map(([l, f]) => ({ l, n: F.filter(r => f(r.plata || 0)).length }));
+  barras($('#g-plata'), bins.filter(b => b.n || F.length).map(b => ({ label: b.l, valor: b.n, texto: `${b.n} · ${N ? pct(b.n / N * 100) : ''}`, tip: `<b>${b.l}</b><br>${b.n} personas` })), '--series-1');
+  personas($('#g-dep'), F, conteo(F, r => r.dep), DEP);
+  personas($('#g-ofi'), F, conteo(F, r => r.oficio), OFI);
+  personas($('#g-est'), F, conteo(F, r => r.estrato), { nose: 'No sabe o no tiene', 1: 'Estrato 1', 2: 'Estrato 2', 3: 'Estrato 3', 4: 'Estrato 4', 5: 'Estrato 5', 6: 'Estrato 6' }, ['1', '2', '3', '4', '5', '6', 'nose']);
+  personas($('#g-hog'), F, conteo(F, r => r.hogar), HOG);
+  porcentajes($('#g-com'), F, conteoLista(F, 'compra'), COM, '--series-1');
+  porcentajes($('#g-mue'), F, conteoLista(F, 'mueve'), MUE, '--series-1');
+  porcentajes($('#g-sit'), F, conteoLista(F, 'situ'), SIT, '--series-1');
+}
+
+/* ── datos y clave ── */
+async function cargar() {
+  const k = localStorage.getItem(LLAVE);
+  if (!k) return pedirClave();
+  const r = await fetch('/api/datos', { headers: { Authorization: 'Bearer ' + k } }).catch(() => null);
+  if (!r || r.status === 401) { localStorage.removeItem(LLAVE); return pedirClave(r ? 'Esa clave no sirve.' : 'No hubo conexión.'); }
+  FILAS = (await r.json()).filas || [];
+  $('#login').hidden = true; $('#app').hidden = false;
+  const ult = FILAS.length ? FILAS[FILAS.length - 1].dia : '';
+  $('#corte').textContent = `Respuestas anónimas del test · ${FILAS.length.toLocaleString('es-CO')} en total${ult ? ' · última del ' + ult : ''} · actualizado ${new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}`;
+  const val = col => [...new Set(FILAS.map(r => r[col]).filter(Boolean))];
+  opciones($('#f-dep'), val('dep').sort((a, b) => (DEP[a] || a).localeCompare(DEP[b] || b)), DEP);
+  opciones($('#f-ofi'), val('oficio'), OFI);
+  opciones($('#f-ing'), ING.filter(i => val('ingreso').includes(i)));
+  pintar();
+}
+function pedirClave(msg) { $('#app').hidden = true; $('#login').hidden = false; $('#err').textContent = msg || ''; $('#clave').focus(); }
+$('#entrar').onclick = () => { const v = $('#clave').value.trim(); if (!v) return; localStorage.setItem(LLAVE, v); cargar(); };
+$('#clave').onkeydown = e => { if (e.key === 'Enter') $('#entrar').click(); };
+$('#salir').onclick = () => { localStorage.removeItem(LLAVE); FILAS = []; pedirClave(); };
+['#f-dep', '#f-ofi', '#f-ing', '#f-des'].forEach(s => $(s).onchange = pintar);
+$('#limpiar').onclick = () => { ['#f-dep', '#f-ofi', '#f-ing', '#f-des'].forEach(s => $(s).value = ''); pintar(); };
+$('#csv').onclick = async () => {
+  const r = await fetch('/api/descarga.csv', { headers: { Authorization: 'Bearer ' + localStorage.getItem(LLAVE) } });
+  if (!r.ok) return;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob());
+  a.download = `reforma-respuestas-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+};
+setInterval(() => { if (!$('#app').hidden && document.visibilityState === 'visible') cargar(); }, 5 * 60 * 1000);   // se refresca solo cada 5 minutos
+cargar();
+</script>
+</body>
+</html>
