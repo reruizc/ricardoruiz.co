@@ -10,6 +10,7 @@ DIST="$W/dist"
 rm -rf "$DIST"; mkdir -p "$DIST/imagenes/ley-rescate/malu/poses"
 cp la-reforma-y-tu.html "$DIST/index.html"
 cp imagenes/ley-rescate/maria-lucia-villalba-gomez.jpg "$DIST/imagenes/ley-rescate/"
+mkdir -p "$DIST/fonts"; cp fonts/montserrat-latin-var.woff2 "$DIST/fonts/"   # fuente propia: la página no le pide nada a Google
 cp imagenes/ley-rescate/malu/poses/*.webp "$DIST/imagenes/ley-rescate/malu/poses/"   # las 33 poses (tools/la-reforma-y-tu/poses.sh)
 # Fuera de buscadores hasta que la senadora apruebe la página
 printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > "$DIST/_headers"

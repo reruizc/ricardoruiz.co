@@ -20,7 +20,52 @@ const autorizado = (req, env, url) => {
   return env.CLAVE && k.length >= 16 && k === env.CLAVE;
 };
 
+// Valores que la página puede mandar en cada campo cerrado. Una fila con otra cosa no viene del test: se rechaza.
+const PERMITIDOS = {
+  origen: ['leyrescate-marialuciavillalba.github.io', 'la-reforma-y-tu.reruizc.workers.dev', 'prueba'],
+  estrato: ['', '1', '2', '3', '4', '5', '6', 'nose'],
+  oficio: ['empleado', 'indep', 'hogar', 'estudia', 'informal', 'pension', 'negocio', 'campo'],
+  costos: ['', 'si', 'no', 'nose'], casa_formal: ['', 'si', 'no'],
+  hogar: ['familia', 'pareja_hijos', 'sola', 'pareja', 'comparto', 'hijos'],
+  vivienda: ['arriendo', 'propia', 'familiar'], patrimonio: ['peq', 'med', 'gde', 'nose'],
+  zona: ['urbana', 'rural'], tam_mun: ['', 'menos de 20.000', '20.000 a 50.000', '50.000 o más'],
+  ingreso: ['', 'hasta 1,5 SM', '1,5 a 2 SM', '2 a 3 SM', '3 a 5 SM', '5 a 10 SM', '10 a 20 SM', '20 SM o más'],
+};
+const partes = v => (v || '').split('|').filter(Boolean);
+function valida(f) {
+  for (const [c, ok] of Object.entries(PERMITIDOS)) if (!ok.includes(f[c])) return c;
+  if (!/^ponencia-[a-z0-9-]{1,40}$/.test(f.version)) return 'version';
+  if (!/^\d{2}$/.test(f.dep)) return 'dep';
+  if (f.n_sube !== partes(f.sube).length || f.n_baja !== partes(f.baja).length) return 'tarjetas';
+  if (f.plata == null || Math.abs(f.plata) > 20e6) return 'plata';
+  return '';
+}
+
+// Freno a los envíos masivos: máximo 20 por minuto desde una misma conexión y 1.200 por minuto en total.
+// La IP se convierte en una huella (SHA-256 con sal) solo para llevar ese conteo en memoria durante un minuto.
+// El conteo vive en un Durable Object que nunca escribe en disco: la huella no se guarda ni pasa a la base.
+export class Freno {
+  constructor() { this.min = 0; this.n = new Map(); this.total = 0; }
+  async fetch(req) {
+    const k = await req.text(), m = Math.floor(Date.now() / 60e3);
+    if (m !== this.min) { this.min = m; this.n.clear(); this.total = 0; }
+    const n = (this.n.get(k) || 0) + 1; this.n.set(k, n); this.total++;
+    return new Response(n > 20 || this.total > 1200 ? 'no' : 'si');
+  }
+}
+async function huella(req, env) {
+  const ip = req.headers.get('CF-Connecting-IP') || '';
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('lrt|' + (env.CLAVE || '') + '|' + ip));
+  return [...new Uint8Array(d)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
 async function registrar(req, env) {
+  const o = req.headers.get('Origin') || '';
+  if (!ORIGENES.includes(o)) return json({ ok: false, error: 'origen' }, 403, cors(req));
+  try {
+    const r = await env.FRENO.get(env.FRENO.idFromName('global')).fetch('https://freno/', { method: 'POST', body: await huella(req, env) });
+    if (await r.text() === 'no') return json({ ok: false, error: 'espera' }, 429, cors(req));
+  } catch (e) { /* si el freno falla, sigue: la validación de valores queda */ }
   const raw = await req.text();
   if (raw.length > 8000) return json({ ok: false, error: 'muy grande' }, 413, cors(req));
   let b; try { b = JSON.parse(raw); } catch { return json({ ok: false, error: 'json' }, 400, cors(req)); }
@@ -29,6 +74,8 @@ async function registrar(req, env) {
   const fila = { id, dia: diaBogota() };
   for (const c of CAMPOS) fila[c] = txt(b[c], LARGO[c] || 60);
   fila.n_sube = ent(b.n_sube, 0, 99); fila.n_baja = ent(b.n_baja, 0, 99); fila.plata = ent(b.plata, -100e6, 100e6);
+  const malo = valida(fila);
+  if (malo) return json({ ok: false, error: 'dato' }, 400, cors(req));
   const cols = Object.keys(fila);
   await env.DB.prepare(`INSERT INTO respuestas (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})
     ON CONFLICT(id) DO UPDATE SET ${cols.filter(c => c !== 'id' && c !== 'dia').map(c => `${c}=excluded.${c}`).join(',')}`)
