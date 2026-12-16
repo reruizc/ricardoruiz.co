@@ -430,6 +430,31 @@ function rentaAnual(ingA, apA, laboral, nueva) {
   return Math.max(0, (nueva ? rentaNuevaT : rentaHoyT)((b - ex) / UVT) * UVT);
 }
 
+/* ── registro anónimo ──
+   Una fila por partida, sin nombre, sin IP y sin hora exacta (el servidor guarda solo el día).
+   El municipio exacto va solo si tiene 50.000 habitantes o más; si no, el tamaño. El ingreso va por rango.
+   En localhost no se envía nada; con ?prueba=1 se marca como prueba y el resumen lo deja por fuera. */
+const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
+function registrar(C, plata, m, rural) {
+  const prueba = /[?&]prueba=1/.test(location.search);
+  if (!prueba && /^(localhost|127\.|\[::1\])/.test(location.hostname)) return;
+  if (!R._id) R._id = nuevoId();
+  const pob = m ? m[2] : 0, n = R.ingreso / SM;
+  const lista = o => Object.keys(o || {}).filter(k => o[k]).join('|');
+  const p = {
+    id: R._id, version: 'ponencia-2do-debate-2026-12-14', origen: prueba ? 'prueba' : location.hostname,
+    dep: R.dep, mun: pob >= 50000 ? R.mun : '', tam_mun: !pob ? '' : pob < 20000 ? 'menos de 20.000' : pob < 50000 ? '20.000 a 50.000' : '50.000 o más',
+    comuna: esCiudad() ? R.comuna : '', zona: rural ? 'rural' : 'urbana', estrato: R.estrato, oficio: R.oficio,
+    ingreso: !conIngreso() ? '' : n < 1.5 ? 'hasta 1,5 SM' : n < 2 ? '1,5 a 2 SM' : n < 3 ? '2 a 3 SM' : n < 5 ? '3 a 5 SM' : n < 10 ? '5 a 10 SM' : n < 20 ? '10 a 20 SM' : '20 SM o más',
+    costos: R.costos || '', casa_formal: R.casaFormal || '', hogar: R.hogar, vivienda: R.vivienda, patrimonio: R.patrimonio,
+    compra: lista(R.compra), planes: lista(R.planes), mueve: lista(R.mueve), situ: lista(R.situ),
+    n_sube: C.sube.length, n_baja: C.baja.length, plata: Math.round(plata.reduce((a, x) => a + x[1], 0) / 1000) * 1000,
+    sube: C.sube.map(c => c.titulo).join('|'), baja: C.baja.map(c => c.titulo).join('|') };
+  const base = location.hostname.endsWith('workers.dev') ? '' : 'https://la-reforma-y-tu.reruizc.workers.dev';
+  // text/plain: no hace falta preflight; si falla, el resultado se muestra igual
+  try { fetch(base + '/api/registro', { method: 'POST', body: JSON.stringify(p), keepalive: true, headers: { 'Content-Type': 'text/plain' } }).catch(() => {}); } catch (e) {}
+}
+
 /* ── estado ── */
 const R = { nombre: '', dep: '', mun: '', comuna: '', zona: '', estrato: '', oficio: '', ingreso: 2 * SM, trab: 0, trabAltos: 0,
   compra: {}, cant: { cerveza: 6, cigarrillo: 3, gaseosa: 4, licor: 2, software: '' }, tragos: {}, subs: {}, planes: {}, boleta: '', mueve: {}, situ: {}, vivienda: '', hogar: '', patrimonio: '', costos: '' };
@@ -767,7 +792,7 @@ function enganchar() {
 }
 
 
-$('#empezar').onclick = () => { mostrar('p-preg'); iP = 0; pintarPregunta(); };
+$('#empezar').onclick = () => { R._id = nuevoId(); mostrar('p-preg'); iP = 0; pintarPregunta(); };
 $('#sigue').onclick = () => { if (!PREGUNTAS[iP].ok()) return; if (iP < PREGUNTAS.length - 1) { iP++; pintarPregunta(); window.scrollTo({ top: 0 }); } else resultado(); };
 $('#atras').onclick = () => { if (iP === 0) { mostrar('p-hola'); $('#paso-txt').textContent = ''; } else { iP--; pintarPregunta(); } };
 
@@ -944,6 +969,7 @@ function resultado() {
     terr.push(['sube', 'Impuesto al consumo en San Andrés', 'de 8% a 10%', 'La tarifa especial del impuesto al consumo del Archipiélago sube de 8% a 10% desde 2027.', 'Art. 73 · art. 512-7 del Estatuto Tributario']); }
   terr.forEach(t => add(...t));
 
+  registrar(C, plata, m, rural);
   pintarResultado(C, plata, m, rural);
 }
 
@@ -1052,7 +1078,7 @@ function pintarResultado(C, plata, m, rural) {
   mostrar('p-res');
   $('#paso-txt').textContent = '';
   const MR = $('#malu-res .malu'); vive(MR); pose(MR, 'celebra', 'explica', 1700); hablar(MR, 1600);
-  $('#otra').onclick = () => { Object.assign(R, { compra: {}, tragos: {}, subs: {}, planes: {}, mueve: {}, situ: {}, boleta: '', casaFormal: '', vivienda: '', hogar: '', patrimonio: '' }); iP = 0; mostrar('p-preg'); pintarPregunta(); };
+  $('#otra').onclick = () => { R._id = nuevoId(); Object.assign(R, { compra: {}, tragos: {}, subs: {}, planes: {}, mueve: {}, situ: {}, boleta: '', casaFormal: '', vivienda: '', hogar: '', patrimonio: '' }); iP = 0; mostrar('p-preg'); pintarPregunta(); };
 }
 </script>
 </body>
