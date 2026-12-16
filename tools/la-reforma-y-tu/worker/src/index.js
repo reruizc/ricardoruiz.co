@@ -1,6 +1,10 @@
 // Recibe el resultado anónimo de cada persona que hace el test y entrega un resumen protegido con clave.
 // No lee ni guarda la IP ni ningún encabezado que identifique a quien responde.
 const ORIGENES = ['https://leyrescate-marialuciavillalba.github.io', 'https://la-reforma-y-tu.reruizc.workers.dev'];
+// Último día en que se reciben y se conservan respuestas. Al día siguiente el cron guarda los totales y borra todas las filas.
+const CIERRE = '2026-12-25';
+const cierre = env => env.CIERRE_PRUEBA || CIERRE;   // CIERRE_PRUEBA solo existe en las pruebas locales
+const REALES = "origen IN ('leyrescate-marialuciavillalba.github.io', 'la-reforma-y-tu.reruizc.workers.dev')";
 const CAMPOS = ['origen', 'version', 'dep', 'mun', 'tam_mun', 'comuna', 'zona', 'estrato', 'oficio', 'ingreso', 'costos', 'casa_formal',
   'hogar', 'vivienda', 'patrimonio', 'compra', 'planes', 'mueve', 'situ', 'sube', 'baja'];
 const LARGO = { sube: 1500, baja: 1500, compra: 400, situ: 400, mueve: 200, planes: 200, comuna: 80 };
@@ -60,6 +64,7 @@ async function huella(req, env) {
 }
 
 async function registrar(req, env) {
+  if (diaBogota() > cierre(env)) return json({ ok: false, error: 'cerrado' }, 410, cors(req));
   const o = req.headers.get('Origin') || '';
   if (!ORIGENES.includes(o)) return json({ ok: false, error: 'origen' }, 403, cors(req));
   try {
@@ -85,7 +90,7 @@ async function registrar(req, env) {
 
 async function resumen(env, url) {
   const desde = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get('desde') || '') ? url.searchParams.get('desde') : '2000-01-01';
-  const filtro = "WHERE dia >= ?1 AND origen <> 'prueba'";
+  const filtro = `WHERE dia >= ?1 AND ${REALES}`;
   const q = (sql) => env.DB.prepare(sql).bind(desde).all().then(r => r.results);
   const grupo = col => q(`SELECT ${col} AS k, COUNT(*) AS n, ROUND(AVG(plata)) AS plata_prom FROM respuestas ${filtro} GROUP BY ${col} ORDER BY n DESC`);
   const [tot] = await q(`SELECT COUNT(*) AS n, ROUND(AVG(plata)) AS plata_prom, ROUND(AVG(n_sube),2) AS sube_prom, ROUND(AVG(n_baja),2) AS baja_prom FROM respuestas ${filtro}`);
@@ -98,7 +103,7 @@ async function resumen(env, url) {
 }
 
 async function descarga(env) {
-  const { results } = await env.DB.prepare("SELECT * FROM respuestas WHERE origen <> 'prueba' ORDER BY dia").all();
+  const { results } = await env.DB.prepare(`SELECT * FROM respuestas WHERE ${REALES} ORDER BY dia`).all();
   if (!results.length) return new Response('sin datos\n', { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   const cols = Object.keys(results[0]);
   const celda = v => v == null ? '' : /[",\n;]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
@@ -106,7 +111,36 @@ async function descarga(env) {
   return new Response(csv, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="reforma-respuestas-${diaBogota()}.csv"`, 'Cache-Control': 'no-store' } });
 }
 
+// ── cierre: totales y borrado ──
+// Totales de todas las respuestas, con la misma forma que usa tablero.html (agrega()). Los grupos de menos de 10 se juntan en uno solo.
+const CORTES = [0, 50000, 100000, 200000, 500000, 1e6];
+function agrega(F) {
+  const suma = f => F.reduce((a, r) => a + (f(r) || 0), 0), N = F.length;
+  const uno = c => { const o = {}; for (const r of F) if (r[c]) o[r[c]] = (o[r[c]] || 0) + 1; return o; };
+  const lista = c => { const o = {}; for (const r of F) for (const k of partes(r[c])) o[k] = (o[k] || 0) + 1; return o; };
+  const junta = o => { const q = {}; let x = 0; for (const [k, n] of Object.entries(o)) if (n < 10) x += n; else q[k] = n; if (x) q._pocos = x; return q; };
+  const ing = {};
+  for (const [k, n] of Object.entries(uno('ingreso'))) if (n >= 10) ing[k] = { n, v: Math.round(suma(r => r.ingreso === k ? r.plata : 0) / n) };
+  const bins = Array(CORTES.length + 1).fill(0);
+  for (const r of F) { const i = CORTES.findIndex(c => (r.plata || 0) <= c); bins[i < 0 ? CORTES.length : i]++; }
+  const T = { N, plata: N ? Math.round(suma(r => r.plata) / N) : 0, n_sube: N ? suma(r => r.n_sube) / N : 0,
+    con_baja: F.filter(r => r.n_baja > 0).length, dias: uno('dia'), ing, bins };
+  for (const c of ['dep', 'oficio', 'estrato', 'hogar', 'zona', 'vivienda', 'patrimonio', 'tam_mun']) T[c] = junta(uno(c));
+  for (const c of ['sube', 'baja', 'compra', 'planes', 'mueve', 'situ']) T[c] = junta(lista(c));
+  return T;
+}
+async function cerrar(env) {
+  if (diaBogota() <= cierre(env)) return 'abierto';
+  const { results } = await env.DB.prepare(`SELECT * FROM respuestas WHERE ${REALES}`).all();
+  const pasos = [];
+  if (results.length) pasos.push(env.DB.prepare('INSERT OR IGNORE INTO totales (id, dia, datos) VALUES (1, ?, ?)').bind(diaBogota(), JSON.stringify(agrega(results))));
+  pasos.push(env.DB.prepare('DELETE FROM respuestas'));
+  await env.DB.batch(pasos);   // una sola transacción: si no se guardan los totales, no se borra nada
+  return 'borrado ' + results.length;
+}
+
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(cerrar(env).then(r => console.log(r))); },
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/api/registro') {
@@ -117,8 +151,9 @@ export default {
     if (url.pathname === '/api/resumen' || url.pathname === '/api/descarga.csv' || url.pathname === '/api/datos') {
       if (!autorizado(req, env, url)) return json({ ok: false, error: 'clave' }, 401);
       if (url.pathname === '/api/datos') {   // las filas anónimas, para el tablero interno (agrega en el navegador)
-        const { results } = await env.DB.prepare("SELECT * FROM respuestas WHERE origen <> 'prueba' ORDER BY dia").all();
-        return json({ filas: results });
+        const { results } = await env.DB.prepare(`SELECT * FROM respuestas WHERE ${REALES} ORDER BY dia`).all();
+        const t = await env.DB.prepare('SELECT dia, datos FROM totales WHERE id = 1').first();
+        return json({ cierre: cierre(env), filas: results, totales: t ? { dia: t.dia, ...JSON.parse(t.datos) } : null });
       }
       return url.pathname === '/api/resumen' ? resumen(env, url) : descarga(env);
     }

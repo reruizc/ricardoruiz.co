@@ -13,3 +13,5 @@ CREATE TABLE IF NOT EXISTS respuestas (
   sube TEXT, baja TEXT
 );
 CREATE INDEX IF NOT EXISTS respuestas_dia ON respuestas (dia);
+-- Totales agregados que quedan después del cierre (25-dic-2026), cuando se borran todas las respuestas.
+CREATE TABLE IF NOT EXISTS totales (id INTEGER PRIMARY KEY CHECK (id = 1), dia TEXT NOT NULL, datos TEXT NOT NULL);

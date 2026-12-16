@@ -436,6 +436,7 @@ const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-
 function registrar(C, plata, m, rural) {
   const prueba = /[?&]prueba=1/.test(location.search);
   if (!prueba && /^(localhost|127\.|\[::1\])/.test(location.hostname)) return;
+  if (new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10) > '2026-12-25') return;   // el registro cierra ese día (CIERRE en el Worker)
   if (!R._id) R._id = nuevoId();
   const pob = m ? m[2] : 0, n = R.ingreso / SM;
   const lista = o => Object.keys(o || {}).filter(k => o[k]).join('|');

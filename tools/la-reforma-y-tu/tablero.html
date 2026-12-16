@@ -121,7 +121,7 @@ const MUE = { moto: 'Moto', carro: 'Carro', bus: 'Bus o buseta', masivo: 'TransM
 const SIT = { declaro: 'Ya declara renta', dian: 'Deudas con la DIAN', cdt: 'CDT o ahorros con intereses', dividendos: 'Recibe dividendos', remesas: 'Recibe remesas', sisben: 'Sisbén', airbnb: 'Alquila por Airbnb', hospeda: 'Se hospeda por Airbnb', transportador: 'Vehículos de carga o pasajeros', mascota: 'Perro o gato', ninguno: 'Ninguna' };
 const BINS = [['Nada en pesos', v => v <= 0], ['Hasta $50.000', v => v > 0 && v <= 50000], ['$50.000 a $100.000', v => v > 50000 && v <= 100000], ['$100.000 a $200.000', v => v > 100000 && v <= 200000], ['$200.000 a $500.000', v => v > 200000 && v <= 500000], ['$500.000 a $1 millón', v => v > 500000 && v <= 1e6], ['Más de $1 millón', v => v > 1e6]];
 
-let FILAS = [];
+let FILAS = [], TOTALES = null;   // TOTALES llega solo después del cierre, cuando ya no hay filas
 
 /* ── tooltip ── */
 const tip = $('#tip');
@@ -143,20 +143,18 @@ function barras(el, items, color, max) {
 const conteo = (filas, f) => { const c = {}; for (const r of filas) { const k = f(r); if (k != null && k !== '') c[k] = (c[k] || 0) + 1; } return c; };
 // conteo de listas separadas por «|» (compras, situación, tarjetas)
 const conteoLista = (filas, col) => { const c = {}; for (const r of filas) for (const k of (r[col] || '').split('|').filter(Boolean)) c[k] = (c[k] || 0) + 1; return c; };
-function porcentajes(el, filas, c, nombres, color, tope = 14) {
-  const N = filas.length;
+function porcentajes(el, N, c, nombres, color, tope = 14) {
   const items = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, tope)
     .map(([k, n]) => ({ label: (nombres && nombres[k]) || k, valor: n / N * 100, texto: pct(n / N * 100), tip: `<b>${esc((nombres && nombres[k]) || k)}</b><br>${n} de ${N} personas · ${pct(n / N * 100)}` }));
   barras(el, items, color, 100);
 }
-function personas(el, filas, c, nombres, orden) {
-  const N = filas.length;
+function personas(el, N, c, nombres, orden) {
   let ent = Object.entries(c);
-  ent = orden ? orden.filter(k => c[k]).map(k => [k, c[k]]) : ent.sort((a, b) => b[1] - a[1]);
+  ent = orden ? [...orden, '_pocos'].filter(k => c[k]).map(k => [k, c[k]]) : ent.sort((a, b) => b[1] - a[1]);
   barras(el, ent.map(([k, n]) => ({ label: (nombres && nombres[k]) || k, valor: n, texto: `${n} · ${pct(n / N * 100)}`, tip: `<b>${esc((nombres && nombres[k]) || k)}</b><br>${n} personas · ${pct(n / N * 100)} del total` })), '--series-1');
 }
-function porDia(el, filas) {
-  const c = conteo(filas, r => r.dia), dias = Object.keys(c).sort();
+function porDia(el, c) {
+  const dias = Object.keys(c).sort();
   if (!dias.length) { el.innerHTML = '<div class="vacio">Sin datos con estos filtros.</div>'; return; }
   // rellena los días sin respuestas para no esconder los huecos
   const todos = []; for (let d = new Date(dias[0] + 'T12:00'); d <= new Date(dias[dias.length - 1] + 'T12:00'); d.setDate(d.getDate() + 1)) todos.push(d.toISOString().slice(0, 10));
@@ -176,35 +174,41 @@ function filtradas() {
   return FILAS.filter(r => (!d || r.dep === d) && (!o || r.oficio === o) && (!i || r.ingreso === i) && (!des || r.dia >= des));
 }
 
+// cuentas de un grupo de respuestas; misma forma que agrega() del Worker, que guarda los totales al cierre
+function agrega(F) {
+  const N = F.length, prom = (a, f) => a.length ? a.reduce((x, r) => x + f(r), 0) / a.length : 0, uno = c => conteo(F, r => r[c]), ing = {};
+  for (const k of ING) { const g = F.filter(r => r.ingreso === k); if (g.length) ing[k] = { n: g.length, v: prom(g, r => r.plata || 0) }; }
+  return { N, plata: prom(F, r => r.plata || 0), n_sube: prom(F, r => r.n_sube || 0), con_baja: F.filter(r => r.n_baja > 0).length, dias: uno('dia'), ing,
+    bins: BINS.map(([, f]) => F.filter(r => f(r.plata || 0)).length), dep: uno('dep'), oficio: uno('oficio'), estrato: uno('estrato'), hogar: uno('hogar'),
+    sube: conteoLista(F, 'sube'), baja: conteoLista(F, 'baja'), compra: conteoLista(F, 'compra'), mueve: conteoLista(F, 'mueve'), situ: conteoLista(F, 'situ') };
+}
+const POCOS = { _pocos: 'Grupos de menos de 10' };
 function pintar() {
-  const F = filtradas(), N = F.length;
-  const conPlata = F.filter(r => r.plata > 0);
-  const prom = (a, f) => a.length ? a.reduce((s, r) => s + f(r), 0) / a.length : 0;
+  const T = TOTALES || agrega(filtradas()), N = T.N, total = TOTALES ? N : FILAS.length;
   $('#kpis').innerHTML = [
-    [N.toLocaleString('es-CO'), N === FILAS.length ? 'personas llegaron al resultado' : `personas con estos filtros (de ${FILAS.length.toLocaleString('es-CO')})`],
-    [pesos(prom(F, r => r.plata || 0)), 'promedio al mes de lo que se puede calcular en pesos'],
-    [prom(F, r => r.n_sube || 0).toLocaleString('es-CO', { maximumFractionDigits: 1 }), 'cosas que les suben en promedio'],
-    [N ? pct(F.filter(r => r.n_baja > 0).length / N * 100) : '—', 'tienen al menos una cosa que les favorece'],
+    [N.toLocaleString('es-CO'), N === total ? 'personas llegaron al resultado' : `personas con estos filtros (de ${total.toLocaleString('es-CO')})`],
+    [pesos(T.plata), 'promedio al mes de lo que se puede calcular en pesos'],
+    [T.n_sube.toLocaleString('es-CO', { maximumFractionDigits: 1 }), 'cosas que les suben en promedio'],
+    [N ? pct(T.con_baja / N * 100) : '—', 'tienen al menos una cosa que les favorece'],
   ].map(([v, t]) => `<div class="kpi"><b>${v}</b><span>${t}</span></div>`).join('');
   const av = $('#aviso');
-  av.hidden = N >= 30;
-  av.textContent = N < 30 ? `Son ${N} personas: con tan pocas, cada una mueve los porcentajes varios puntos. Sirve para ver que funciona, no para sacar conclusiones.` : '';
+  av.hidden = !TOTALES && N >= 30;
+  av.textContent = TOTALES ? 'El registro cerró el 25 de diciembre de 2026 y las respuestas individuales se borraron. Estos son los totales que quedaron, sin filtros.'
+    : N < 30 ? `Son ${N} personas: con tan pocas, cada una mueve los porcentajes varios puntos. Sirve para ver que funciona, no para sacar conclusiones.` : '';
 
-  porDia($('#g-dia'), F);
-  porcentajes($('#g-sube'), F, conteoLista(F, 'sube'), null, '--sube');
-  porcentajes($('#g-baja'), F, conteoLista(F, 'baja'), null, '--baja');
+  porDia($('#g-dia'), T.dias);
+  porcentajes($('#g-sube'), N, T.sube, POCOS, '--sube');
+  porcentajes($('#g-baja'), N, T.baja, POCOS, '--baja');
   // plata promedio por rango de ingreso (solo quienes tienen ingreso propio)
-  const porIng = ING.map(k => { const g = F.filter(r => r.ingreso === k); return { k, n: g.length, v: prom(g, r => r.plata || 0) }; }).filter(x => x.n);
-  barras($('#g-plata-ing'), porIng.map(x => ({ label: x.k, valor: x.v, texto: pesos(x.v), tip: `<b>${x.k}</b><br>${pesos(x.v)} al mes en promedio · ${x.n} personas` })), '--sube');
-  const bins = BINS.map(([l, f]) => ({ l, n: F.filter(r => f(r.plata || 0)).length }));
-  barras($('#g-plata'), bins.filter(b => b.n || F.length).map(b => ({ label: b.l, valor: b.n, texto: `${b.n} · ${N ? pct(b.n / N * 100) : ''}`, tip: `<b>${b.l}</b><br>${b.n} personas` })), '--series-1');
-  personas($('#g-dep'), F, conteo(F, r => r.dep), DEP);
-  personas($('#g-ofi'), F, conteo(F, r => r.oficio), OFI);
-  personas($('#g-est'), F, conteo(F, r => r.estrato), { nose: 'No sabe o no tiene', 1: 'Estrato 1', 2: 'Estrato 2', 3: 'Estrato 3', 4: 'Estrato 4', 5: 'Estrato 5', 6: 'Estrato 6' }, ['1', '2', '3', '4', '5', '6', 'nose']);
-  personas($('#g-hog'), F, conteo(F, r => r.hogar), HOG);
-  porcentajes($('#g-com'), F, conteoLista(F, 'compra'), COM, '--series-1');
-  porcentajes($('#g-mue'), F, conteoLista(F, 'mueve'), MUE, '--series-1');
-  porcentajes($('#g-sit'), F, conteoLista(F, 'situ'), SIT, '--series-1');
+  barras($('#g-plata-ing'), ING.filter(k => T.ing[k]).map(k => { const x = T.ing[k]; return { label: k, valor: x.v, texto: pesos(x.v), tip: `<b>${k}</b><br>${pesos(x.v)} al mes en promedio · ${x.n} personas` }; }), '--sube');
+  barras($('#g-plata'), N ? BINS.map(([l], i) => ({ label: l, valor: T.bins[i], texto: `${T.bins[i]} · ${pct(T.bins[i] / N * 100)}`, tip: `<b>${l}</b><br>${T.bins[i]} personas` })) : [], '--series-1');
+  personas($('#g-dep'), N, T.dep, { ...DEP, ...POCOS });
+  personas($('#g-ofi'), N, T.oficio, { ...OFI, ...POCOS });
+  personas($('#g-est'), N, T.estrato, { ...POCOS, nose: 'No sabe o no tiene', 1: 'Estrato 1', 2: 'Estrato 2', 3: 'Estrato 3', 4: 'Estrato 4', 5: 'Estrato 5', 6: 'Estrato 6' }, ['1', '2', '3', '4', '5', '6', 'nose']);
+  personas($('#g-hog'), N, T.hogar, { ...HOG, ...POCOS });
+  porcentajes($('#g-com'), N, T.compra, { ...COM, ...POCOS }, '--series-1');
+  porcentajes($('#g-mue'), N, T.mueve, { ...MUE, ...POCOS }, '--series-1');
+  porcentajes($('#g-sit'), N, T.situ, { ...SIT, ...POCOS }, '--series-1');
 }
 
 /* ── datos y clave ── */
@@ -213,10 +217,11 @@ async function cargar() {
   if (!k) return pedirClave();
   const r = await fetch('/api/datos', { headers: { Authorization: 'Bearer ' + k } }).catch(() => null);
   if (!r || r.status === 401) { localStorage.removeItem(LLAVE); return pedirClave(r ? 'Esa clave no sirve.' : 'No hubo conexión.'); }
-  FILAS = (await r.json()).filas || [];
+  const j = await r.json(); FILAS = j.filas || []; TOTALES = FILAS.length ? null : j.totales || null;
+  document.querySelectorAll('#f-dep, #f-ofi, #f-ing, #f-des, #limpiar, #csv').forEach(x => x.disabled = !!TOTALES);
   $('#login').hidden = true; $('#app').hidden = false;
   const ult = FILAS.length ? FILAS[FILAS.length - 1].dia : '';
-  $('#corte').textContent = `Respuestas anónimas del test · ${FILAS.length.toLocaleString('es-CO')} en total${ult ? ' · última del ' + ult : ''} · actualizado ${new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}`;
+  $('#corte').textContent = `Respuestas anónimas del test · ${(TOTALES ? TOTALES.N : FILAS.length).toLocaleString('es-CO')} en total${ult ? ' · última del ' + ult : ''} · actualizado ${new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}`;
   const val = col => [...new Set(FILAS.map(r => r[col]).filter(Boolean))];
   opciones($('#f-dep'), val('dep').sort((a, b) => (DEP[a] || a).localeCompare(DEP[b] || b)), DEP);
   opciones($('#f-ofi'), val('oficio'), OFI);
