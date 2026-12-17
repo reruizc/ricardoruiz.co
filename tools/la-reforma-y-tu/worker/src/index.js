@@ -78,6 +78,7 @@ async function registrar(req, env) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ ok: false, error: 'id' }, 400, cors(req));
   const fila = { id, dia: diaBogota() };
   for (const c of CAMPOS) fila[c] = txt(b[c], LARGO[c] || 60);
+  fila.comuna = '';   // ya no se guarda (16-dic-2026): junto con estrato, ocupación e ingreso podía señalar a alguien
   fila.n_sube = ent(b.n_sube, 0, 99); fila.n_baja = ent(b.n_baja, 0, 99); fila.plata = ent(b.plata, -100e6, 100e6);
   const malo = valida(fila);
   if (malo) return json({ ok: false, error: 'dato' }, 400, cors(req));

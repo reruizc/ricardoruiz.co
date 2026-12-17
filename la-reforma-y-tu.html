@@ -431,7 +431,7 @@ function rentaAnual(ingA, apA, laboral, nueva) {
 
 /* ── registro anónimo ──
    Una fila por partida, sin nombre, sin IP y sin hora exacta (el servidor guarda solo el día).
-   El municipio exacto va solo si tiene 50.000 habitantes o más; si no, el tamaño. El ingreso va por rango.
+   El municipio exacto va solo si tiene 50.000 habitantes o más; si no, el tamaño. El ingreso va por rango. La comuna o localidad no se envía.
    En localhost no se envía nada; con ?prueba=1 se marca como prueba y el resumen lo deja por fuera. */
 const nuevoId = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => (Math.random() * 16 | 0).toString(16)));
 function registrar(C, plata, m, rural) {
@@ -444,7 +444,7 @@ function registrar(C, plata, m, rural) {
   const p = {
     id: R._id, version: 'ponencia-2do-debate-2026-12-14', origen: prueba ? 'prueba' : location.hostname,
     dep: R.dep, mun: pob >= 50000 ? R.mun : '', tam_mun: !pob ? '' : pob < 20000 ? 'menos de 20.000' : pob < 50000 ? '20.000 a 50.000' : '50.000 o más',
-    comuna: esCiudad() ? R.comuna : '', zona: rural ? 'rural' : 'urbana', estrato: R.estrato, oficio: R.oficio,
+    comuna: '', zona: rural ? 'rural' : 'urbana', estrato: R.estrato, oficio: R.oficio,
     ingreso: !conIngreso() ? '' : n < 1.5 ? 'hasta 1,5 SM' : n < 2 ? '1,5 a 2 SM' : n < 3 ? '2 a 3 SM' : n < 5 ? '3 a 5 SM' : n < 10 ? '5 a 10 SM' : n < 20 ? '10 a 20 SM' : '20 SM o más',
     costos: R.costos || '', casa_formal: R.casaFormal || '', hogar: R.hogar, vivienda: R.vivienda, patrimonio: R.patrimonio,
     compra: lista(R.compra), planes: lista(R.planes), mueve: lista(R.mueve), situ: lista(R.situ),
