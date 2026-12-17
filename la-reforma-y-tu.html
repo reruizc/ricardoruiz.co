@@ -6,9 +6,9 @@
 <title>¿Cómo te afecta la reforma tributaria? · con María Lucía Villalba</title>
 <!-- noindex hasta que la senadora apruebe el texto de bienvenida y la foto -->
 <meta name="robots" content="noindex,nofollow" />
-<meta name="description" content="Doce preguntas para saber qué te cambiaría la Ley de Rescate (PL 477 de 2026 Cámara – 328 de 2026 Senado), con el texto de la ponencia para segundo debate que votan las plenarias." />
+<meta name="description" content="Once preguntas para saber qué te cambiaría la Ley de Rescate (PL 477 de 2026 Cámara – 328 de 2026 Senado), con el texto de la ponencia para segundo debate que votan las plenarias." />
 <meta property="og:title" content="¿Cómo te afecta la reforma tributaria?" />
-<meta property="og:description" content="Doce preguntas y te decimos qué te sube, qué te baja y qué no te cambia, artículo por artículo." />
+<meta property="og:description" content="Once preguntas y te decimos qué te sube, qué te baja y qué no te cambia, artículo por artículo." />
 <style>@font-face{font-family:'Montserrat';font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/montserrat-latin-var.woff2) format('woff2')}</style>
 <style>
   /* Estilo de marialuciavillalba.com: Montserrat, rojo #DC2626, tinta pizarra y fondo gris claro.
@@ -42,6 +42,9 @@
   @keyframes onda { 0% { transform: scale(.96); opacity: .55; } 100% { transform: scale(1.22); opacity: 0; } }
   .quien { font-size: .92rem; color: var(--gris); }
   .quien b { display: block; font-size: 1.15rem; color: var(--tinta); font-weight: 700; letter-spacing: -.01em; }
+  .dialogo { position: relative; background: var(--papel); border: 1px solid var(--linea); border-left: 5px solid var(--acento); border-radius: 18px;
+    padding: 1rem 1.2rem; font-size: 1.02rem; line-height: 1.5; box-shadow: 0 6px 18px rgba(0,0,0,.04); }
+  .dialogo b { display: block; font-size: .78rem; color: var(--acento2); text-transform: uppercase; letter-spacing: .05em; margin-bottom: .3rem; }
   .globo { background: var(--papel); border: 1px solid var(--linea); border-radius: 18px; padding: 1.15rem 1.25rem; width: 100%; max-width: 520px;
     font-size: 1.12rem; text-align: left; position: relative; min-height: 7.5em; box-shadow: 0 6px 18px rgba(0,0,0,.04); }
   .globo::before { content: ''; position: absolute; top: -9px; left: 50%; margin-left: -9px; width: 16px; height: 16px; background: var(--papel);
@@ -304,7 +307,7 @@
       <div class="globo" id="globo" aria-live="polite"></div>
       <button class="btn oculto" id="seguir">Seguir</button>
       <button class="btn oculto" id="empezar" style="display:none">Empecemos</button>
-      <p class="letra oculto" id="letra">Son 12 preguntas, unos 4 minutos. Usamos el texto de la ponencia para segundo debate, radicada el 14 de diciembre de 2026, que votan las plenarias del Senado y la Cámara desde el martes 15.</p>
+      <p class="letra oculto" id="letra">Son 11 preguntas, unos 4 minutos. Usamos el texto de la ponencia para segundo debate, radicada el 14 de diciembre de 2026, que votan las plenarias del Senado y la Cámara desde el martes 15.</p>
     </div>
   </section>
 
@@ -545,7 +548,7 @@ if ('ResizeObserver' in window) new ResizeObserver(dibujaNube).observe($('#nube'
 
 /* ── bienvenida con texto que se escribe ── */
 const SALUDO = '¡Hola! Soy María Lucía, senadora. ¡Hemos escuchado mucho de la Ley de Rescate, o quizás por lo que realmente es, una reforma tributaria! Como ha cambiado tanto desde lo que se propuso inicialmente, muchos están confundidos.';
-const SALUDO2 = 'Por eso, y para que sepas PERSONALMENTE cómo te afecta la reforma, diseñamos este portal junto con Ricardo Ruiz: te hacemos doce preguntas y te explico, con el texto que se está votando en plenaria, ¡cómo te afecta!';
+const SALUDO2 = 'Por eso, y para que sepas PERSONALMENTE cómo te afecta la reforma, diseñamos este portal junto con Ricardo Ruiz: te hacemos once preguntas y te explico, con el texto que se está votando en plenaria, ¡cómo te afecta!';
 function escribir(el, txt, fin) {
   const cara = { classList: { add: () => hablar(MH), remove: () => callar(MH) } }; cara.classList.add('habla');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = txt; cara.classList.remove('habla'); fin && fin(); return; }
@@ -616,21 +619,22 @@ const munsOrden = d => { const l = GEO.muns[d] || []; const c = d !== '25' && l.
 const muni = () => GEO.muns[R.dep]?.find(m => m[0] === R.mun);
 
 const PREGUNTAS = [
-  { id: 'nombre', ok: () => true, html: () => cab(1, '¿Cómo te llamas?', 'Solo para hablarte por tu nombre. Si prefieres, déjalo en blanco.') +
-      `<input class="campo" id="i-nombre" maxlength="40" autocomplete="given-name" placeholder="Tu nombre" value="${esc(R.nombre)}" />` },
-  { id: 'lugar', ok: () => R.dep && R.mun, html: () => cab(2, '¿Dónde vives?', 'Hay cambios que dependen del departamento, y el campo y la ciudad no se mueven igual.') +
+  // Antes de las preguntas: no pedimos el nombre (16-dic-2026); en su lugar, María Lucía cuenta qué datos no se piden
+  { id: 'aviso', ok: () => true, html: () => cab(0, 'Antes de empezar', 'Son once preguntas y no hay respuestas buenas ni malas.') +
+      `<div class="dialogo"><b>María Lucía</b>No te voy a pedir tu nombre, tu cédula, tu correo ni tu teléfono. Solo necesito saber un poco de cómo vives para hacer las cuentas: dónde vives, a qué te dedicas, qué compras y cómo te mueves. Las respuestas se guardan de forma anónima y solo hasta el 25 de diciembre.</div>` },
+  { id: 'lugar', ok: () => R.dep && R.mun, html: () => cab(1, '¿Dónde vives?', 'Hay cambios que dependen del departamento, y el campo y la ciudad no se mueven igual.') +
       `<label class="lab" for="s-dep">Departamento</label><select class="campo" id="s-dep"><option value="">Elige tu departamento</option>${Object.entries(GEO.deps).sort((a, b) => (a[0] === '11' ? -1 : b[0] === '11' ? 1 : a[1][0].localeCompare(b[1][0], 'es'))).map(([c, d]) => `<option value="${c}"${R.dep === c ? ' selected' : ''}>${esc(d[0])}</option>`).join('')}</select>
        ${(GEO.muns[R.dep] || []).length === 1 ? '' : `<label class="lab" for="s-mun">Municipio</label><select class="campo" id="s-mun"${R.dep ? '' : ' disabled'}><option value="">${R.dep ? 'Elige tu municipio' : 'Primero el departamento'}</option>${munsOrden(R.dep).map(m => `<option value="${m[0]}"${R.mun === m[0] ? ' selected' : ''}>${esc(m[1])}</option>`).join('')}</select>`}` },
   { id: 'zona', ok: () => esCiudad() ? !!R.comuna : !!R.zona, html: () => {
       const m = muni(); const c = CIUDADES[R.mun];
-      if (c) return cab(3, `¿En qué ${c.tipo} de ${esc(m[1].replace(/, D\.C\.$/, ''))} vives?`, 'Así podemos hablarte de tu barrio y no de un promedio.',
+      if (c) return cab(2, `¿En qué ${c.tipo} de ${esc(m[1].replace(/, D\.C\.$/, ''))} vives?`, 'Así podemos hablarte de tu barrio y no de un promedio.',
         `<select class="campo" id="s-com"><option value="">Elige tu ${c.tipo}</option>${c.l.map(x => `<option${R.comuna === x ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`);
-      return cab(3, `¿Vives en el casco urbano de ${esc(m ? m[1] : 'tu municipio')} o en el campo?`, 'En el campo, el transporte y el combustible pesan distinto.') +
+      return cab(2, `¿Vives en el casco urbano de ${esc(m ? m[1] : 'tu municipio')} o en el campo?`, 'En el campo, el transporte y el combustible pesan distinto.') +
         `<div class="ops dos">${opR('zona', 'urbano', '🏘️', 'En el casco urbano')}${opR('zona', 'rural', '🌾', 'En una vereda o zona rural')}</div>`;
     } },
-  { id: 'estrato', ok: () => !!R.estrato, html: () => cab(4, '¿De qué estrato es tu vivienda?', 'Lo usamos para compararte con hogares parecidos en las cifras del DANE.') +
+  { id: 'estrato', ok: () => !!R.estrato, html: () => cab(3, '¿De qué estrato es tu vivienda?', 'Lo usamos para compararte con hogares parecidos en las cifras del DANE.') +
       selR('estrato', 'Elige tu estrato', [...[1, 2, 3, 4, 5, 6].map(e => [String(e), 'Estrato ' + e, '']), ['nose', 'No sé o no tiene', 'Pasa mucho en zonas rurales.']]) },
-  { id: 'oficio', ok: () => !!R.oficio, html: () => cab(5, '¿A qué te dedicas?', 'Escoge lo que más se parezca a tu ingreso principal.') +
+  { id: 'oficio', ok: () => !!R.oficio, html: () => cab(4, '¿A qué te dedicas?', 'Escoge lo que más se parezca a tu ingreso principal.') +
       selR('oficio', 'Elige tu ocupación', [
         ['empleado', '💼 Trabajo con contrato', 'Me pagan nómina y me descuentan salud y pensión.'],
         ['indep', '🧾 Soy independiente o contratista', 'Prestación de servicios u honorarios; pago mi propia seguridad social.'],
@@ -641,12 +645,12 @@ const PREGUNTAS = [
         ['estudia', '🎓 Estudio', ''],
         ['hogar', '🏠 Me dedico al hogar o busco empleo', '']]) },
   { id: 'ingreso', ok: () => R.oficio !== 'indep' || !!R.costos, html: () => {
-      if (!conIngreso()) return cab(6, '¿Alguien en tu casa trabaja con contrato?', 'Así sabemos si los cambios en salud y renta tocan tu hogar.') +
+      if (!conIngreso()) return cab(5, '¿Alguien en tu casa trabaja con contrato?', 'Así sabemos si los cambios en salud y renta tocan tu hogar.') +
         `<div class="ops dos">${opR('casaFormal', 'si', '👍', 'Sí')}${opR('casaFormal', 'no', '👎', 'No o no sé')}</div>`;
       const negocio = R.oficio === 'negocio';
       const t = { empleado: '¿Cuánto ganas al mes?', indep: '¿Cuánto te pagan al mes por tus contratos o servicios?', negocio: '¿Cuánto te queda al mes del negocio?', campo: '¿Cuánto te queda al mes, más o menos?', pension: '¿De cuánto es tu mesada?' }[R.oficio];
       const sub = { empleado: 'Tu salario del contrato, antes de que te descuenten salud y pensión.', indep: 'Lo que facturas o cobras en total, antes de pagar tu salud y tu pensión. Un aproximado basta.', negocio: 'Lo que te queda después de pagar gastos y empleados. Un aproximado basta.', campo: 'Lo que te queda después de los gastos de la finca o el cultivo. Un aproximado basta.', pension: 'La mesada mensual, antes del descuento de salud.' }[R.oficio];
-      return cab(6, t, sub) +
+      return cab(5, t, sub) +
         `<div class="monto" id="m-ing">${pesos(R.ingreso)} <small>al mes · ${(R.ingreso / SM).toLocaleString('es-CO', { maximumFractionDigits: 1 })} mínimos</small></div>
          <input type="range" id="r-ing" min="${SM}" max="${30 * SM}" step="50000" value="${R.ingreso}" />
          <div class="chips">${[1, 1.5, 2, 3, 4, 5, 8, 12, 20].map(n => `<button class="chip" data-sm="${n}">${n} ${n === 1 ? 'mínimo' : 'mínimos'}</button>`).join('')}</div>` +
@@ -658,7 +662,7 @@ const PREGUNTAS = [
           <label class="lab">¿Cuántas de ellas ganan más de 3 mínimos (${pesos(3 * SM)})?</label>
           <div class="paso" data-paso="trabAltos"><button data-d="-1">−</button><span>${R.trabAltos}</span><button data-d="1">+</button></div>` : '');
     } },
-  { id: 'compra', ok: () => true, html: () => cab(7, '¿Cuáles de estas cosas compras?', 'Elige en la lista y se van sumando abajo, aunque sea algo que compras de vez en cuando.') +
+  { id: 'compra', ok: () => true, html: () => cab(6, '¿Cuáles de estas cosas compras?', 'Elige en la lista y se van sumando abajo, aunque sea algo que compras de vez en cuando.') +
       agrega('compra', 'Elige algo que compres', [
         ['cerveza', '🍺', 'Cerveza', 'latas o botellas a la semana', 'cerveza'],
         ['licor', '🥃', 'Aguardiente, ron, vino u otro licor'],
@@ -671,13 +675,13 @@ const PREGUNTAS = [
         ['apuestas', '🎰', 'Apuestas deportivas o casino por internet'],
         ['prepagada', '🩺', 'Medicina prepagada o plan complementario'],
         ['educacion', '🎒', 'Colegio, universidad o cursos', 'también los cursos para sacar el pase']], 'Ninguna de estas') },
-  { id: 'planes', ok: () => true, html: () => cab(8, '¿Vas al estadio, a conciertos, al teatro o a cine?', 'Las boletas tienen un cambio que casi nadie ha contado.') +
+  { id: 'planes', ok: () => true, html: () => cab(7, '¿Vas al estadio, a conciertos, al teatro o a cine?', 'Las boletas tienen un cambio que casi nadie ha contado.') +
       `<div class="ops dos">${opM('planes', 'estadio', '⚽', 'Al estadio')}${opM('planes', 'conciertos', '🎤', 'A conciertos o festivales')}${opM('planes', 'teatro', '🎭', 'Al teatro')}${opM('planes', 'cine', '🎬', 'A cine')}${opM('planes', 'ninguno', '🙅', 'Casi nunca')}</div>
        <label class="lab">¿Cuánto suele costar la boleta más cara que compras en un año?</label>
        <div class="ops dos">${opR('boleta', 'menos', '', 'Hasta $200.000')}${opR('boleta', 'mas', '', 'Más de $200.000', 'palcos, conciertos grandes, finales')}</div>` },
-  { id: 'mueve', ok: () => true, html: () => cab(9, '¿Cómo te mueves?', 'Marca todo lo que uses.') +
+  { id: 'mueve', ok: () => true, html: () => cab(8, '¿Cómo te mueves?', 'Marca todo lo que uses.') +
       `<div class="ops dos">${opM('mueve', 'moto', '🏍️', 'Moto propia')}${opM('mueve', 'carro', '🚗', 'Carro propio')}${opM('mueve', 'bus', '🚌', 'Bus, buseta o colectivo')}${opM('mueve', 'masivo', '🚇', 'TransMilenio, Metro o MIO')}${opM('mueve', 'inter', '🛣️', 'Viajo seguido a otros municipios')}${opM('mueve', 'bici', '🚲', 'Bicicleta o patineta')}${opM('mueve', 'pie', '🚶', 'A pie')}${opM('mueve', 'nuevo', '🔋', 'Pienso comprar carro nuevo', 'o híbrido o eléctrico')}</div>` },
-  { id: 'situ', ok: () => true, html: () => cab(10, '¿Alguna de estas te aplica?', 'Son casos que la reforma trata aparte. Elige en la lista y se van sumando; si ninguna, escoge «Ninguna de estas».') +
+  { id: 'situ', ok: () => true, html: () => cab(9, '¿Alguna de estas te aplica?', 'Son casos que la reforma trata aparte. Elige en la lista y se van sumando; si ninguna, escoge «Ninguna de estas».') +
       agrega('situ', 'Elige lo que te aplique', [
         ['declaro', '📝', 'Hoy declaro renta', 'o me tocó declarar el año pasado'],
         ['dian', '⚖️', 'Tengo deudas o sanciones pendientes con la DIAN'],
@@ -689,24 +693,24 @@ const PREGUNTAS = [
         ['hospeda', '🧳', 'Cuando viajo me hospedo por Airbnb u otra plataforma'],
         ['transportador', '🚚', 'Tengo uno o dos vehículos de carga o de pasajeros'],
         ['mascota', '🐶', 'Tengo perro o gato']], 'Ninguna de estas') },
-  { id: 'vivienda', ok: () => !!R.vivienda && !!R.hogar, html: () => cab(11, 'Cuéntame de tu casa', 'Con quién vives cambia lo que puedes descontar en renta, y la reforma trata distinto el arriendo y la vivienda propia.') +
+  { id: 'vivienda', ok: () => !!R.vivienda && !!R.hogar, html: () => cab(10, 'Cuéntame de tu casa', 'Con quién vives cambia lo que puedes descontar en renta, y la reforma trata distinto el arriendo y la vivienda propia.') +
       `<label class="lab">¿Con quién vives?</label>` + selR('hogar', 'Elige una opción', [
         ['sola', 'Vivo sola o solo', ''], ['pareja', 'Con mi pareja', ''], ['pareja_hijos', 'Con mi pareja y mis hijos', ''],
         ['hijos', 'Con mis hijos, sin pareja', ''], ['familia', 'Con mis papás u otros familiares', ''], ['comparto', 'Comparto con amigos u otras personas', '']]) +
       `<label class="lab">¿La casa donde vives es tuya?</label>` + selR('vivienda', 'Elige una opción', [
         ['propia', '🏡 Es mía o la estoy pagando', 'Casa o apartamento propio, con o sin crédito.'], ['arriendo', '🔑 Pago arriendo', ''],
         ['familiar', '👨‍👩‍👧 Es de mi familia o me la prestan', '']]) },
-  { id: 'patrimonio', ok: () => !!R.patrimonio, html: () => cab(12, 'Por último, ¿cuánto suman tus bienes?', 'Casa, carro, ahorros e inversiones, a precio de hoy y sin restar deudas. Un aproximado basta. Ojo: se declara renta por los bienes <b>o</b> por lo que ganas; esto es solo lo de los bienes.') +
+  { id: 'patrimonio', ok: () => !!R.patrimonio, html: () => cab(11, 'Por último, ¿cuánto suman tus bienes?', 'Casa, carro, ahorros e inversiones, a precio de hoy y sin restar deudas. Un aproximado basta. Ojo: se declara renta por los bienes <b>o</b> por lo que ganas; esto es solo lo de los bienes.') +
       `<div class="ops">${opR('patrimonio', 'peq', '🌱', `Menos de ${millones(4500 * UVT)}`, 'por tus bienes no te toca declarar; por tus ingresos, depende de lo que ganes')}${opR('patrimonio', 'med', '🏘️', `Entre ${millones(4500 * UVT)} y ${millones(72000 * UVT)}`, 'por tus bienes ya te toca declarar renta')}${opR('patrimonio', 'gde', '🏛️', `Más de ${millones(72000 * UVT)}`, 'el rango del impuesto al patrimonio')}${opR('patrimonio', 'nose', '🤷', 'No sé')}</div>` },
 ];
 
 let iP = 0;
 function mostrar(id) { document.querySelectorAll('.pantalla').forEach(p => p.classList.toggle('on', p.id === id)); window.scrollTo({ top: 0, behavior: 'instant' }); }
-const POSES = { nombre: ['saludaI', 'junta'], lugar: ['senala'], zona: ['explica', 'junta'], estrato: ['piensa'], oficio: ['explica', 'junta'],
+const POSES = { aviso: ['saludaI', 'junta'], lugar: ['senala'], zona: ['explica', 'junta'], estrato: ['piensa'], oficio: ['explica', 'junta'],
   ingreso: ['duda', 'junta'], compra: ['senala'], planes: ['celebra', 'junta'], mueve: ['explica', 'junta'], situ: ['piensa'], vivienda: ['explica', 'junta'], patrimonio: ['piensa'] };
 function pintarNube() {
   const e = $('#escena');
-  $('#nube .n').textContent = `Pregunta ${NUBE.n} de ${PREGUNTAS.length}`;
+  $('#nube .n').textContent = NUBE.n ? `Pregunta ${NUBE.n} de ${PREGUNTAS.length - 1}` : '';
   $('#nube h2').innerHTML = NUBE.h;
   $('#nube p').innerHTML = NUBE.p || '';
   $('#nube .nx').innerHTML = NUBE.x || '';
@@ -724,9 +728,9 @@ function pintarPregunta() {
   pose(MQ, p1, p2, p1 === 'celebra' ? 2400 : 3000);
   hablar(MQ, 1300);
   if (P.id === 'mueve') { const v = MUEVE_TRAJE.find(x => R.mueve[x]); if (v) setTimeout(() => seMueve(v), 650); }
-  $('#barra').style.width = (iP / PREGUNTAS.length * 100) + '%';
-  $('#paso-txt').textContent = `${iP + 1} / ${PREGUNTAS.length}`;
-  $('#sigue').textContent = iP === PREGUNTAS.length - 1 ? 'Ver mi resultado' : 'Siguiente';
+  $('#barra').style.width = (iP / (PREGUNTAS.length - 1) * 100) + '%';
+  $('#paso-txt').textContent = iP ? `${iP} / ${PREGUNTAS.length - 1}` : '';
+  $('#sigue').textContent = iP === 0 ? 'Continuar' : iP === PREGUNTAS.length - 1 ? 'Ver mi resultado' : 'Siguiente';
   enganchar();
   validar();
   const f = $('#i-nombre'); if (f) f.focus();
