@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Nachito · simulacro gratuito · prototipo</title>
+<meta name="claude:search" content="Nachito: prototipo de un simulacro gratuito de la prueba de admisión de una universidad pública, pensado para el celular. El estudiante escoge una prueba completa o una corta de pocos minutos, toma una clase en video de un minuto y recibe un mapa por componente con la explicación de cada error. Incluye la creación de cuenta con autorización del acudiente para menores de edad. Diseño claro, tipo aplicación de estudio o preuniversitario.">
+<style>
+  /* Ancízar, tipografía institucional (Unimedios, Universidad Nacional de Colombia) */
+  @font-face{ font-family:'Ancizar Sans'; src:url('fonts/ancizar-sans-light.woff2') format('woff2'); font-weight:300; }
+  @font-face{ font-family:'Ancizar Sans'; src:url('fonts/ancizar-sans-regular.woff2') format('woff2'); font-weight:400 500; }
+  @font-face{ font-family:'Ancizar Sans'; src:url('fonts/ancizar-sans-italic.woff2') format('woff2'); font-weight:400; font-style:italic; }
+  @font-face{ font-family:'Ancizar Sans'; src:url('fonts/ancizar-sans-bold.woff2') format('woff2'); font-weight:600 700; }
+  @font-face{ font-family:'Ancizar Sans'; src:url('fonts/ancizar-sans-black.woff2') format('woff2'); font-weight:800 900; }
+  @font-face{ font-family:'Ancizar Serif'; src:url('fonts/ancizar-serif-bold.woff2') format('woff2'); font-weight:700; }
+  :root{
+    /* Paleta institucional UNAL 2016: verde 376 C · rojo alterno 187 C · complementarios 7743 C, 188 C, 425 C, 421 C */
+    --unal:#94B43B; --unal-osc:#466B3F; --rojo:#A61C31; --vino:#76232F; --gris:#565A5C; --gris-cl:#B1B2B0;
+    --papel:#F7F7F5; --papel2:#ECECE9; --tinta:#1D1D1B; --suave:#565A5C; --tenue:#7E8082;
+    --azul:#466B3F; --azul-cl:rgba(148,180,59,.18); --naranja:#A61C31; --naranja-t:#A61C31;
+    --verde:#94B43B; --verde-t:#466B3F; --linea:rgba(29,29,27,.13);
+    --titulo:'Ancizar Sans',Helvetica,Arial,sans-serif;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ background:var(--papel2); }
+  body{ font-family:'Ancizar Sans',Helvetica,Arial,sans-serif; color:var(--tinta); font-size:16px; line-height:1.5;
+        -webkit-font-smoothing:antialiased; }
+  .app{ max-width:480px; min-height:100vh; margin:0 auto; background:var(--papel); position:relative;
+        box-shadow:0 0 0 1px var(--linea); display:flex; flex-direction:column; }
+  header{ border-top:5px solid var(--unal); display:flex; align-items:center; justify-content:space-between; padding:16px 20px;
+          border-bottom:1px solid var(--linea); position:sticky; top:0; background:var(--papel); z-index:5; }
+  .logo{ font-family:var(--titulo); font-weight:800; font-size:19px; letter-spacing:-.02em; }
+  .logo b{ color:var(--unal); }
+  .logo{ letter-spacing:.06em; font-weight:900; display:flex; align-items:baseline; gap:10px; }
+  .logo small{ font-size:11px; font-weight:400; letter-spacing:0; color:var(--suave); }
+  .chip{ font-size:12px; font-weight:600; padding:5px 10px; border-radius:20px; background:var(--azul-cl); color:#3B5A35; white-space:nowrap; }
+  .chip.inv{ background:rgba(166,28,49,.1); color:var(--naranja-t); }
+  .chip.ok{ background:rgba(148,180,59,.12); color:var(--verde-t); }
+  main{ flex:1; padding:24px 20px 40px; }
+  footer{ padding:14px 20px 22px; font-size:12px; color:var(--tenue); border-top:1px solid var(--linea); }
+  h1{ font-family:var(--titulo); font-weight:800; font-size:36px; line-height:1.02; letter-spacing:-.02em; }
+  h1 em{ font-style:normal; color:var(--unal-osc); }
+  h2{ font-family:var(--titulo); font-weight:700; font-size:24px; line-height:1.15; letter-spacing:-.02em; margin-bottom:8px; }
+  h3{ font-size:16px; font-weight:600; margin-bottom:4px; }
+  p{ color:var(--suave); }
+  .ceja{ font-size:11px; font-weight:600; letter-spacing:.18em; text-transform:uppercase; color:var(--azul); margin-bottom:10px; }
+  .lead{ font-size:17px; margin-top:12px; }
+  .card{ background:#fff; border:1px solid var(--linea); border-radius:14px; padding:18px; margin-top:14px;
+         box-shadow:0 1px 2px rgba(11,16,32,.04); }
+  .card p{ font-size:15px; }
+  .btn{ display:block; width:100%; font:inherit; font-weight:600; font-size:16px; text-align:center; cursor:pointer;
+        padding:15px 18px; border-radius:12px; border:0; background:var(--azul); color:#fff; margin-top:12px; }
+  .btn.sec{ background:#fff; color:var(--tinta); border:1px solid var(--linea); }
+  .btn.link{ background:none; color:var(--azul); padding:10px; font-weight:500; }
+  .btn:disabled{ opacity:.4; cursor:default; }
+  /* Botón principal: se ilumina al pasar el mouse (o al tocarlo con el teclado) */
+  .btn:not(.sec):not(.link){ position:relative; overflow:hidden; transition:background .25s, box-shadow .25s, transform .2s; }
+  .btn:not(.sec):not(.link)::after{ content:''; position:absolute; top:0; left:-60%; width:40%; height:100%;
+        background:linear-gradient(100deg, transparent, rgba(255,255,255,.45), transparent); transform:skewX(-20deg); pointer-events:none; }
+  .btn:not(.sec):not(.link):not(:disabled):hover, .btn:not(.sec):not(.link):not(:disabled):focus-visible{
+        background:var(--unal); transform:translateY(-2px); outline:none;
+        box-shadow:0 0 0 4px rgba(148,180,59,.28), 0 8px 26px rgba(148,180,59,.55); }
+  .btn:not(.sec):not(.link):not(:disabled):hover::after, .btn:not(.sec):not(.link):not(:disabled):focus-visible::after{ animation:brillo .8s ease; }
+  .btn:not(.sec):not(.link):not(:disabled):active{ transform:translateY(0); box-shadow:0 0 0 3px rgba(148,180,59,.3); }
+  @keyframes brillo{ to{ left:130%; } }
+  .entra{ animation:entra .45s ease both; }
+  .entra.d1{ animation-delay:.12s; } .entra.d2{ animation-delay:.3s; }
+  @keyframes entra{ from{ opacity:0; transform:translateY(10px) scale(.97); } to{ opacity:1; transform:none; } }
+  .sin-anim .entra{ animation:none !important; } /* capturas para la presentación */
+  @media (prefers-reduced-motion: reduce){ .entra, .btn::after{ animation:none !important; } .btn{ transition:none !important; } }
+  .nota{ font-size:13px; color:var(--tenue); margin-top:10px; }
+  .fila{ display:flex; gap:10px; align-items:flex-start; }
+  .ico{ flex:none; width:34px; height:34px; border-radius:9px; background:var(--azul-cl); color:var(--azul);
+        display:grid; place-items:center; font-weight:700; font-family:var(--titulo); }
+  label{ display:block; font-size:14px; font-weight:600; margin:16px 0 6px; }
+  input,select{ width:100%; font:inherit; font-size:16px; padding:13px 14px; border-radius:10px; border:1px solid var(--linea); background:#fff; }
+  .opc{ display:block; width:100%; text-align:left; font:inherit; font-size:15px; cursor:pointer; background:#fff;
+        border:1.5px solid var(--linea); border-radius:12px; padding:13px 14px; margin-top:10px; color:var(--tinta);
+        display:flex; gap:12px; align-items:center; }
+  .opc .l{ flex:none; width:28px; height:28px; border-radius:50%; border:1.5px solid var(--linea); display:grid; place-items:center;
+           font-weight:600; font-size:13px; color:var(--suave); }
+  .opc.sel{ border-color:var(--azul); background:var(--azul-cl); }
+  .opc.sel .l{ background:var(--azul); border-color:var(--azul); color:#fff; }
+  .opcs-svg{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .opcs-svg .opc{ justify-content:center; padding:10px; margin-top:0; }
+  .barra{ height:6px; background:var(--papel2); border-radius:4px; overflow:hidden; }
+  .barra i{ display:block; height:100%; background:var(--azul); border-radius:4px; }
+  .top-q{ display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--suave); margin-bottom:10px; }
+  .reloj{ font-family:var(--titulo); font-weight:700; color:var(--tinta); font-variant-numeric:tabular-nums; }
+  .reloj.poco{ color:var(--naranja-t); }
+  .comp-tag{ font-size:12px; font-weight:600; color:var(--azul); margin:18px 0 6px; }
+  .enun{ font-size:18px; line-height:1.45; color:var(--tinta); font-weight:500; }
+  .texto{ font-size:15px; line-height:1.6; color:var(--suave); background:#fff; border-left:3px solid var(--azul);
+          padding:12px 14px; border-radius:0 10px 10px 0; margin:6px 0 14px; }
+  .fig{ background:#fff; border:1px solid var(--linea); border-radius:12px; padding:14px; margin:6px 0 14px; text-align:center; }
+  .fig svg{ max-width:100%; height:auto; }
+  .nav-q{ display:flex; gap:10px; margin-top:20px; }
+  .nav-q .btn{ margin-top:0; }
+  .mapa .comp{ margin-top:16px; }
+  .mapa .comp .cab{ display:flex; justify-content:space-between; font-size:15px; margin-bottom:6px; }
+  .mapa .comp .cab b{ font-weight:600; }
+  .estado{ font-size:12px; font-weight:600; padding:2px 8px; border-radius:6px; margin-left:6px; }
+  .estado.firme{ background:rgba(148,180,59,.12); color:var(--verde-t); }
+  .estado.medio{ background:var(--azul-cl); color:#3B5A35; }
+  .estado.flojo{ background:rgba(166,28,49,.12); color:var(--naranja-t); }
+  .grande{ font-family:var(--titulo); font-weight:700; font-size:54px; line-height:1; letter-spacing:-.04em; }
+  .kpis{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; }
+  .kpis .card{ margin-top:0; }
+  .kpis .n{ font-family:var(--titulo); font-weight:700; font-size:28px; letter-spacing:-.03em; }
+  details.err{ background:#fff; border:1px solid var(--linea); border-radius:12px; margin-top:10px; }
+  details.err summary{ cursor:pointer; padding:13px 14px; font-size:15px; font-weight:500; list-style:none; display:flex; gap:10px; }
+  details.err summary::before{ content:'✕'; color:var(--naranja); font-weight:700; }
+  details.err.bien summary::before{ content:'✓'; color:var(--verde); }
+  details.err .cuerpo{ padding:0 14px 14px 36px; font-size:14px; color:var(--suave); }
+  details.err .cuerpo b{ color:var(--tinta); font-weight:600; }
+  .bloqueado{ position:relative; }
+  .bloqueado .velo{ position:absolute; inset:0; background:rgba(245,244,240,.82); backdrop-filter:blur(2px); border-radius:14px;
+                    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:18px; }
+  .sms{ background:var(--papel2); border-radius:16px 16px 16px 4px; padding:12px 14px; font-size:14px; color:var(--tinta); margin-top:10px; }
+  .proto{ background:rgba(166,28,49,.08); border:1px dashed rgba(166,28,49,.45); color:var(--naranja-t); font-size:13px;
+          padding:10px 12px; border-radius:10px; margin-top:14px; }
+  .hist{ display:flex; align-items:flex-end; gap:8px; height:90px; margin-top:12px; }
+  .hist div{ flex:1; background:var(--azul); border-radius:6px 6px 0 0; position:relative; min-height:4px; }
+  .hist span{ position:absolute; top:-18px; left:0; right:0; text-align:center; font-size:11px; color:var(--suave); }
+  .oculto{ display:none !important; }
+  .examen{ display:flex; gap:14px; align-items:center; width:100%; text-align:left; font:inherit; cursor:pointer;
+           background:#fff; border:1.5px solid var(--linea); border-left:6px solid var(--unal); border-radius:14px;
+           padding:16px; margin-top:12px; color:var(--tinta); }
+  .examen:hover,.examen:focus-visible{ border-color:var(--unal-osc); outline:none; }
+  .examen b{ display:block; font-size:19px; font-weight:700; }
+  .examen small{ display:block; font-size:14px; color:var(--suave); margin-top:2px; }
+  .examen .fl{ margin-left:auto; font-size:22px; color:var(--unal-osc); }
+  .pasos{ display:grid; gap:10px; margin-top:16px; }
+  .pasos div{ display:flex; gap:12px; align-items:flex-start; font-size:15px; color:var(--suave); }
+  .pasos i{ flex:none; width:28px; height:28px; border-radius:50%; background:var(--unal); color:#fff; font-style:normal;
+            font-weight:700; display:grid; place-items:center; font-size:14px; }
+  .comps{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .comps span{ font-size:13px; padding:5px 10px; border-radius:20px; background:var(--azul-cl); color:#3B5A35; font-weight:500; }
+  .seg{ display:flex; flex-wrap:wrap; gap:8px; }
+  .seg button{ font:inherit; font-size:15px; padding:10px 14px; border-radius:10px; border:1.5px solid var(--linea);
+               background:#fff; color:var(--tinta); cursor:pointer; min-width:44px; }
+  .seg button.sel{ background:var(--unal-osc); border-color:var(--unal-osc); color:#fff; }
+  .perfil-res{ font-size:14px; color:var(--suave); margin-top:10px; }
+  .perfil-res button{ background:none; border:0; font:inherit; color:var(--unal-osc); text-decoration:underline; cursor:pointer; padding:0; }
+  .bienvenida{ display:flex; flex-direction:column; align-items:center; margin-top:4px; }
+  .buho-grande{ width:220px; height:220px; object-fit:contain; order:2; }
+  .globo.grande{ order:1; font-size:18px; text-align:center; padding:14px 18px; border-radius:18px; margin:0 0 6px;
+                 position:relative; background:#fff; border:1px solid var(--linea); color:var(--tinta); max-width:320px; }
+  .globo.grande::after{ content:''; position:absolute; left:50%; bottom:-9px; width:16px; height:16px; background:#fff;
+                        border-right:1px solid var(--linea); border-bottom:1px solid var(--linea); transform:translateX(-50%) rotate(45deg); }
+  .volver{ background:none; border:0; font:inherit; color:var(--unal-osc); cursor:pointer; padding:0; margin-bottom:14px; font-size:14px; }
+  .buho{ display:flex; gap:12px; align-items:flex-end; margin:18px 0 4px; }
+  .buho img{ width:84px; height:84px; object-fit:contain; flex:none; }
+  .buho.g img{ width:124px; height:124px; }
+  .buho .globo{ background:#fff; border:1px solid var(--linea); border-radius:14px 14px 14px 4px; padding:10px 13px;
+                font-size:14px; color:var(--tinta); margin-bottom:22px; }
+  .buho-mediano{ width:150px; height:150px; object-fit:contain; order:2; }
+  .globo.grande.pregunta{ width:100%; max-width:100%; text-align:left; padding:18px 16px 16px; }
+  .globo.grande.pregunta .q{ display:block; text-align:center; font-family:var(--titulo); font-weight:700; font-size:22px; line-height:1.15; margin-bottom:4px; }
+  .op-ex{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; font:inherit; cursor:pointer; background:var(--papel);
+          border:1.5px solid var(--linea); border-left:5px solid var(--unal); border-radius:12px; padding:12px 14px; margin-top:10px; color:var(--tinta);
+          transition:border-color .2s, background .2s, transform .15s; }
+  .op-ex:hover, .op-ex:focus-visible{ border-color:var(--unal-osc); background:rgba(148,180,59,.14); outline:none; transform:translateX(3px); }
+  .op-ex b{ display:block; font-size:17px; font-weight:700; } .op-ex small{ display:block; font-size:13px; color:var(--suave); margin-top:1px; }
+  .op-ex .fl{ margin-left:auto; color:var(--unal-osc); font-size:20px; }
+  .btn.clase{ background:#fff; color:var(--unal-osc); border:2px solid var(--unal-osc); display:flex; align-items:center; justify-content:center; gap:10px; }
+  .btn.clase:not(:disabled):hover, .btn.clase:not(:disabled):focus-visible{ color:#fff; border-color:var(--unal); }
+  .btn.clase .play{ width:26px; height:26px; border-radius:50%; background:var(--rojo); color:#fff; display:grid; place-items:center; font-size:11px; padding-left:2px; }
+  .btn.wa{ background:#1FA855; display:flex; align-items:center; justify-content:center; gap:10px; }
+  .btn.wa:not(:disabled):hover, .btn.wa:not(:disabled):focus-visible{ background:#25D366; box-shadow:0 0 0 4px rgba(37,211,102,.25), 0 8px 26px rgba(37,211,102,.45); }
+  .modo{ background:#fff; border:1px solid var(--linea); border-radius:14px; padding:18px; margin-top:16px; }
+  .modo p{ font-size:15px; margin-top:4px; }
+  .stepper{ display:flex; align-items:center; justify-content:center; gap:18px; margin-top:14px; font-size:18px; }
+  .stepper b{ font-family:var(--titulo); font-size:30px; font-weight:800; }
+  .stepper button{ width:48px; height:48px; border-radius:50%; border:1.5px solid var(--unal-osc); background:#fff; color:var(--unal-osc);
+                   font:inherit; font-size:26px; line-height:1; cursor:pointer; }
+  .stepper button:hover{ background:var(--unal); border-color:var(--unal); color:#fff; }
+  .materias{ margin-top:6px; }
+  .clase-card{ display:flex; gap:14px; align-items:center; }
+  .clase-card img{ width:96px; height:96px; border-radius:10px; object-fit:cover; flex:none; border:1px solid var(--linea); }
+  .video{ display:block; width:100%; aspect-ratio:1/1; border-radius:14px; background:#000; margin-top:14px; }
+  .paso-p.aparece{ animation:entra .35s ease both; }
+  .sin-anim .paso-p.aparece{ animation:none; }
+  #toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); max-width:440px; width:calc(100% - 40px);
+          background:var(--tinta); color:#fff; font-size:15px; padding:14px 16px; border-radius:12px; z-index:20;
+          box-shadow:0 8px 24px rgba(11,16,32,.25); }
+  .alerta{ background:rgba(166,28,49,.1); border:1px solid rgba(166,28,49,.4); color:var(--naranja-t);
+           font-size:15px; padding:12px 14px; border-radius:10px; margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">Nachito<small>Universidad Nacional de Colombia</small></div>
+    <span id="chip" class="chip inv">Sin cuenta</span>
+  </header>
+  <main id="v"></main>
+  <div id="toast" class="oculto" role="status"></div>
+  <footer>Prototipo para la Universidad Nacional · las preguntas son de muestra, no del examen real · nada de lo que escribas sale de este teléfono.</footer>
+</div>
+
+<script src="banco.js?v=20261211c"></script>
+<script src="municipios.js?v=20261217"></script>
+<script>
+/* ── Estado: todo vive en este dispositivo (localStorage) ── */
+const K = 'ensayo-proto-v1';
+const S = Object.assign({ cuenta:null, intentos:[] }, JSON.parse(localStorage.getItem(K) || '{}'));
+const guardar = () => localStorage.setItem(K, JSON.stringify(S));
+const $v = document.getElementById('v');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LETRAS = 'ABCD';
+let run = null, tick = null, tt = null;
+let EXID = 'unal', EX, BANCO, COMPONENTES, SEG_POR_PREGUNTA;
+function usarExamen(id){
+  EXID = EXAMENES[id] ? id : 'unal'; EX = EXAMENES[EXID];
+  COMPONENTES = EX.comps; SEG_POR_PREGUNTA = EX.seg;
+  const orden = Object.keys(EX.comps);
+  BANCO = TODAS.filter(q => EX.comps[q.comp]).sort((a,b) => orden.indexOf(a.comp) - orden.indexOf(b.comp));
+}
+usarExamen('unal');
+function nota(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('oculto');
+  clearTimeout(tt); tt = setTimeout(() => t.classList.add('oculto'), 3200); }
+
+/* El búho acompañante: si falta la imagen, el bloque desaparece */
+const buho = (pose, frase, grande) => `<div class="buho${grande ? ' g' : ''}"><img src="buho/buho-${pose}.png" alt="" onerror="this.parentNode.remove()"><div class="globo">${frase}</div></div>`;
+
+function chip(){
+  const c = document.getElementById('chip');
+  if (!S.cuenta || S.cuenta.estado === 'borrador'){ c.className = 'chip inv'; c.textContent = 'Sin cuenta'; }
+  else if (S.cuenta.estado === 'pendiente'){ c.className = 'chip'; c.textContent = 'Esperando autorización'; }
+  else { c.className = 'chip ok'; c.textContent = 'Cuenta activa'; }
+}
+function ver(html){ $v.innerHTML = html; window.scrollTo(0,0); chip(); }
+
+/* ── Inicio: qué es esto y qué examen ── */
+function inicio(){
+  const n = S.intentos.length;
+  ver(`
+    <div class="bienvenida" style="margin-top:28px">
+      <img class="buho-grande entra" src="buho/buho-saludo.png" alt="Nachito, el búho de la Universidad Nacional, saludando" onerror="this.remove()">
+      <div class="globo grande entra d1">Hola, soy <b>Nachito</b>. Bienvenido.</div>
+    </div>
+    <button class="btn entra d2" onclick="presentacion()">Continuar</button>
+    ${n ? `<button class="btn link" onclick="historial()">Ver mis ${n} intento${n>1?'s':''}</button>` : ''}`);
+}
+
+function presentacion(){
+  ver(`
+    <button class="volver" onclick="inicio()">← Atrás</button>
+    <div class="bienvenida">
+      <img class="buho-grande entra" src="buho/buho-animo.png" alt="Nachito animando" onerror="this.remove()">
+      <div class="globo grande entra d1"><b style="font-family:var(--titulo); font-size:21px">Practica tu examen y sabe qué estudiar.</b><br>
+        <span style="font-size:16px; font-weight:400">Respondes preguntas como las del examen y al final te digo en qué vas bien, qué repasar primero y por qué te equivocaste en cada pregunta. Puedes seguir practicando todas las veces que quieras.</span></div>
+    </div>
+    <button class="btn entra d2" onclick="S.perfil ? elegirExamen() : perfil()">Continuar</button>
+    <p class="nota" style="text-align:center">Es totalmente gratis. No te pido nombre ni correo, y tus resultados se quedan en este teléfono.</p>`);
+}
+
+/* ── ¿Qué examen? Las opciones van dentro del globo de Nachito ── */
+function elegirExamen(){
+  ver(`
+    <button class="volver" onclick="presentacion()">← Atrás</button>
+    <div class="bienvenida">
+      <img class="buho-mediano entra" src="buho/buho-pensando.png" alt="Nachito pensando" onerror="this.remove()">
+      <div class="globo grande pregunta entra d1">
+        <span class="q">¿Qué examen quieres practicar?</span>
+        ${Object.entries(EXAMENES).map(([id,e]) => `
+          <button class="op-ex" onclick="abrirExamen('${id}')">
+            <span><b>${esc(e.nombre)}</b><small>${esc(e.para)}</small></span><span class="fl">→</span>
+          </button>`).join('')}
+      </div>
+    </div>
+    <button class="btn clase entra d2" onclick="clases()"><span class="play">▶</span> Tomar una clase</button>
+    <p class="nota" style="text-align:center">Clases cortas, de un minuto, sobre los temas que más salen.</p>
+    ${S.perfil ? `<p class="perfil-res" style="text-align:center">${esc(resumenPerfil())} · <button onclick="perfil()">cambiar mis datos</button></p>` : ''}`);
+}
+
+/* ── Prueba completa o corta ── */
+let MIN = 10;
+const preguntasPara = min => Math.max(1, Math.floor(min*60 / SEG_POR_PREGUNTA));
+const maxCorta = () => Math.max(5, Math.floor((BANCO.length*SEG_POR_PREGUNTA/60 - 1) / 5) * 5);
+function abrirExamen(id){
+  usarExamen(id);
+  const n = BANCO.length;
+  MIN = Math.min(MIN, maxCorta());
+  ver(`
+    <button class="volver" onclick="elegirExamen()">← Cambiar de examen</button>
+    <div class="ceja">Simulacro de muestra</div>
+    <h1>${esc(EX.nombre)}</h1>
+    <div class="comps">${Object.values(EX.comps).map(c => `<span>${esc(c)}</span>`).join('')}</div>
+    ${EX.nota ? `<p class="nota">${esc(EX.nota)}</p>` : ''}
+
+    <div class="modo">
+      <h3>Prueba completa</h3>
+      <p>${n} preguntas, ${n/Object.keys(EX.comps).length} por componente, con ${EX.ritmoTxt}: ${Math.round(n*EX.seg/60)} minutos.</p>
+      <button class="btn" onclick="arrancar({modo:'completa'})">Tomar la prueba completa</button>
+    </div>
+
+    <div class="modo">
+      <h3>Prueba corta</h3>
+      <p>¿Tienes poco tiempo? Escoge cuántos minutos y te doy las preguntas que caben, de todos los componentes.</p>
+      <div class="stepper">
+        <button type="button" onclick="pasoMin(-5)" aria-label="Menos tiempo">−</button>
+        <span><b id="min-n">${MIN}</b> minutos</span>
+        <button type="button" onclick="pasoMin(5)" aria-label="Más tiempo">+</button>
+      </div>
+      <p class="nota" id="min-q" style="text-align:center">${preguntasPara(MIN)} preguntas</p>
+      <button class="btn" onclick="arrancar({modo:'corta', min:MIN})">Tomar la prueba corta</button>
+    </div>
+    <p class="nota">Sin cuenta: el resultado se queda guardado en este teléfono.</p>
+
+    <div class="card">
+      <div class="fila"><div class="ico">+</div><div>
+        <h3>¿Quieres más?</h3>
+        <p>Con una cuenta guardas tu historial en cualquier teléfono, le preguntas al tutor y te mides con tus amigos.</p>
+      </div></div>
+      ${S.cuenta ? `<button class="btn sec" onclick="estadoCuenta()">Ver el estado de mi cuenta</button>`
+                 : `<button class="btn sec" onclick="crearCuenta()">Crear cuenta</button>`}
+    </div>`);
+}
+function pasoMin(d){
+  MIN = Math.max(5, Math.min(maxCorta(), MIN + d));
+  document.getElementById('min-n').textContent = MIN;
+  const q = preguntasPara(MIN);
+  document.getElementById('min-q').textContent = q + (q === 1 ? ' pregunta' : ' preguntas');
+}
+function arrancar(op){ if (!S.perfil){ PEND = op; return perfil(); } empezar(op); }
+let PEND = null;
+
+/* ── Clases ── */
+const MATERIAS = {
+  soc: { nombre:'Ciencias sociales', temas:'Historia, geografía, instituciones y ciudadanía.',
+         clases:[{ id:'revfra', titulo:'La Revolución Francesa en tres ideas', dur:'1 minuto', video:'clases/revolucion-francesa.mp4', poster:'clases/revolucion-francesa.jpg',
+                   resumen:'Las causas, el estallido de 1789 y lo que cambió después, incluida la Nueva Granada.' }] },
+  mat: { nombre:'Matemáticas', temas:'Porcentajes, proporciones, álgebra y geometría.', clases:[] },
+  tex: { nombre:'Lectura crítica', temas:'Idea principal, intención del autor y argumentos.', clases:[] },
+  nat: { nombre:'Ciencias naturales', temas:'Biología, química y física del día a día.', clases:[] },
+  ima: { nombre:'Análisis de imagen', temas:'Secuencias, rotaciones y figuras.', clases:[] },
+  ing: { nombre:'Inglés', temas:'Comprensión de textos cortos y vocabulario.', clases:[] },
+};
+function clases(){
+  ver(`
+    <button class="volver" onclick="elegirExamen()">← Atrás</button>
+    ${buho('senala', '¿Qué materia quieres repasar?', true)}
+    <div class="materias">
+      ${Object.entries(MATERIAS).map(([id,m]) => `
+        <button class="op-ex" onclick="materia('${id}')">
+          <span><b>${esc(m.nombre)}</b><small>${m.clases.length ? m.clases.length + (m.clases.length>1?' clases':' clase') : 'Pronto'}</small></span><span class="fl">→</span>
+        </button>`).join('')}
+    </div>`);
+}
+function materia(id){
+  const m = MATERIAS[id], c = m.clases[0];
+  ver(`
+    <button class="volver" onclick="clases()">← Materias</button>
+    <div class="ceja">Clases</div>
+    <h1>${esc(m.nombre)}</h1>
+    <p class="lead">${esc(m.temas)}</p>
+    ${c ? `
+      <div class="card clase-card">
+        <img src="${c.poster}" alt="">
+        <div><h3>${esc(c.titulo)}</h3><p>${esc(c.resumen)}</p><p class="nota" style="margin-top:4px">${esc(c.dur)} · con Nachito</p></div>
+      </div>
+      <button class="btn clase" onclick="clase('${id}')"><span class="play">▶</span> Tomar una clase</button>`
+    : `${buho('pensando', `Las clases de ${m.nombre.toLowerCase()} están en preparación. Mientras tanto, puedes practicar con preguntas.`)}
+      <button class="btn" onclick="elegirExamen()">Practicar un examen</button>`}`);
+}
+function clase(id){
+  const m = MATERIAS[id], c = m.clases[0];
+  ver(`
+    <button class="volver" onclick="materia('${id}')">← ${esc(m.nombre)}</button>
+    <div class="ceja">Clase · ${esc(c.dur)}</div>
+    <h2>${esc(c.titulo)}</h2>
+    <video id="vid" class="video" src="${c.video}" poster="${c.poster}" controls playsinline preload="metadata"></video>
+    ${buho('animo', '¿Ya la viste? Ponte a prueba con tres preguntas de sociales.')}
+    <button class="btn" onclick="usarExamen('unal'); arrancar({modo:'materia', comp:'${id}'})">Ponerme a prueba</button>
+    <button class="btn link" onclick="clases()">Ver otras materias</button>`);
+  const v = document.getElementById('vid'); if (v && !/cap=/.test(location.search)) v.play().catch(() => {});
+}
+
+/* ── Perfil del aspirante: edad, lugar y estrato (sin nombre ni correo) ── */
+const DEPTOS = ['Amazonas','Antioquia','Arauca','Atlántico','Bogotá D.C.','Bolívar','Boyacá','Caldas','Caquetá','Casanare','Cauca','Cesar','Chocó','Córdoba','Cundinamarca','Guainía','Guaviare','Huila','La Guajira','Magdalena','Meta','Nariño','Norte de Santander','Putumayo','Quindío','Risaralda','San Andrés y Providencia','Santander','Sucre','Tolima','Valle del Cauca','Vaupés','Vichada','Vivo fuera de Colombia'];
+/* Divisiones dentro de las ciudades: en Bogotá se salta directo a la localidad */
+const SUBDIV = {
+  'Bogotá D.C.|Bogotá D.C.': { rot:'¿En qué localidad?', lista:['Usaquén','Chapinero','Santa Fe','San Cristóbal','Usme','Tunjuelito','Bosa','Kennedy','Fontibón','Engativá','Suba','Barrios Unidos','Teusaquillo','Los Mártires','Antonio Nariño','Puente Aranda','La Candelaria','Rafael Uribe Uribe','Ciudad Bolívar','Sumapaz'] },
+  'Antioquia|Medellín': { rot:'¿En qué comuna o corregimiento?', lista:['1 · Popular','2 · Santa Cruz','3 · Manrique','4 · Aranjuez','5 · Castilla','6 · Doce de Octubre','7 · Robledo','8 · Villa Hermosa','9 · Buenos Aires','10 · La Candelaria','11 · Laureles-Estadio','12 · La América','13 · San Javier','14 · El Poblado','15 · Guayabal','16 · Belén','Corregimiento San Sebastián de Palmitas','Corregimiento San Cristóbal','Corregimiento Altavista','Corregimiento San Antonio de Prado','Corregimiento Santa Elena'] },
+  'Valle del Cauca|Cali': { rot:'¿En qué comuna?', lista:Array.from({length:22}, (_,i) => 'Comuna ' + (i+1)).concat(['Zona rural']) },
+};
+let P = null;
+function resumenPerfil(){ const p = S.perfil; if (!p) return '';
+  const lugar = p.dep === 'Bogotá D.C.' ? 'Bogotá' : p.mun ? `${p.mun}, ${p.dep}` : p.dep;
+  return [p.edad + ' años', lugar, p.loc, p.lugar, /^\d$/.test(p.estrato) ? 'estrato ' + p.estrato : p.estrato].filter(Boolean).join(' · '); }
+const opciones = (lista, sel) => `<option value="">Escoge</option>` + lista.map(x => `<option ${sel===x?'selected':''}>${esc(x)}</option>`).join('');
+function perfil(){
+  P = Object.assign({ edad:'', dep:'', mun:'', loc:'', zona:'urbana', lugar:'', estrato:'' }, S.perfil || {});
+  const edades = Array.from({length:12}, (_,i) => String(i+14)).concat(['26 o más']);
+  const estratos = ['1','2','3','4','5','6','No sé','Sin estrato'];
+  ver(`
+    <button class="volver" onclick="presentacion()">← Atrás</button>
+    ${buho('senala', 'Antes de empezar, cuéntame un poco de ti. No te pido nombre ni correo.', true)}
+    <p>Con esto sabemos en qué regiones y barrios hace falta más apoyo. Tu resultado nunca se muestra con estos datos.</p>
+
+    <label for="p-edad">¿Cuántos años tienes?</label>
+    <select id="p-edad">${opciones(edades, P.edad)}</select>
+
+    <label for="p-dep">¿En qué departamento vives?</label>
+    <select id="p-dep">${opciones(DEPTOS, P.dep)}</select>
+
+    <div id="g-mun" class="paso-p oculto"><label for="p-mun">¿En qué municipio?</label><select id="p-mun"></select></div>
+    <div id="g-loc" class="paso-p oculto"><label for="p-loc" id="p-loc-l"></label><select id="p-loc"></select></div>
+
+    <div id="g-lugar" class="paso-p oculto">
+      <label>¿Vives en zona urbana o rural?</label>
+      <div class="seg" id="p-zona">
+        <button type="button" data-v="urbana" class="${P.zona==='urbana'?'sel':''}">Urbana: barrio</button>
+        <button type="button" data-v="rural" class="${P.zona==='rural'?'sel':''}">Rural: vereda o corregimiento</button>
+      </div>
+      <label for="p-lugar" id="p-lugar-l"></label>
+      <input id="p-lugar" value="${esc(P.lugar)}" autocomplete="off">
+    </div>
+
+    <label>¿De qué estrato es tu casa? <span style="font-weight:400; color:var(--tenue)">(sale en el recibo de la luz)</span></label>
+    <div class="seg" id="p-estrato">${estratos.map(e => `<button type="button" data-v="${e}" class="${P.estrato===e?'sel':''}">${e}</button>`).join('')}</div>
+
+    <div id="p-err" class="alerta oculto"></div>
+    <button class="btn" onclick="guardarPerfil()">Continuar</button>`);
+  const $ = id => document.getElementById(id);
+  const mostrar = (id, si) => { const g = $(id); g.classList.toggle('oculto', !si); if (si) g.classList.add('aparece'); };
+  const saltar = el => { el.scrollIntoView({ block:'center', behavior:'smooth' }); el.focus({ preventScroll:true });
+                         if (el.tagName === 'SELECT') try { el.showPicker(); } catch (e) {} };
+  const rotLugar = () => {
+    const r = P.zona === 'rural';
+    $('p-lugar-l').textContent = r ? '¿Cómo se llama tu vereda o corregimiento?' : '¿En qué barrio?';
+    $('p-lugar').placeholder = r ? 'Ej. Vereda El Rosal' : 'Ej. La Floresta';
+  };
+  /* Cascada: departamento → municipio (o localidad en Bogotá) → comuna en Medellín y Cali → barrio o vereda */
+  const pintar = (salto) => {
+    const fuera = P.dep === 'Vivo fuera de Colombia', bog = P.dep === 'Bogotá D.C.';
+    if (bog) P.mun = 'Bogotá D.C.';
+    const munis = MUNICIPIOS[P.dep] || [];
+    if (!bog && !fuera && P.dep){ $('p-mun').innerHTML = opciones(munis, P.mun); }
+    mostrar('g-mun', !!P.dep && !bog && !fuera);
+    const sub = SUBDIV[P.dep + '|' + P.mun];
+    if (sub){ $('p-loc-l').textContent = sub.rot; $('p-loc').innerHTML = opciones(sub.lista, P.loc); } else P.loc = '';
+    mostrar('g-loc', !!sub);
+    const listo = !!P.dep && !fuera && !!P.mun && (!sub || !!P.loc);
+    mostrar('g-lugar', listo); rotLugar();
+    if (salto === 'dep') saltar(bog ? $('p-loc') : fuera ? $('p-estrato') : $('p-mun'));
+    if (salto === 'mun') saltar(sub ? $('p-loc') : $('p-lugar'));
+    if (salto === 'loc') saltar($('p-lugar'));
+  };
+  $('p-edad').addEventListener('change', e => { P.edad = e.target.value; if (P.edad && !P.dep) saltar($('p-dep')); });
+  $('p-dep').addEventListener('change', e => { P.dep = e.target.value; P.mun = ''; P.loc = ''; pintar('dep'); });
+  $('p-mun').addEventListener('change', e => { P.mun = e.target.value; P.loc = ''; pintar(P.mun ? 'mun' : ''); });
+  $('p-loc').addEventListener('change', e => { P.loc = e.target.value; if (/^Corregimiento|^Zona rural|^Sumapaz/.test(P.loc)){ P.zona = 'rural';
+      document.querySelectorAll('#p-zona button').forEach(x => x.classList.toggle('sel', x.dataset.v === 'rural')); }
+    pintar(P.loc ? 'loc' : ''); });
+  const seg = (id, campo, despues) => $(id).addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    P[campo] = b.dataset.v;
+    document.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('sel', x === b));
+    if (despues) despues();
+  });
+  seg('p-zona', 'zona', rotLugar);
+  seg('p-estrato', 'estrato');
+  pintar('');
+}
+function guardarPerfil(){
+  P.lugar = document.getElementById('p-lugar').value.trim();
+  const fuera = P.dep === 'Vivo fuera de Colombia', sub = SUBDIV[P.dep + '|' + P.mun];
+  const falta = [!P.edad && 'tu edad', !P.dep && 'tu departamento',
+                 !fuera && P.dep && !P.mun && 'tu municipio',
+                 sub && !P.loc && (P.dep === 'Bogotá D.C.' ? 'tu localidad' : 'tu comuna'),
+                 !fuera && !P.lugar && (P.zona==='rural' ? 'tu vereda' : 'tu barrio'), !P.estrato && 'tu estrato'].filter(Boolean);
+  const err = document.getElementById('p-err');
+  if (falta.length){ err.textContent = 'Nos falta ' + falta.join(', ').replace(/, ([^,]*)$/, ' y $1') + '.'; err.classList.remove('oculto'); return; }
+  if (fuera){ P.mun = ''; P.loc = ''; P.lugar = ''; }
+  S.perfil = { ...P, fecha:new Date().toISOString() }; guardar();
+  if (PEND){ const op = PEND; PEND = null; return empezar(op); }
+  elegirExamen();
+}
+
+/* ── Simulacro ── */
+let QS = [];   /* las preguntas de esta prueba (completa, corta o de una materia) */
+function barajar(a){ a = a.slice(); for (let i = a.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function armarCorta(n){
+  const porComp = Object.keys(COMPONENTES).map(c => barajar(BANCO.filter(q => q.comp === c)));
+  const out = [];
+  for (let r = 0; out.length < n && r < 50; r++) for (const l of barajar(porComp)) if (out.length < n && l[r]) out.push(l[r]);
+  const orden = Object.keys(COMPONENTES);
+  return out.sort((a,b) => orden.indexOf(a.comp) - orden.indexOf(b.comp));
+}
+function empezar(op){
+  op = op || { modo:'completa' };
+  QS = op.modo === 'corta' ? armarCorta(preguntasPara(op.min)) : op.modo === 'materia' ? BANCO.filter(q => q.comp === op.comp) : BANCO.slice();
+  const limite = op.modo === 'corta' ? op.min*60 : QS.length*SEG_POR_PREGUNTA;
+  run = { i:0, resp:{}, t0:Date.now(), seg:{}, entrada:Date.now(), limite, op };
+  pregunta();
+  clearInterval(tick);
+  tick = setInterval(() => {
+    const el = document.getElementById('reloj'); if (!el) return;
+    const quedan = run.limite - Math.floor((Date.now()-run.t0)/1000);
+    if (quedan <= 0){ terminar(); return; }
+    el.textContent = mmss(quedan); el.classList.toggle('poco', quedan < 120);
+  }, 500);
+}
+const mmss = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function anotarTiempo(){
+  const q = QS[run.i]; run.seg[q.id] = (run.seg[q.id]||0) + (Date.now()-run.entrada)/1000; run.entrada = Date.now();
+}
+function pregunta(){
+  const q = QS[run.i], r = run.resp[q.id];
+  const quedan = run.limite - Math.floor((Date.now()-run.t0)/1000);
+  const opcs = q.opciones.map((o,k) => `
+    <button class="opc ${r===k?'sel':''}" onclick="elegir(${k})" aria-label="Opción ${LETRAS[k]}">
+      <span class="l">${LETRAS[k]}</span>${q.opcionesSvg ? o : `<span>${esc(o)}</span>`}
+    </button>`).join('');
+  const consejo = run.op.modo === 'corta' ? `Tienes ${run.op.min} minutos para ${QS.length} pregunta${QS.length>1?'s':''}. Sin afán.`
+                : `Lee con calma: tienes ${mmss(SEG_POR_PREGUNTA)} por pregunta${EX.ritmoReal && run.op.modo === 'completa' ? ', igual que en el examen' : ''}.`;
+  ver(`
+    <div class="top-q"><span>Pregunta ${run.i+1} de ${QS.length}</span><span class="reloj" id="reloj">${mmss(quedan)}</span></div>
+    <div class="barra"><i style="width:${(run.i+1)/QS.length*100}%"></i></div>
+    ${run.i === 0 ? buho('pensando', consejo) : quedan < 120 ? buho('animo', 'Quedan menos de dos minutos. Responde las que te falten.') : ''}
+    <div class="comp-tag">${COMPONENTES[q.comp]}</div>
+    ${q.texto ? `<div class="texto">${esc(q.texto)}</div>` : ''}
+    ${q.figura ? `<div class="fig">${q.figura}</div>` : ''}
+    <p class="enun">${esc(q.enunciado)}</p>
+    <div class="${q.opcionesSvg?'opcs-svg':''}">${opcs}</div>
+    <div class="nav-q">
+      <button class="btn sec" onclick="mover(-1)" ${run.i===0?'disabled':''}>Anterior</button>
+      ${run.i < QS.length-1
+        ? `<button class="btn" onclick="mover(1)">Siguiente</button>`
+        : `<button class="btn" onclick="confirmarFin()">Terminar</button>`}
+    </div>`);
+}
+function elegir(k){ run.resp[QS[run.i].id] = k; pregunta(); }
+function mover(d){ anotarTiempo(); run.i = Math.max(0, Math.min(QS.length-1, run.i+d)); pregunta(); }
+function confirmarFin(){
+  const sin = QS.filter(q => run.resp[q.id] === undefined).length;
+  if (sin && !run.avisado){ run.avisado = true; pregunta();
+    document.querySelector('.nav-q').insertAdjacentHTML('beforebegin', `<div class="alerta">Te faltan ${sin} pregunta${sin>1?'s':''} sin responder. Toca «Terminar» otra vez para entregar así.</div>`); return; }
+  terminar();
+}
+function terminar(){
+  clearInterval(tick); anotarTiempo();
+  const seg = Math.round((Date.now()-run.t0)/1000);
+  const r = { ex:EXID, modo:run.op.modo, min:run.op.min, ids:QS.map(q => q.id), perfil:S.perfil || null,
+              fecha:new Date().toISOString(), seg, resp:run.resp, tiempos:run.seg };
+  S.intentos.push(r); guardar(); run = null;
+  resultado(S.intentos.length-1);
+}
+
+/* ── Resultado: el mapa ── */
+const preguntasDe = r => r.ids ? r.ids.map(id => TODAS.find(q => q.id === id)).filter(Boolean) : BANCO.slice();
+function calcular(r){
+  const qs = preguntasDe(r), porComp = {};
+  for (const q of qs) porComp[q.comp] = porComp[q.comp] || { ok:0, n:0 };
+  const errores = [];
+  for (const q of qs){
+    porComp[q.comp].n++;
+    if (r.resp[q.id] === q.correcta) porComp[q.comp].ok++;
+    else errores.push(q);
+  }
+  return { porComp, errores, ok: qs.length - errores.length, n: qs.length, qs };
+}
+const nivel = (ok,n) => ok/n >= .99 ? ['firme','Firme'] : ok/n >= .6 ? ['medio','En camino'] : ['flojo','Para reforzar'];
+const MODO_TXT = r => r.modo === 'corta' ? `prueba corta de ${r.min} minutos` : r.modo === 'materia' ? 'práctica de una materia' : 'prueba completa';
+
+function compartir(idx){
+  const r = S.intentos[idx]; usarExamen(r.ex || 'unal'); const c = calcular(r);
+  const fuerte = Object.entries(c.porComp).filter(([,v]) => v.ok === v.n).map(([k]) => COMPONENTES[k]);
+  const txt = `Hice la ${MODO_TXT(r)} de ${EX.corto} en Nachito, el simulacro gratuito de la Universidad Nacional, y saqué ${c.ok} de ${c.n}.`
+            + (fuerte.length ? ` Me fue bien en ${fuerte.slice(0,2).join(' y ')}.` : '')
+            + ' ¿Te mides conmigo?';
+  const wa = 'https://wa.me/?text=' + encodeURIComponent(txt);
+  /* window.open con 'noopener' devuelve null aunque abra: se abre normal y se corta el vínculo */
+  const w = window.open(wa, '_blank');
+  if (w){ try { w.opener = null; } catch (e) {} return; }
+  if (navigator.share) navigator.share({ text: txt }).catch(() => {}); else location.href = wa;
+}
+
+function resultado(idx){
+  const r = S.intentos[idx]; usarExamen(r.ex || 'unal'); const c = calcular(r); QS = c.qs;
+  const ritmo = Math.round(r.seg / c.n);
+  const orden = Object.entries(c.porComp).sort((a,b) => a[1].ok/a[1].n - b[1].ok/b[1].n);
+  const prioridad = orden.filter(([,v]) => v.ok < v.n).slice(0,2).map(([k]) => COMPONENTES[k]);
+  const mapa = orden.map(([k,v]) => {
+    const [cls, txt] = nivel(v.ok, v.n);
+    return `<div class="comp"><div class="cab"><span><b>${COMPONENTES[k]}</b><span class="estado ${cls}">${txt}</span></span><span>${v.ok} de ${v.n}</span></div>
+      <div class="barra"><i style="width:${v.ok/v.n*100}%; background:${cls==='flojo'?'var(--naranja)':cls==='firme'?'var(--verde)':'var(--azul)'}"></i></div></div>`;
+  }).join('');
+  const repasar = [...new Set(c.errores.map(q => q.repasar))];
+  const detalle = c.qs.map((q,i) => {
+    const bien = r.resp[q.id] === q.correcta, tu = r.resp[q.id];
+    const txt = o => q.opcionesSvg ? `opción ${LETRAS[o]}` : `«${esc(q.opciones[o])}»`;
+    return `<details class="err ${bien?'bien':''}" ${!bien && q === c.errores[0]?'open':''}>
+      <summary>${i+1}. ${COMPONENTES[q.comp]} · ${esc(q.tipo)}</summary>
+      <div class="cuerpo">
+        <p>${esc(q.enunciado)}</p>
+        <p style="margin-top:8px">${tu===undefined ? 'No respondiste.' : `Respondiste ${txt(tu)}.`} La correcta es <b>${txt(q.correcta)}</b>.</p>
+        <p style="margin-top:8px">${esc(q.explicacion)}</p>
+      </div></details>`;
+  }).join('');
+  const repetir = r.modo === 'corta' ? `{modo:'corta', min:${r.min}}` : r.modo === 'materia' ? `{modo:'materia', comp:'${c.qs[0] ? c.qs[0].comp : 'soc'}'}` : `{modo:'completa'}`;
+
+  ver(`
+    <div class="ceja">Tu mapa · ${esc(EX.corto)} · ${MODO_TXT(r)}</div>
+    <div class="grande">${c.ok}<span style="font-size:24px; color:var(--tenue)"> de ${c.n}</span></div>
+    <p class="lead">${prioridad.length
+      ? `Empieza por <b>${prioridad.join('</b> y <b>')}</b>. Abajo está qué tipo de pregunta te costó y por qué.`
+      : 'Respondiste todo bien. Prueba la versión completa cuando esté lista.'}</p>
+
+    <button class="btn wa" onclick="compartir(${idx})"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.4-.3Z"/></svg> Compartir con mis amigos</button>
+
+    ${c.ok/c.n >= .8 ? buho('celebra', '¡Muy bien! Mira abajo los pocos detalles que te faltan.') : buho('senala', 'Esto no es una nota: es por dónde empezar. Mira qué repasar primero.')}
+    <div class="kpis">
+      <div class="card"><div class="n">${mmss(ritmo)}</div><p>por pregunta, en promedio</p></div>
+      <div class="card"><div class="n">${ritmo < 25 ? 'Muy rápido' : ritmo <= SEG_POR_PREGUNTA ? 'A tiempo' : 'Lento'}</div><p>${ritmo < 25 ? '¿Leíste con calma? Tenías' : 'frente a'} ${mmss(SEG_POR_PREGUNTA)} por pregunta${EX.ritmoReal ? ' del examen real' : ''}</p></div>
+    </div>
+
+    <div class="card mapa"><h3>Por componente</h3>${mapa}</div>
+
+    ${repasar.length ? `<div class="card"><h3>Qué repasar primero</h3>
+      <ul style="margin:8px 0 0 18px; color:var(--suave); font-size:15px">${repasar.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+
+    <h2 style="margin-top:28px">Pregunta por pregunta</h2>
+    <p style="font-size:14px">Cada explicación la escribió y revisó una persona antes de publicarla.</p>
+    ${detalle}
+
+    <div class="card bloqueado" style="margin-top:22px">
+      <h3>Pregúntale al tutor</h3><p>«No entiendo por qué el porcentaje se calcula sobre el precio de antes.»</p>
+      <h3 style="margin-top:12px">Tus amigos</h3><p>Compara tu mapa con el de los compañeros que tú invites.</p>
+      <div class="velo"><h3>Necesitas una cuenta</h3>
+        <p style="font-size:14px">${S.cuenta && S.cuenta.estado==='pendiente' ? 'Tu cuenta está esperando la autorización de tu acudiente.' : 'Si eres menor de edad, tu acudiente la autoriza.'}</p>
+        <button class="btn" style="width:auto; padding:11px 18px" onclick="${S.cuenta?'estadoCuenta()':'crearCuenta()'}">${S.cuenta?'Ver mi cuenta':'Crear cuenta'}</button></div>
+    </div>
+
+    <button class="btn wa" onclick="compartir(${idx})">Compartir con mis amigos</button>
+    <button class="btn sec" onclick="usarExamen('${EXID}'); empezar(${repetir})">Presentar otra vez</button>
+    <button class="btn link" onclick="elegirExamen()">Practicar otro examen</button>`);
+}
+
+function historial(){
+  const pct = r => { usarExamen(r.ex || 'unal'); const c = calcular(r); return { ok:c.ok, n:c.n, ex:EX.corto, modo:r.modo }; };
+  const barras = S.intentos.slice(-8).map(r => { const x = pct(r);
+    return `<div style="height:${x.ok/x.n*100}%"><span>${x.ok}/${x.n}</span></div>`; }).join('');
+  const lista = S.intentos.map((r,i) => ({r,i})).reverse().map(({r,i}) => { const x = pct(r); return `
+    <button class="opc" onclick="resultado(${i})"><span class="l">${i+1}</span>
+      <span>${new Date(r.fecha).toLocaleDateString('es-CO',{day:'numeric',month:'short'})} · ${esc(x.ex)}${x.modo === 'corta' ? ' (corta)' : x.modo === 'materia' ? ' (materia)' : ''} · ${x.ok} de ${x.n}</span></button>`; }).join('');
+  ver(`
+    <div class="ceja">Mis intentos</div><h2>Tu curva</h2>
+    <p>Guardados solo en este teléfono. Con una cuenta los verías en cualquier dispositivo.</p>
+    <div class="card"><div class="hist">${barras}</div></div>
+    ${lista}
+    <button class="btn link" onclick="inicio()">Volver al inicio</button>`);
+}
+
+/* ── Cuenta y autorización del acudiente ── */
+function crearCuenta(){
+  ver(`
+    <div class="ceja">Crear cuenta</div><h2>¿Cuándo naciste?</h2>
+    <p>Lo preguntamos solo para saber si necesitas la autorización de tu acudiente.</p>
+    <label for="fn">Fecha de nacimiento</label><input id="fn" type="date" max="${new Date().toISOString().slice(0,10)}">
+    <button class="btn" onclick="seguirEdad()">Seguir</button>
+    <button class="btn link" onclick="inicio()">Mejor sigo sin cuenta</button>`);
+}
+function edadDe(f){ const d = new Date(f), h = new Date(); let e = h.getFullYear()-d.getFullYear();
+  if (h < new Date(h.getFullYear(), d.getMonth(), d.getDate())) e--; return e; }
+function seguirEdad(){
+  const f = document.getElementById('fn').value; if (!f) return;
+  const e = edadDe(f);
+  if (e < 14){ ver(`<h2>Todavía no</h2><p>Nachito es para estudiantes de los últimos grados. Mientras tanto puedes presentarlo sin cuenta.</p>
+    <button class="btn" onclick="inicio()">Volver</button>`); return; }
+  if (e >= 18){ S.cuenta = { edad:e, estado:'activa', via:'mayor de edad' }; guardar(); estadoCuenta(); return; }
+  S.cuenta = { edad:e, estado:'borrador' };
+  canales();
+}
+function canales(){
+  ver(`
+    <div class="ceja">Autorización del acudiente</div><h2>Tu acudiente tiene que darte permiso</h2>
+    ${buho('carta', 'Tu acudiente no necesita internet: basta con un mensaje de texto o una llamada.')}
+    <p>Como eres menor de edad, la ley pide que tu mamá, papá o acudiente autorice el uso de tus datos. Escoge la forma que les quede más fácil:</p>
+
+    <button class="opc" onclick="canalColegio()"><span class="l">1</span><span><b>Mi colegio ya lo tramitó</b><br><small style="color:var(--suave)">El acudiente firmó el formato en el colegio. Solo necesitas el código que te dio tu profesor.</small></span></button>
+    <button class="opc" onclick="canalSMS()"><span class="l">2</span><span><b>Mensaje de texto al celular de mi acudiente</b><br><small style="color:var(--suave)">Sirve con cualquier celular, aunque no tenga internet. Responde SÍ y listo.</small></span></button>
+    <button class="opc" onclick="canalLlamada()"><span class="l">3</span><span><b>Una llamada</b><br><small style="color:var(--suave)">Una grabación le explica y tu acudiente marca 1 para autorizar.</small></span></button>
+    <button class="opc" onclick="canalFoto()"><span class="l">4</span><span><b>Foto del formato firmado</b><br><small style="color:var(--suave)">Lo imprimes o lo copias a mano, lo firma y le tomas una foto.</small></span></button>
+
+    <p class="nota">Mientras llega la autorización puedes seguir practicando sin cuenta.</p>
+    <button class="btn link" onclick="inicio()">Volver</button>`);
+}
+const PROTO = '<div class="proto">Prototipo: aquí no se envía nada. Así se vería el paso.</div>';
+function canalColegio(){
+  ver(`<div class="ceja">Por el colegio</div><h2>Escribe el código de tu grupo</h2>
+    <p>Tu profesor o el rector lo recibe cuando el colegio entrega los formatos firmados.</p>
+    <label for="cod">Código</label><input id="cod" placeholder="Ej. 11B-4K7Q" autocomplete="off">
+    <button class="btn" onclick="pendiente('colegio','El colegio confirma que tu acudiente firmó el formato.')">Enviar</button>
+    ${PROTO}<button class="btn link" onclick="canales()">Escoger otra forma</button>`);
+}
+function canalSMS(){
+  ver(`<div class="ceja">Por mensaje de texto</div><h2>Celular de tu acudiente</h2>
+    <label for="cel">Número</label><input id="cel" inputmode="numeric" placeholder="3XX XXX XXXX">
+    <p class="nota">Le llegará este mensaje:</p>
+    <div class="sms">Universidad Nacional – Nachito: un estudiante a su cargo quiere crear una cuenta para practicar su examen. Guardaremos sus respuestas y su avance; no los vendemos ni los compartimos. Para autorizar responda SI. Más información: [enlace]</div>
+    <button class="btn" onclick="pendiente('sms','Tu acudiente tiene que responder SI al mensaje.')">Enviar el mensaje</button>
+    ${PROTO}<button class="btn link" onclick="canales()">Escoger otra forma</button>`);
+}
+function canalLlamada(){
+  ver(`<div class="ceja">Por llamada</div><h2>Celular o fijo de tu acudiente</h2>
+    <label for="tel">Número</label><input id="tel" inputmode="numeric" placeholder="Número">
+    <p class="nota">Una grabación de un minuto explica qué es Nachito y qué datos guarda. Al final, marca 1 para autorizar. La llamada queda grabada como prueba.</p>
+    <button class="btn" onclick="pendiente('llamada','Tu acudiente tiene que contestar la llamada y marcar 1.')">Pedir la llamada</button>
+    ${PROTO}<button class="btn link" onclick="canales()">Escoger otra forma</button>`);
+}
+function canalFoto(){
+  ver(`<div class="ceja">Por formato firmado</div><h2>Sube la foto del formato</h2>
+    <p>Una hoja con el nombre del acudiente, su documento, su firma y la frase «Autorizo a [nombre del estudiante] a usar Nachito».</p>
+    <button class="btn sec" onclick="nota('En la versión real aquí se descarga el formato en PDF.')">Descargar el formato</button>
+    <label for="foto">Foto</label><input id="foto" type="file" accept="image/*" capture="environment">
+    <button class="btn" onclick="pendiente('foto','Una persona revisa la foto (puede tardar uno o dos días).')">Enviar</button>
+    ${PROTO}<button class="btn link" onclick="canales()">Escoger otra forma</button>`);
+}
+function pendiente(via, txt){
+  S.cuenta = Object.assign(S.cuenta||{}, { estado:'pendiente', via, txt, desde:new Date().toISOString() }); guardar();
+  estadoCuenta();
+}
+function estadoCuenta(){
+  const c = S.cuenta;
+  if (!c) return crearCuenta();
+  if (c.estado === 'borrador') return canales();
+  if (c.estado === 'pendiente') return ver(`
+    <div class="ceja">Tu cuenta</div><h2>Esperando la autorización</h2>
+    <div class="card"><p>${esc(c.txt)}</p></div>
+    <p class="nota">Mientras tanto, practica sin cuenta: cuando tu cuenta se active, te preguntaremos si quieres pasar tus intentos.</p>
+    <button class="btn" onclick="elegirExamen()">Seguir practicando</button>
+    <button class="btn sec" onclick="activar()">Simular que el acudiente autorizó</button>
+    <button class="btn link" onclick="canales()">Cambiar la forma de autorización</button>`);
+  ver(`
+    <div class="ceja">Tu cuenta</div><h2>Lista</h2>
+    <div class="card"><p>${c.via==='mayor de edad' ? 'Eres mayor de edad: tú mismo autorizas el uso de tus datos.' : `Autorizada por tu acudiente (${esc({colegio:'por el colegio',sms:'por mensaje de texto',llamada:'por llamada',foto:'con el formato firmado'}[c.via]||c.via)}).`}</p></div>
+    ${S.intentos.length ? `<div class="card"><h3>¿Pasamos tus ${S.intentos.length} intento${S.intentos.length>1?'s':''} a la cuenta?</h3><p>Así verás tu curva desde cualquier teléfono.</p><button class="btn sec" onclick="nota('En la versión real tus intentos se suben a la cuenta.')">Sí, pasarlos</button></div>` : ''}
+    <button class="btn" onclick="inicio()">Ir al inicio</button>
+    <button class="btn link" onclick="borrarCuenta()">Borrar la cuenta de prueba</button>`);
+}
+function activar(){ S.cuenta.estado = 'activa'; guardar(); estadoCuenta(); }
+function borrarCuenta(){ S.cuenta = null; guardar(); inicio(); }
+
+/* Vistas directas para capturas y demostraciones: index.html#c=mapa */
+if (/cap=/.test(location.search)) document.documentElement.classList.add('sin-anim');
+const VISTAS = {
+  presenta: () => presentacion(),
+  elegir:   () => elegirExamen(),
+  perfil:   () => perfil(),
+  pregunta: () => { empezar(); run.i = 13; run.resp.i2 = 0; pregunta(); },
+  texto:    () => { empezar(); run.i = 9; pregunta(); },
+  mapa:     () => { localStorage.removeItem(K); S.intentos = [];
+                    const resp = {}; const malas = ['m2','n3','t1','i2','i3','s2'];
+                    BANCO.forEach(q => resp[q.id] = malas.includes(q.id) ? (q.correcta+1)%4 : q.correcta);
+                    S.intentos.push({ fecha:new Date().toISOString(), seg:BANCO.length*88, resp, tiempos:{} }); resultado(0); },
+  examen:   () => abrirExamen('unal'),
+  clases:   () => clases(),
+  materia:  () => materia('soc'),
+  clase:    () => clase('soc'),
+  corta:    () => { usarExamen('saber11'); empezar({ modo:'corta', min:10 }); },
+  perfilbog:() => { S.perfil = { edad:'17', dep:'Bogotá D.C.', mun:'Bogotá D.C.', loc:'Kennedy', zona:'urbana', lugar:'Patio Bonito', estrato:'2' }; perfil(); },
+  canales:  () => { S.cuenta = { edad:16, estado:'borrador' }; canales(); },
+  sms:      () => { S.cuenta = { edad:16, estado:'borrador' }; canalSMS(); },
+};
+const m = location.hash.match(/^#c=(\w+)/);
+if (m && VISTAS[m[1]]) VISTAS[m[1]](); else inicio();
+</script>
+</body>
+</html>
