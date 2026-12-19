@@ -7,7 +7,8 @@
    ⚠ El actor de kaitoeasyapi que usa el resto del sitio (candidato-360/escucha/perfil.mjs) fue retirado: responde
    «permanently discontinued (410 Gone)», con 0 ítems y sin error. Medido el 19-dic-2026. Aquí se usa apidojo/tweet-scraper
    (US$0,0004 por tweet, mismos campos). Cada corrida lleva maxTotalChargeUsd, así que el tope lo hace cumplir Apify.
-   La primera consulta corre sola: si vuelve vacía se frena todo. Las demás van de a seis. */
+   La primera consulta corre sola: si vuelve vacía se frena todo. Las demás van de a tres.
+   El buscador de X a veces responde vacío sin razón: cada consulta se reintenta hasta cuatro veces. */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { clienteApify, rutaActor } from '../candidato-360/escucha/apify.mjs';
 
@@ -45,14 +46,16 @@ async function una(c) {
     await writeFile(`salida/${c.id}.json`, JSON.stringify({ consulta: c, n: items.length, usd, items }, null, 1));
     informe.push(`${c.id}: ${items.length} tweets · $${usd.toFixed(3)} · ${run.status}`
       + (items.length ? '' : ` · ${run.statusMessage || ''} · ${JSON.stringify(crudos?.[0] || {}).slice(0, 240)}`));
+    if (!items.length) reservado -= max;                          // una vacía no gastó: devuelve la reserva
     return items.length;
   } catch (e) { informe.push(`${c.id}: FALLÓ · ${e.message}`); return 0; }
 }
 
 const [primera, ...resto] = plan.consultas;
-if (await una(primera)) {
+let n1 = 0; for (let i = 0; i < 4 && !n1; i++) n1 = await una(primera);
+if (n1) {
   const cola = [...resto];
-  await Promise.all(Array.from({ length: 6 }, async () => { while (cola.length) await una(cola.shift()); }));
+  await Promise.all(Array.from({ length: 3 }, async () => { while (cola.length) { const c = cola.shift(); for (let i = 0; i < 4 && !(await una(c)); i++) await dormir(8000); } }));
 } else informe.push('La primera consulta volvió vacía: no se corrió el resto.');
 informe.push(`TOTAL ≈ $${gastado.toFixed(3)} (tope $${tope})`);
 console.log(informe.join('\n'));
