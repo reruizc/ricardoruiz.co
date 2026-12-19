@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Los votos · Ley de Rescate · Caudal × Cauce</title>
-  <meta name="description" content="Arme su escenario: quién vota primero la Ley de Rescate en las comisiones económicas, congresista por congresista." />
+  <title>La cuenta de votos · Ley de Rescate · Caudal × Cauce</title>
+  <meta name="description" content="Cómo votó el Congreso la Ley de Rescate y el simulador que usamos antes del primer debate, congresista por congresista." />
   <link rel="canonical" href="https://ricardoruiz.co/ley-de-rescate-votos.html" />
-  <meta property="og:title" content="Los votos · Ley de Rescate · Caudal × Cauce" />
-  <meta property="og:description" content="Arme su escenario: quién vota primero la Ley de Rescate en las comisiones económicas, congresista por congresista." />
+  <meta property="og:title" content="La cuenta de votos · Ley de Rescate · Caudal × Cauce" />
+  <meta property="og:description" content="Cómo votó el Congreso la Ley de Rescate y el simulador que usamos antes del primer debate, congresista por congresista." />
   <meta property="og:image" content="https://ricardoruiz.co/imagenes-index/proyectos/legislativo.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="ley-rescate-base.css?v=20261201" />
+  <link rel="stylesheet" href="ley-rescate-base.css?v=20261219" />
   <style>
     /* Sigla del partido pegada a cada cara: no todos conocen la cara de cada congresista. */
     /* La fila de arriba del hemiciclo sobresale de la caja (la cara se centra en el borde): sin este margen pisa el título. */
@@ -23,6 +23,7 @@
     .vt-aviso b{font-weight:700}
     .vt-modos{margin-top:1.1rem;align-items:center}.vt-modos span{font-size:.8rem;color:var(--ink2);margin-right:.2rem}
     @media(min-width:881px){.hemis.h4{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);row-gap:2.2rem}}
+      .rv{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.2rem 2rem}.rv b{display:block;font-size:1.7rem;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}.rv span{font-size:.88rem;color:var(--ink2);line-height:1.4}.rv .br{display:flex;gap:2px;height:9px;border-radius:5px;overflow:hidden;margin:.45rem 0}.rv .br i{background:#008074}.rv .br i+i{background:#c8553d}
     .ley-pt{display:flex;flex-wrap:wrap;gap:.35rem .9rem;margin:.2rem 0 1.2rem;font-size:.74rem;color:var(--ink2)}
     .ley-pt span{display:inline-flex;align-items:center;gap:.35rem}
     .ley-pt .ptd{position:static;font:700 .62rem/1 'HN',Helvetica,Arial,sans-serif;padding:.2em .36em;border-radius:3px}
@@ -32,11 +33,13 @@
 <body>
   <main class="wrap">
     <div class="k">Ley de Rescate · PL 477 de 2026 Cámara · 328 de 2026 Senado</div>
-    <h1>Haga la cuenta usted mismo</h1>
-    <p class="lead">El primer debate se vota en las comisiones económicas de Senado y Cámara, juntas pero cada una por separado. <b>Toque a cada congresista</b> para marcar si apoya, rechaza o sigue sin definir, y vea si el proyecto pasa. El punto de partida solo marca a quien habló como bancada: nadie ha votado todavía. El <b>borde punteado</b> dice hacia dónde tiende cada bancada indecisa, con la razón en su tarjeta.</p>
+    <h1>La cuenta antes y después</h1>
+    <p class="lead">Ya se votó. Aquí quedan los resultados y el simulador que usamos antes del primer debate, con lo que cada bancada había dicho hasta ese momento. Toque a cada congresista para mover la cuenta.</p>
     <div id="app" hidden>
+      <section class="bloque"><h2>Lo que pasó</h2><div class="panel"><div class="rv" id="rv"></div></div><p class="sub" style="margin-top:.8rem"><a href="ley-de-rescate-aprobado.html#votaciones">Todas las votaciones de las plenarias</a></p></section>
+      <h2 style="margin:2rem 0 .3rem">El simulador del primer debate</h2><p class="sub">Los colores son lo que se había dicho antes de votar, no el voto de cada uno. El registro nominal de las comisiones no está publicado.</p>
       <p class="vt-aviso" id="aviso" hidden></p>
-      <div class="pills vt-modos" id="modos" hidden><span>Quién vota el primer debate:</span><button class="pill" data-modo="cuatro">Las cuatro comisiones económicas</button><button class="pill" data-modo="terceras">Solo las Terceras</button></div>
+      <div class="pills vt-modos" id="modos" hidden><span>Quién votaba el primer debate:</span><button class="pill" data-modo="cuatro">Las cuatro comisiones económicas</button><button class="pill" data-modo="terceras">Solo las Terceras</button></div>
       <div class="esc" id="esc"></div>
       <div class="panel"><div class="esc-top"><div class="pills" id="presets"></div><button class="pill" id="copiar">Copiar enlace del escenario</button></div>
         <div class="hemis" id="com"></div>
@@ -47,7 +50,7 @@
     </div>
     <div id="carga">Cargando el seguimiento…</div>
   </main>
-  <script src="ley-rescate-base.js?v=20261202"></script>
+  <script src="ley-rescate-base.js?v=20261219"></script>
   <script>
 const ORDEN = ['pacto', 'verde', 'paz', 'lib', 'asi', 'u', 'con', 'cr', 'cd', 'sn'];
 // Filas de cada hemiciclo: [radio x, radio y, sillas]. Senado 15 · Cámara 31 (Tercera) y 29 (Cuarta).
@@ -62,6 +65,7 @@ LR.pagina('votos', E => {
   const { $, esc, cara } = LR, { bloques, camaras } = E.votos, bl = id => bloques.find(b => b.id === id), V = {};
   // Un congresista está en una sola comisión permanente, así que la clave de su voto puede ser su slug.
   const hay = c => camaras[c] && bloques.some(b => (b.plantilla[c] || []).length);
+  $('#rv').innerHTML = E.plenarias.votaciones.filter(v => v.c === 'com' || v.r === 'final').map(v => `<div><b>${v.si} a ${v.no}</b><div class="br" aria-hidden="true"><i style="flex:${v.si}"></i><i style="flex:${v.no}"></i></div><span>${esc(v.r === 'final' ? (v.c === 'sen' ? 'Plenaria del Senado' : 'Plenaria de la Cámara') : v.t.replace('Primer debate: ', ''))}, ${LR.corta(v.f)}</span></div>`).join('');
   let modo = /m=3/.test(location.hash) || !hay('senado4') ? 'terceras' : 'cuatro';
   const coms = () => MODOS[modo].filter(hay);
   const miembros = c => ORDEN.flatMap(id => (bl(id).plantilla[c] || []).map(s => ({ s, b: bl(id), c })));
@@ -88,9 +92,9 @@ LR.pagina('votos', E => {
       h.querySelector('.hemi-c').className = 'hemi-c ' + k; h.querySelector('.hemi-c b').textContent = R.si; h.querySelector('.barra .si').style.width = 100 * R.si / R.C.total + '%'; h.querySelector('.barra .no').style.width = 100 * R.no / R.C.total + '%'; h.querySelector('.c').textContent = `${R.si} apoyan · ${R.no} rechazan · ${R.sin} sin definir`; }
     const ok = x => x.si >= x.C.mayoria, ko = x => x.no > x.C.total - x.C.mayoria, caen = RS.filter(ko), faltan = RS.filter(x => !ok(x));
     const lista = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1] : a[0];
-    const txt = !faltan.length ? ['pasa', `Con este escenario, la ley pasa en ${RS.length === 2 ? 'las dos' : 'las ' + RS.length} comisiones.`]
-      : caen.length ? ['cae', `Con este escenario, la ley se hunde en la ${lista(caen.map(x => CORTO[x.c]))}: ya no alcanzan los votos.`]
-      : ['', `Todavía no se define: faltan ${lista(faltan.map(x => `${x.C.mayoria - x.si} en la ${CORTO[x.c]}`))}.`];
+    const txt = !faltan.length ? ['pasa', `Con este escenario, la ley pasaba en ${RS.length === 2 ? 'las dos' : 'las ' + RS.length} comisiones.`]
+      : caen.length ? ['cae', `Con este escenario, la ley se hundía en la ${lista(caen.map(x => CORTO[x.c]))}: ya no alcanzaban los votos.`]
+      : ['', `Con lo dicho hasta entonces no se definía: faltaban ${lista(faltan.map(x => `${x.C.mayoria - x.si} en la ${CORTO[x.c]}`))}.`];
     $('#esc').className = 'esc ' + txt[0]; $('#esc').textContent = txt[1];
     const cuenta = b => cs.map(c => (b.plantilla[c] || []).length), et = cs.map(c => ({ senado: 'T3 Sen', camara: 'T3 Cám', senado4: 'T4 Sen', camara4: 'T4 Cám' })[c]);
     $('#blq').innerHTML = bloques.map(b => { const ms = T.filter(m => m.b === b); if (!ms.length) return ''; const est3 = new Set(ms.map(est)), e = est3.size === 1 ? [...est3][0] : 'mix'; return `<button class="b ${e}" data-b="${b.id}"><b>${esc(b.nombre)} <small style="color:var(--ink3);font-weight:400">${cuenta(b).map((n, i) => n ? `${n} ${et[i]}` : '').filter(Boolean).join(' · ')}</small></b><em>${{ si: 'APOYA', no: 'RECHAZA', sin: 'SIN DEFINIR', mix: 'DIVIDIDA' }[e]}${b.post === 'sin' ? `<small class="td ${b.tiende || ''}">${b.tiende ? TD[b.tiende] : 'Sin señal'}</small>` : ''}</em><span>${esc(b.nota)}${b.por ? `<br><b>Inclinación:</b> ${esc(b.por)}` : ''}</span></button>`; }).join('');
@@ -104,7 +108,6 @@ LR.pagina('votos', E => {
   // Enlace de escenario: m=3 (solo Terceras) o m=4 (las cuatro), y un carácter por silla en el orden de la página.
   const m0 = location.hash.match(/e=([sn.]+)/); if (m0) { const T = todos(); if (m0[1].length === T.length) { T.forEach((m, i) => { V[m.s] = { s: 'si', n: 'no', '.': 'sin' }[m0[1][i]]; }); apagar(); } }
   $('#copiar').onclick = async ev => { const c = todos().map(m => ({ si: 's', no: 'n', sin: '.' }[est(m)])).join(''), h = `#m=${modo === 'terceras' ? 3 : 4}&e=${c}`, u = location.origin + location.pathname + h; history.replaceState(null, '', h); try { await navigator.clipboard.writeText(u); ev.target.textContent = 'Enlace copiado'; } catch { ev.target.textContent = 'Copie la dirección de esta página'; } setTimeout(() => ev.target.textContent = 'Copiar enlace del escenario', 2200); };
-  if (E.votos.aviso) { $('#aviso').hidden = false; $('#aviso').innerHTML = '<b>Ojo:</b> ' + esc(E.votos.aviso); }
   $('#ley-pt').innerHTML = ORDEN.map(id => `<span>${chip(id)}${esc(bl(id).nombre)}</span>`).join('');
   arma(); pinta();
 });

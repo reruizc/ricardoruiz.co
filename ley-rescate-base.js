@@ -1,12 +1,12 @@
-/* Seguimiento de la Ley de Rescate · base compartida de las 9 páginas.
+/* Seguimiento de la Ley de Rescate · base compartida.
    Carga ley-rescate-data/estado.json (lo escribe a diario tools/ley-rescate/rastreo.py),
    pinta la nav Caudal × Cauce, las secciones y el pie, y da los cálculos comunes.
-   Al tocar este archivo, subir el ?v= en las 9 páginas. */
+   Al tocar este archivo, subir el ?v= en todas las páginas ley-de-rescate-*.html. */
 (function () {
   const LOCAL = new URLSearchParams(location.search).has('local');
   const URL_DATOS = (LOCAL ? 'Bases de datos/ley-rescate/estado.json' : 'ley-rescate-data/estado.json') + '?v=' + Math.floor(Date.now() / 6e5);
-  const SECCIONES = [['hub', 'ley-de-rescate-avance.html', 'Dónde va'], ['museo', 'ley-de-rescate-museo.html', 'El museo en 3D'], ['generalidades', 'ley-de-rescate-generalidades.html', 'Generalidades'], ['historico', 'ley-de-rescate-historico.html', 'Entran y salen'], ['analisis', 'ley-de-rescate-analisis.html', 'Quién gana'], ['cuadra', 'ley-de-rescate-cuadra.html', 'Cuadre la cuenta'], ['reloj', 'ley-de-rescate-reloj.html', 'El reloj'], ['votos', 'ley-de-rescate-votos.html', 'Los votos'], ['fuerzas', 'ley-de-rescate-fuerzas.html', 'Esquema de fuerzas'], ['antecedentes', 'ley-de-rescate-antecedentes.html', 'Las fuerzas de antes'],
-    ['discusion', 'ley-de-rescate-discusion.html', 'La discusión'], ['articulos', 'ley-de-rescate-articulos.html', 'Los 152 artículos'], ['voces', 'ley-de-rescate-voces.html', 'Las voces'], ['bitacora', 'ley-de-rescate-bitacora.html', 'Bitácora y método']];
+  const SECCIONES = [['hub', 'ley-de-rescate-avance.html', 'Dónde va'], ['aprobado', 'ley-de-rescate-aprobado.html', 'Qué aprobó el Congreso'], ['museo', 'ley-de-rescate-museo.html', 'El museo en 3D'], ['generalidades', 'ley-de-rescate-generalidades.html', 'Generalidades'], ['historico', 'ley-de-rescate-historico.html', 'Entran y salen'], ['analisis', 'ley-de-rescate-analisis.html', 'Quién gana'], ['cuadra', 'ley-de-rescate-cuadra.html', 'Cuadre la cuenta'], ['reloj', 'ley-de-rescate-reloj.html', 'El reloj'], ['votos', 'ley-de-rescate-votos.html', 'La cuenta de votos'], ['fuerzas', 'ley-de-rescate-fuerzas.html', 'Esquema de fuerzas'], ['antecedentes', 'ley-de-rescate-antecedentes.html', 'Las fuerzas de antes'],
+    ['discusion', 'ley-de-rescate-discusion.html', 'La discusión'], ['articulos', 'ley-de-rescate-articulos.html', 'El texto del primer debate'], ['voces', 'ley-de-rescate-voces.html', 'Las voces'], ['bitacora', 'ley-de-rescate-bitacora.html', 'Bitácora y método']];
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const num = n => Number(n || 0).toLocaleString('es-CO');
@@ -18,7 +18,7 @@
   const dias = (a, b) => Math.round((fecha(b) - fecha(a)) / 864e5);
   const FN = { todo: 'Todo', prensa: 'Prensa', x: 'X', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook' };
   const P = { a: ['Apoya', 'var(--apoya)'], r: ['Rechaza', 'var(--rechaza)'], m: ['Con reparos', '#a87a1f'], i: ['Sin definir', 'var(--ink3)'] };
-  const MIN_POST = 6, CIERRE = '2026-12-16';
+  const MIN_POST = 6, CIERRE = '2026-12-21'; // último día de las sesiones extraordinarias (las ordinarias cerraron el 16)
   const ULT = { normal: mas(CIERRE, -(8 + 15 + 8 + 1)), urgencia: mas(CIERRE, -(8 + 1)) };
 
   function suma(t, f) {
@@ -36,13 +36,14 @@
       ['inf', 'Ponencia', pub.some(p => /ponencia/i.test(p.texto) && !/alternativa|negativa|archivo/i.test(p.texto)), 'Los ponentes presentan su informe, con plazo de 5 a 15 días calendario, y se publica en la Gaceta. Es el texto que se vota. Una ponencia alternativa o negativa no cumple esta etapa: hace falta la mayoritaria.', 'Arts. 153 y 156 Ley 5ª'],
       ['anu', 'Anuncio', false, 'Ningún proyecto se puede votar sin haberse anunciado en una sesión anterior. El anuncio es la señal de que la votación viene.', 'Art. 160 C.P.'],
       ['c1', '1.º debate Cámara', /aprobado.*primer|segundo debate/.test(est), 'Con mensaje de urgencia votan las cuatro comisiones económicas en sesión conjunta: Terceras y Cuartas de Cámara y Senado. Cada comisión vota por separado, así que hace falta mayoría en las cuatro.', 'Arts. 157 y 163 C.P.'],
-      ['p2', '2.º debate Cámara', false, 'Vota la plenaria de la Cámara. Deben pasar al menos 8 días desde el primer debate.', 'Art. 160 C.P.'],
-      ['c3', '1.º debate Senado', false, 'Comisión Tercera del Senado. En trámite normal deben pasar 15 días desde la plenaria de la Cámara.', 'Art. 160 C.P.'],
-      ['p4', '2.º debate Senado', false, 'Vota la plenaria del Senado, 8 días después.', 'Art. 160 C.P.'],
+      ['p2', '2.º debate Cámara', false, 'Votó la plenaria de la Cámara entre el 16 y el 18 de diciembre. Deben pasar al menos 8 días desde el primer debate.', 'Art. 160 C.P.'],
+      ['c3', '1.º debate Senado', false, 'Con mensaje de urgencia se hizo en la misma sesión conjunta de las comisiones económicas. En trámite normal deben pasar 15 días desde la plenaria de la Cámara.', 'Art. 160 C.P.'],
+      ['p4', '2.º debate Senado', false, 'Votó la plenaria del Senado entre el 16 y la madrugada del 18 de diciembre, al tiempo con la Cámara.', 'Art. 160 C.P.'],
       ['con', 'Conciliación', false, 'Si los dos textos difieren, una comisión accidental los une y las plenarias votan el resultado, publicado con un día de anticipación.', 'Art. 161 C.P.'],
       ['san', 'Sanción', false, 'El presidente la firma. Con más de 50 artículos tiene hasta 20 días para objetar.', 'Art. 166 C.P.'],
     ].map(([id, nom, hecho, txt, norma, f]) => ({ id, nom, hecho, txt, norma, f }));
     for (const h of E.hitos || []) if (h.etapa) { const x = L.find(l => l.id === h.etapa); if (x) { x.hecho = true; x.f = corta(h.fecha); } }
+    { const c1 = L.find(l => l.id === 'c1'), anu = L.find(l => l.id === 'anu'); if (c1.hecho) anu.hecho = true; } // sin anuncio no se puede votar (art. 160 C.P.)
     const i = L.findIndex(l => !l.hecho); if (i >= 0) L[i].ahora = true;
     return L;
   }

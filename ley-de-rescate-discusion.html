@@ -12,7 +12,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="ley-rescate-base.css?v=20261201" />
+  <link rel="stylesheet" href="ley-rescate-base.css?v=20261219" />
   <script defer src="/track.js"></script>
 </head>
 <body>
@@ -28,7 +28,7 @@
     </div>
     <div id="carga">Cargando el seguimiento…</div>
   </main>
-  <script src="ley-rescate-base.js?v=20261202"></script>
+  <script src="ley-rescate-base.js?v=20261219"></script>
   <script>
 LR.pagina('discusion', E => {
   const { $, esc, num, corta, suma, dur, FN, MIN_POST } = LR, S = { fuente: 'todo', orden: 'n', tema: null }, d = E.fuentes, PC = { a: 'var(--apoya)', r: 'var(--rechaza)', m: 'var(--mixta)', i: 'var(--informa)' };
@@ -40,7 +40,7 @@ LR.pagina('discusion', E => {
   function ficha() { const t = E.temas.find(x => x.id === S.tema); if (!t) { $('#ficha').innerHTML = ''; return; }
     const o = suma(t, S.fuente), dias = Object.entries(t.serie || {}).map(([f, v]) => [f, Object.entries(v).reduce((s, [k, n]) => s + (S.fuente === 'todo' || S.fuente === k ? n : 0), 0)]), mx = Math.max(...dias.map(x => x[1]), 1);
     const tits = (t.titulares || []).filter(() => S.fuente === 'todo' || S.fuente === 'prensa').slice(0, 7), cit = (t.citas || []).filter(c => S.fuente === 'todo' || S.fuente === c.r);
-    $('#ficha').innerHTML = `<div class="ficha"><h3>${esc(t.nombre)}</h3><p class="res">${esc(t.corto)}</p><div class="chips">${t.arts.length ? `<span class="chip">Art. ${t.arts.join(', ')}</span>` : ''}${t.pag ? `<span class="chip">PDF p. ${esc(t.pag)}</span>` : ''}${t.rige ? `<span class="chip">Rige: ${esc(t.rige)}</span>` : ''}<span class="chip">${num(o.n)} textos</span></div>
+    $('#ficha').innerHTML = `<div class="ficha"><h3>${esc(t.nombre)}</h3>${(E.plenarias.temas || {})[t.id] ? `<p class="res"><b>En qué quedó:</b> ${esc(E.plenarias.temas[t.id])} <a href="ley-de-rescate-aprobado.html">Ver lo aprobado</a></p>` : ``}<p class="res"><b>En la ponencia del primer debate:</b> ${esc(t.corto)}</p><div class="chips">${t.arts.length ? `<span class="chip">Primer debate: art. ${t.arts.join(', ')}</span>` : ''}${t.pag ? `<span class="chip">PDF p. ${esc(t.pag)}</span>` : ''}${t.rige ? `<span class="chip">Rige: ${esc(t.rige)}</span>` : ''}<span class="chip">${num(o.n)} textos</span></div>
       <div class="dos"><div><h4>Titulares recientes</h4>${tits.map(x => `<a class="tit" href="${esc(x.u)}" target="_blank" rel="noopener"><i style="background:${PC[x.p] || PC.i}"></i>${esc(x.t)}<small>${esc(x.m)} · ${x.f ? corta(x.f) : ''}</small></a>`).join('') || '<p class="vacio">Sin titulares en esta fuente.</p>'}</div>
       <div><h4>Conversación por día</h4><div class="dias">${dias.map(([f, n]) => `<i style="height:${Math.max(3, 100 * n / mx)}%" data-tip="${corta(f)}: ${n} textos"></i>`).join('')}</div>${dias.length ? `<div class="ejes"><span>${corta(dias[0][0])}</span><span>${corta(dias[dias.length - 1][0])}</span></div>` : ''}
       <h4 style="margin-top:1.1rem">En redes</h4>${cit.map(c => `<div class="tit"><i style="background:${PC[c.p]}"></i>«${esc(c.t)}»<small>${FN[c.r]}${c.a ? ' · @' + esc(c.a) : ''}${c.i ? ' · ' + num(c.i) + ' interacciones' : ''}</small></div>`).join('') || '<p class="vacio">Sin citas de redes para este tema.</p>'}</div></div></div>`; }

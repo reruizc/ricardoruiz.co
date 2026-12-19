@@ -42,6 +42,19 @@ FUENTES = {
         de='del PDF de la ponencia',
         # El art. 25 trae adentro un capítulo de la Ley 1743 con sus propios «Artículo 26.» a «Artículo 43.»: el 26 real se reconoce así.
         pista={26: r'Modifíquese el artículo 114-1'}),
+    # Texto definitivo aprobado por la plenaria del Senado el 18-dic-2026, con la fe de erratas (Gaceta 2036): 164 artículos, numeración propia.
+    'senado': dict(
+        txt=REPO / 'Bases de datos/ley-rescate/aprobado/senado-164.txt', total=164, salida='texto-articulos-senado.json', word=True, carpeta='word-senado',
+        nota=('Texto definitivo aprobado por la plenaria del Senado el 18 de diciembre de 2026, con la fe de erratas (Gaceta 2036 de 2026). '
+              'No es el texto final de la ley: falta la conciliación con la Cámara. Copia de trabajo hecha desde el PDF oficial; ante cualquier diferencia, manda el PDF.'),
+        pdf='https://www.camara.gov.co/wp-content/uploads/2026/12/proyectos-ley/publicaciones/proyecto-36548/FE-DE-ERRATAS-PL-328-26S-477-26C-F.pdf',
+        de='del PDF del Senado', fin='Con el propósito de dar cumplimiento', pista={}),
+    # Ponencia para segundo debate (14-dic-2026): 161 artículos. Es la numeración con la que votaron las dos plenarias.
+    'segundo': dict(
+        txt=REPO / 'Bases de datos/ley-rescate/ponencias/ponencia-2debate-senado-2026-12-14.txt', total=161, salida=REPO / 'Bases de datos/ley-rescate/aprobado/texto-articulos-segundo.json', word=False,
+        nota='Texto propuesto para segundo debate (14 de diciembre de 2026).', pdf='https://www.camara.gov.co/wp-content/uploads/2026/12/proyectos-ley/publicaciones/proyecto-36548/Ponencia-Mayoritaria.pdf',
+        de='del PDF de la ponencia',
+        pista={29: r'Modifíquese el artículo 114-1'}),
     'radicado': dict(
         txt=REPO / 'Bases de datos/reforma-tributaria/capa-i/pl477-2026.txt', total=106, salida='texto-articulos-radicado.json', word=False,
         nota=('Texto radicado el 29 de octubre de 2026 por el Ministerio de Hacienda. Copia de trabajo hecha desde el PDF '
@@ -142,12 +155,12 @@ def main():
         cuerpo = [resto[t.end():] if t else resto] + ps[1:]
         arts.append({'n': n, 't': titulo, 'd': '' if titulo else describe(resto), 'p': L[i][0], 'x': [c for c in cuerpo if c]})
         n, i = n + 1, sig
-    (OUT / F['salida']).write_text(json.dumps({'v': 2 if TOTAL == 152 else 1, 'pdf': PDF, 'nota': NOTA, 'arts': arts},
+    (OUT / F['salida']).write_text(json.dumps({'v': {152: 2, 161: 3, 164: 4}.get(TOTAL, 1), 'pdf': PDF, 'nota': NOTA, 'arts': arts},
                                               ensure_ascii=False, separators=(',', ':')))
     if not F['word']:
         print(f'{TOTAL} artículos · {F["salida"]}')
         return
-    w = OUT / 'word'; w.mkdir(exist_ok=True)
+    w = OUT / F.get('carpeta', 'word'); w.mkdir(exist_ok=True)
 
     def doc():
         d = Document()
@@ -179,7 +192,7 @@ def main():
     d.save(w / 'articulado-completo.docx')
     tam = sum(f.stat().st_size for f in w.glob('*.docx'))
     print(f'{TOTAL} artículos · {sum(len(a["x"]) for a in arts)} párrafos · Word: {tam / 1e6:.1f} MB en {len(list(w.glob("*.docx")))} archivos'
-          f' · completo {(w / "articulado-completo.docx").stat().st_size / 1e3:.0f} KB · json {(OUT / "texto-articulos.json").stat().st_size / 1e3:.0f} KB')
+          f' · completo {(w / "articulado-completo.docx").stat().st_size / 1e3:.0f} KB · json {(OUT / F["salida"]).stat().st_size / 1e3:.0f} KB')
 
 
 if __name__ == '__main__':

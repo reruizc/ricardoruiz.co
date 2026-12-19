@@ -205,3 +205,27 @@ Desde la ponencia del 2 de diciembre (informe de 586 pp., texto propuesto en pp.
   Cada tarjeta lleva en gris lo que decía el radicado. Las fórmulas de salud y renta son las mismas de museo-rescate/hogares.js.
 - ley-de-rescate-analisis.html: hogares con `propia_ponencia` y el radicado en gris; partes 1 y 3 (deuda, recaudo, inflación,
   cuenta del Gobierno) siguen con la exposición de motivos del radicado, rotuladas así.
+
+## Las plenarias (19-dic-2026)
+
+Las dos cámaras aprobaron la ley el 18 de diciembre con textos distintos. Página nueva: `ley-de-rescate-aprobado.html`
+(diferencias, lo que coincide, los 161 artículos con su voto en cada cámara, artículos nuevos, votaciones y documentos).
+
+```
+python3.14 tools/ley-rescate/build_texto_articulos.py senado    # 164 artículos → texto-articulos-senado.json + word-senado/
+python3.14 tools/ley-rescate/build_texto_articulos.py segundo   # ponencia de 161 (insumo local, no se publica)
+python3 tools/ley-rescate/build_plenarias.py                    # → plenarias.json, que rastreo.py mete en estado.json
+python3 tools/ley-rescate/rastreo.py --solo-calcular --publicar # con LR_DATOS = artefacto ley-rescate-estado de la última corrida
+```
+
+- Fuente del Senado: la **fe de erratas** (Gaceta 2036), que trae la compilación definitiva. La Gaceta 2035 es casi toda imagen.
+- ⚠️ **Tres numeraciones.** 152 del primer debate (`articulos.json`, museo, discusión) · 161 de la ponencia que votaron las plenarias
+  (`plenarias.json → arts[].n`) · 164 del texto del Senado (`sn`). No mezclarlas.
+- ⚠️ El Senado numeró dos veces el **66** (arts. 240 y 903 del Estatuto): van juntos en el JSON y la página los separa.
+- ⚠️ **La Cámara no ha publicado texto definitivo.** Sus cambios salen de los PDF de proposiciones aprobadas (escaneados, con OCR)
+  y de la plenaria. En esos PDF cada proposición aprobada lleva sello; la de las boletas (art. 55, num. 18) está en el PDF **sin** sello.
+- La tabla de renta 0-1.090-… que leyó la secretaría de la Cámara es el parágrafo de la **Fuerza Pública**, no la tabla general (720 UVT).
+- Cuando haya texto conciliado: agregar los hitos con `"etapa":"con"` y luego `"san"`, rehacer `dif`/`igual` y quitar los avisos de
+  «falta conciliar» de `ley-de-rescate.html` y `la-reforma-y-tu.html`.
+- El museo, «Quién gana», «Cuadre la cuenta» y el texto de 152 artículos siguen en el primer debate y lo dicen en la página.
+- El Worker del test solo acepta versiones que empiecen por `ponencia-`: si se cambia el prefijo, rechaza los registros sin avisar.
