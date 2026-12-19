@@ -30,6 +30,8 @@ for (const c of plan.consultas) {
     gastado += Number(r.cobrado) || prev;
     await writeFile(`salida/${c.id}.json`, JSON.stringify({ consulta: c, n: items.length, usd: r.cobrado, items }, null, 1));
     informe.push(`${c.id}: ${items.length} tweets · $${(Number(r.cobrado) || 0).toFixed(3)}`);
+    /* Un actor que muere al arrancar devuelve 0 ítems igual que una búsqueda sin resultados: sin el estado no se distinguen. */
+    if (!items.length) informe.push(`   estado ${r.estado.status} · ${r.estado.statusMessage || 'sin mensaje'} · crudos ${r.items.length} · ${JSON.stringify(r.items[0] || {}).slice(0, 300)}`);
   } catch (e) { informe.push(`${c.id}: FALLÓ · ${e.message}`); }
 }
 informe.push(`TOTAL ≈ $${gastado.toFixed(3)} (tope $${tope})`);
