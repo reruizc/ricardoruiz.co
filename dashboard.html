@@ -221,600 +221,108 @@ body::before, body.day-mode::before {
   padding: 2.5rem 2.25rem 4rem;
 }
 
-/* ───────── KICKER ROW ───────── */
-.kicker {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 1rem;
-  font-family: var(--mono); font-size: 13px; font-weight: 400;
-  letter-spacing: .14em; text-transform: uppercase;
-  color: var(--ink-3);
-  padding-bottom: 1.5rem;
-  border-bottom: 1px solid var(--rule);
-}
-.kicker .left, .kicker .right { display: flex; align-items: center; gap: 1rem; }
-.kicker .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--accent); animation: pulse 2.5s ease-out infinite; }
-@keyframes pulse {
-  0%   { box-shadow: 0 0 0 0 color-mix(in oklch, var(--accent) 50%, transparent); }
-  70%  { box-shadow: 0 0 0 10px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-}
-.kicker .dot { color: var(--rule-strong); }
+/* ───────── PANEL (dic-2026) ─────────
+   Orden: lo tuyo primero (lead) → tus herramientas → explorar → tu cuenta →
+   novedades. Cada bloque pesa según lo que la persona vino a hacer. */
+:root { --panel:#0b0f1c; --panel-2:#11172a; --txt-2:rgba(244,243,239,.72); --txt-3:rgba(244,243,239,.56); --azul:#6f95ff; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+a:focus-visible, button:focus-visible { outline:2px solid var(--azul); outline-offset:3px; }
 
-/* ───────── HERO ───────── */
-.hero {
-  display: grid;
-  grid-template-columns: 1.55fr 1fr;
-  gap: 4.5rem;
-  align-items: flex-end;
-  padding: 4.5rem 0 4.5rem;
-  border-bottom: 1px solid var(--rule);
-}
-.hero-greeting {
-  font-family: var(--sans); font-weight: 700;
-  font-size: clamp(3.2rem, 6.4vw, 5.4rem);
-  line-height: .98;
-  letter-spacing: -.035em;
-  color: var(--ink);
-}
-.hero-greeting .word { display: block; font-weight: 400; }
-.hero-greeting .name {
-  display: inline;
-  font-family: var(--italic); font-style: italic; font-weight: 500;
-  letter-spacing: -.025em; color: var(--accent);
-  padding-right: .04em;
-}
-.hero-greeting .period { color: var(--accent); }
+.saludo { display:flex; align-items:baseline; justify-content:space-between; gap:1rem 2rem; flex-wrap:wrap; margin-bottom:1.6rem; }
+.saludo h1 { font-size:clamp(1.9rem,3.2vw,2.75rem); font-weight:700; letter-spacing:-.03em; line-height:1.08; text-wrap:balance; }
+.saludo nav { display:flex; gap:1.5rem; font-size:15px; color:var(--txt-2); }
+.saludo nav a { border-bottom:1px solid transparent; transition:color .2s, border-color .2s; }
+.saludo nav a:hover { color:var(--ink); border-color:currentColor; }
 
-.hero-aside {
-  font-family: var(--sans); font-size: 18px; line-height: 1.55;
-  color: var(--ink-2);
-  padding-bottom: .3rem;
-}
-.hero-aside .stat {
-  font-family: var(--italic); font-style: italic; font-weight: 600;
-  color: var(--ink);
-  border-bottom: 2px solid var(--accent);
-  padding-bottom: 1px;
-}
-.hero-aside .quick-stats {
-  display: flex; gap: 1.5rem; margin-top: 1.75rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--rule);
-  flex-wrap: wrap;
-}
-.qs { display: flex; flex-direction: column; gap: .25rem; }
-.qs .v {
-  font-family: var(--sans); font-weight: 700;
-  font-size: 28px; line-height: 1; letter-spacing: -.02em;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.qs .v .of {
-  font-family: var(--italic); font-style: italic; font-weight: 400;
-  font-size: 18px; color: var(--ink-3);
-}
-.qs .l {
-  font-family: var(--mono); font-size: 11.5px; font-weight: 400;
-  letter-spacing: .14em; text-transform: uppercase;
-  color: var(--ink-3);
-}
+/* Lo primero que se ve: en qué estás trabajando */
+.frente { display:grid; grid-template-columns:minmax(0,1.32fr) minmax(0,1fr); background:var(--panel); min-height:430px; overflow:hidden; }
+.lead-img { background-size:cover; background-position:center; min-height:240px; position:relative; animation:lead-in .9s cubic-bezier(.2,.7,.2,1) both; }
+.lead-img::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent 62%,var(--panel) 100%); }
+@keyframes lead-in { from { opacity:0; transform:scale(1.035); } }
+.lead-txt { position:relative; padding:2.4rem 2.4rem 2.4rem 1.6rem; display:flex; flex-direction:column; justify-content:center; }
+.lead-k { font-size:15px; color:var(--azul); margin-bottom:.45rem; }
+.frente h2 { font-size:clamp(1.75rem,2.7vw,2.4rem); font-weight:700; letter-spacing:-.03em; line-height:1.06; text-wrap:balance; }
+.lead-d { margin-top:.7rem; font-size:17px; line-height:1.5; color:var(--txt-2); max-width:46ch; }
+.boton { align-self:flex-start; margin-top:1.5rem; padding:.85rem 1.5rem; background:var(--accent); color:#fff; font-size:16px; font-weight:500; transition:background .2s; }
+.boton:hover { background:#2a63ff; }
+.frente.cargando .lead-txt > * { visibility:hidden; }
+.frente.cargando { background:linear-gradient(100deg,var(--panel) 30%,var(--panel-2) 50%,var(--panel) 70%); background-size:220% 100%; animation:brillo 1.5s linear infinite; }
+@keyframes brillo { to { background-position:-220% 0; } }
 
-/* Hero · "Lo último" (últimas 3 novedades) */
-.hero-latest { display: flex; flex-direction: column; }
-.hl-kicker {
-  font-family: var(--mono); font-size: 11.5px; font-weight: 700;
-  letter-spacing: .2em; text-transform: uppercase; color: var(--ink-3);
-  margin-bottom: 1rem;
-}
-.hl-item {
-  display: grid; grid-template-columns: auto 1fr auto; gap: .9rem;
-  align-items: baseline; padding: .8rem 0;
-  border-top: 1px solid var(--rule);
-  text-decoration: none;
-}
-.hl-item:first-of-type { border-top: none; padding-top: 0; }
-.hl-item .n {
-  font-family: var(--mono); font-size: 12px; font-weight: 700;
-  letter-spacing: .06em; color: var(--accent);
-}
-.hl-item .t {
-  font-family: var(--sans); font-weight: 600; font-size: 16px;
-  line-height: 1.3; color: var(--ink);
-}
-a.hl-item:hover .t { color: var(--accent); }
-.hl-item .d {
-  font-family: var(--mono); font-size: 11px; letter-spacing: .06em;
-  color: var(--ink-3); white-space: nowrap;
-}
+/* Filas dentro del lead: candidaturas o clientes de Caudal */
+.filas { margin-top:1.3rem; border-top:1px solid var(--rule-strong); }
+.fila { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.95rem .2rem; border-bottom:1px solid var(--rule-strong); transition:background .2s, padding .25s; }
+.fila:hover { background:rgba(111,149,255,.1); padding-inline:.8rem; }
+.fila b { display:block; font-size:18px; font-weight:500; line-height:1.25; }
+.fila small { display:block; font-size:15px; color:var(--txt-2); margin-top:.1rem; }
+.fila .ir { font-size:15px; color:var(--azul); white-space:nowrap; }
+.fila.mas b { font-size:16px; font-weight:400; color:var(--txt-2); }
 
-/* ───────── SECTION HEADER ───────── */
-.section-head {
-  margin: 4rem 0 2rem;
-  display: flex; align-items: baseline; justify-content: space-between;
-  gap: 1.5rem;
-  padding-bottom: 1.1rem;
-  border-bottom: 2px solid var(--ink);
-}
-.section-head h2 {
-  font-family: var(--sans); font-weight: 700;
-  font-size: 1.4rem; letter-spacing: -.01em;
-  color: var(--ink);
-  display: flex; align-items: baseline; gap: .85rem;
-}
-.section-head h2 .num {
-  font-family: var(--mono); font-size: 14px; font-weight: 400;
-  letter-spacing: .15em; color: var(--ink-3);
-}
-.section-head .meta {
-  font-family: var(--mono); font-size: 13px; letter-spacing: .14em;
-  text-transform: uppercase; color: var(--ink-2);
-}
+.bloque { margin-top:3.6rem; }
+.bloque > h2 { font-size:1.5rem; font-weight:700; letter-spacing:-.02em; line-height:1.15; }
+.bloque > h2 + p { color:var(--txt-2); font-size:16px; margin-top:.25rem; }
+.bloque > h2 ~ .piezas, .bloque > h2 ~ .chicas, .bloque > h2 ~ .privados { margin-top:1.25rem; }
 
-/* ───────── TOOLS GRID ───────── */
-.tools-grid {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
-}
-.tool {
-  position: relative;
-  background: var(--paper);
-  border: 1px solid var(--rule-strong);
-  padding: 1.85rem 1.85rem 1.6rem;
-  display: flex; flex-direction: column; gap: 1rem;
-  min-height: 220px;
-  transition: background .25s ease, border-color .25s ease;
-  overflow: hidden;
-}
-.tool:hover { background: var(--paper-2); border-color: var(--ink); }
-.tool.locked { opacity: .82; }
-.tool.locked:hover { background: var(--paper); border-color: var(--rule-strong); }
+/* Lo que incluye el plan: con imagen */
+.piezas { display:grid; grid-template-columns:repeat(var(--n,4),minmax(0,1fr)); gap:1.6rem 1.1rem; }
+.pieza { display:block; }
+.pieza-img { aspect-ratio:16/10; overflow:hidden; background:var(--panel-2); }
+.pieza-img i { display:block; width:100%; height:100%; background-size:cover; background-position:center; filter:brightness(.86); transition:transform .5s cubic-bezier(.2,.7,.2,1), filter .3s; }
+.pieza:hover .pieza-img i { transform:scale(1.04); filter:none; }
+.pieza b { display:block; margin-top:.8rem; font-size:18px; font-weight:500; line-height:1.25; }
+.pieza:hover b { color:var(--azul); }
+.pieza span { display:block; margin-top:.2rem; font-size:15.5px; line-height:1.45; color:var(--txt-2); }
 
-.tool-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem;
-}
-.tool-folio {
-  font-family: var(--mono); font-weight: 700;
-  font-size: 14px; letter-spacing: .12em;
-  color: var(--accent);
-}
-.tool-status {
-  font-family: var(--mono); font-size: 11.5px; font-weight: 700;
-  letter-spacing: .16em; text-transform: uppercase;
-  padding: .3rem .65rem;
-  border-radius: 999px;
-  display: inline-flex; align-items: center; gap: .4rem;
-  white-space: nowrap;
-}
-.tool-status .d { width: 5px; height: 5px; border-radius: 50%; }
-.tool-status.included { color: var(--accent); background: var(--accent-soft); }
-.tool-status.included .d { background: var(--accent); }
-.tool-status.locked { color: var(--ink-3); background: transparent; border: 1px solid var(--rule-strong); }
-.tool-status.locked .d { background: var(--ink-3); }
+/* Explorar: más pequeño a propósito */
+.chicas { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:.7rem; }
+.chicas.par { grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr)); }
+.chica { display:grid; grid-template-columns:104px 1fr; align-items:center; gap:1rem; background:var(--panel); transition:background .2s; }
+.chica:hover { background:var(--panel-2); }
+.chica > i { height:100%; min-height:88px; background-size:cover; background-position:center; }
+.chica > div { padding:.8rem 1rem .8rem 0; }
+.chica b { font-size:16.5px; font-weight:500; line-height:1.25; }
+.chica em { font-style:normal; font-size:14px; color:#ffb37a; margin-left:.45rem; white-space:nowrap; }
+.chica span { display:block; font-size:15px; line-height:1.4; color:var(--txt-2); margin-top:.1rem; }
 
-.tool-name {
-  font-family: var(--sans); font-weight: 700;
-  font-size: 1.65rem; line-height: 1.08;
-  letter-spacing: -.02em; color: var(--ink);
-  position: relative; align-self: flex-start;
-}
-.tool-name::after {
-  content: ""; position: absolute; left: 0; bottom: -4px; height: 2px;
-  background: var(--accent); width: 0;
-  transition: width .4s cubic-bezier(.2,.7,.2,1);
-}
-.tool:hover:not(.locked) .tool-name::after { width: 3.5rem; }
-.tool.locked .tool-name { color: var(--ink-2); }
+/* Encargos y administración */
+.privados { columns:3 300px; column-gap:2.2rem; }
+.privados section { break-inside:avoid; margin-bottom:1.6rem; }
+.privados h3 { font-size:15px; font-weight:400; color:var(--txt-3); padding-bottom:.5rem; border-bottom:1px solid var(--rule-strong); }
+.privados a { display:block; padding:.65rem 0; border-bottom:1px solid var(--rule); }
+.privados a b { font-size:16.5px; font-weight:500; }
+.privados a span { display:block; font-size:14.5px; color:var(--txt-3); line-height:1.35; }
+.privados a:hover b { color:var(--azul); }
 
-.tool-dek {
-  font-family: var(--sans); font-weight: 400;
-  font-size: 16.5px; line-height: 1.5;
-  color: var(--ink-2); flex: 1;
-}
-.tool.locked .tool-dek { color: var(--ink-3); }
+/* Tu cuenta */
+.cuenta { margin-top:3.6rem; background:var(--panel); padding:2rem 2.2rem 1.5rem; scroll-margin-top:90px; }
+.cuenta > h2 { font-size:1.5rem; font-weight:700; letter-spacing:-.02em; }
+.cuenta dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:1.5rem 2.4rem; margin-top:1.4rem; }
+.cuenta dt { font-size:15px; color:var(--txt-3); }
+.cuenta dd { font-size:21px; font-weight:500; line-height:1.25; margin-top:.15rem; font-variant-numeric:tabular-nums; }
+.cuenta dd small { display:block; font-size:15px; font-weight:400; color:var(--txt-2); margin-top:.15rem; }
+.barra { height:4px; background:rgba(255,255,255,.13); margin-top:.6rem; }
+.barra i { display:block; height:100%; background:var(--azul); }
+.acciones { display:flex; flex-wrap:wrap; gap:.4rem 1.7rem; margin-top:1.6rem; padding-top:1.1rem; border-top:1px solid var(--rule-strong); font-size:15.5px; }
+.acciones a, .acciones button { color:var(--txt-2); padding:.35rem 0; transition:color .2s; }
+.acciones a:hover, .acciones button:hover { color:var(--ink); }
+.acciones .fuerte { color:var(--azul); font-weight:500; }
+.acciones .baja:hover { color:#ff8a94; }
 
-.tool-foot {
-  display: flex; align-items: center; justify-content: space-between;
-  padding-top: 1rem;
-  border-top: 1px solid var(--rule);
-  font-family: var(--mono); font-size: 12.5px; font-weight: 700;
-  letter-spacing: .15em; text-transform: uppercase;
-  color: var(--ink-3);
-}
-.tool-cta {
-  display: inline-flex; align-items: center; gap: .5rem;
-  color: var(--ink);
-  transition: gap .25s ease, color .25s ease;
-}
-.tool:hover:not(.locked) .tool-cta { gap: .85rem; color: var(--accent); }
-.tool.locked .tool-cta { color: var(--ink-3); }
+/* Novedades */
+.notas { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:1.2rem 2.2rem; margin-top:1.1rem; }
+.nota { border-top:1px solid var(--rule-strong); padding-top:.9rem; }
+.nota time { font-size:14.5px; color:var(--txt-3); }
+.nota b { display:block; font-size:17px; font-weight:500; line-height:1.35; margin-top:.2rem; text-wrap:pretty; }
+.nota:hover b { color:var(--azul); }
+#novedades { scroll-margin-top:90px; }
 
-/* Candidato 360 con varias candidaturas: una fila por cada una */
-.cand-lista { display: flex; flex-direction: column; gap: .5rem; position: relative; z-index: 1; }
-.cand-fila {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  padding: .8rem 1rem; border: 1px solid var(--rule-strong);
-  color: var(--ink); text-decoration: none; font-family: var(--sans);
-  transition: border-color .2s ease, background .2s ease;
-}
-.cand-fila:hover, .cand-fila:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
-.cand-fila b { font-size: 16.5px; font-weight: 700; }
-.cand-fila small { display: block; margin-top: .15rem; font-size: 14px; color: var(--ink-2); }
-.cand-fila.nueva { border-style: dashed; }
-.cand-fila.nueva b { font-weight: 500; color: var(--ink-2); }
-.cand-ir { color: var(--accent); }
+.footer { margin-top:3.6rem; padding-top:1.3rem; border-top:1px solid var(--rule); display:flex; justify-content:space-between; gap:.5rem 1.5rem; flex-wrap:wrap; font-size:14.5px; color:var(--txt-3); }
 
-/* watermark number */
-.tool::after {
-  content: attr(data-folio);
-  position: absolute; right: 1rem; bottom: -.7rem;
-  font-family: var(--display); font-weight: 800;
-  font-size: 7.5rem; line-height: 1;
-  color: var(--ink);
-  opacity: .04;
-  pointer-events: none;
-  letter-spacing: -.04em;
-}
-
-/* ───────── HERRAMIENTAS PRIVADAS ───────── */
-.private-wrap { margin-top: 1rem; display: flex; flex-direction: column; gap: 2.25rem; }
-.private-group { display: flex; flex-direction: column; gap: .9rem; }
-.private-group-head {
-  display: flex; align-items: center; gap: .85rem;
-  font-family: var(--mono); font-size: 11.5px; font-weight: 700;
-  letter-spacing: .22em; text-transform: uppercase;
-  color: var(--ink-3);
-}
-.private-group-head::before {
-  content: ""; display: inline-block; width: 28px; height: 1.5px;
-  background: var(--ink-3);
-}
-.private-group-items { display: flex; flex-direction: column; gap: 1rem; }
-.private {
-  position: relative;
-  background:
-    repeating-linear-gradient(135deg,
-      var(--paper-2) 0 12px,
-      var(--paper-3) 12px 13px);
-  border: 1px solid var(--ink);
-  padding: 2rem 2rem 1.75rem;
-  display: grid;
-  grid-template-columns: minmax(180px, 220px) 1fr auto;
-  gap: 2rem;
-  align-items: center;
-  overflow: hidden;
-}
-.private::before {
-  content: attr(data-stamp);
-  position: absolute; top: 0; right: 0;
-  font-family: var(--mono); font-size: 11.5px; font-weight: 700;
-  letter-spacing: .2em; text-transform: uppercase;
-  padding: .4rem .8rem;
-  background: var(--ink); color: var(--paper);
-}
-.private-stamp {
-  display: flex; flex-direction: column; gap: .35rem;
-  font-family: var(--mono); font-size: 12px; font-weight: 400;
-  letter-spacing: .1em;
-  color: var(--ink-2);
-  line-height: 1.5;
-  border-left: 2px solid var(--gold);
-  padding-left: 1rem;
-}
-.private-stamp .k {
-  color: var(--ink-3); text-transform: uppercase;
-  letter-spacing: .15em; font-size: 10.5px; font-weight: 700;
-}
-.private-body { padding-top: .25rem; }
-.private-eyebrow {
-  font-family: var(--mono); font-size: 12px; font-weight: 700;
-  letter-spacing: .18em; text-transform: uppercase;
-  color: var(--gold); margin-bottom: .55rem;
-  display: inline-flex; align-items: center; gap: .55rem;
-}
-.private-eyebrow::before {
-  content: ""; display: inline-block; width: 22px; height: 1.5px; background: var(--gold);
-}
-.private h3 {
-  font-family: var(--sans); font-weight: 700;
-  font-size: 2.4rem; line-height: 1;
-  letter-spacing: -.025em;
-  margin-bottom: .65rem;
-  color: var(--ink);
-}
-.private h3 em {
-  font-family: var(--italic); font-style: italic; font-weight: 500;
-  letter-spacing: -.02em;
-  color: var(--gold);
-}
-.private-dek {
-  font-family: var(--sans); font-weight: 400;
-  font-size: 17px; line-height: 1.55;
-  color: var(--ink-2);
-  max-width: 56ch;
-}
-.private-cta {
-  display: flex; flex-direction: column; gap: .65rem; align-items: stretch;
-  min-width: 200px;
-}
-.private-cta .btn {
-  font-family: var(--mono); font-size: 13px; font-weight: 700;
-  letter-spacing: .18em; text-transform: uppercase;
-  padding: 1rem 1.25rem;
-  background: var(--ink); color: var(--paper);
-  text-align: center;
-  transition: background .25s, color .25s;
-}
-.private-cta .btn:hover { background: var(--gold); color: var(--ink); }
-.private-cta .note {
-  font-family: var(--mono); font-size: 11.5px;
-  letter-spacing: .15em; text-transform: uppercase;
-  color: var(--ink-3); text-align: center;
-}
-
-/* ───────── LOWER FOLD ───────── */
-.fold {
-  display: grid;
-  grid-template-columns: 1.05fr 1.25fr .9fr;
-  gap: 0;
-  margin-top: 1.5rem;
-  border-top: 2px solid var(--ink);
-  border-bottom: 2px solid var(--ink);
-}
-.col {
-  padding: 2.5rem 1.85rem;
-  border-right: 1px solid var(--rule);
-}
-.col:last-child { border-right: none; }
-.fold.fold-2 { grid-template-columns: 1fr 1fr; }
-.col-kicker {
-  font-family: var(--mono); font-size: 12px; font-weight: 700;
-  letter-spacing: .2em; text-transform: uppercase;
-  color: var(--accent); margin-bottom: 1rem;
-  display: flex; align-items: center; gap: .65rem;
-}
-.col-kicker::after { content: ""; flex: 1; height: 1px; background: var(--rule-strong); }
-.col h3 {
-  font-family: var(--sans); font-weight: 700;
-  font-size: 1.6rem; letter-spacing: -.02em; line-height: 1.05;
-  margin-bottom: 1.5rem; color: var(--ink);
-}
-.col h3 em {
-  font-family: var(--italic); font-style: italic; font-weight: 500;
-  letter-spacing: -.015em; color: var(--accent);
-}
-
-/* DESCARGAS */
-.quota { padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--rule); }
-.quota-row {
-  display: flex; align-items: baseline; gap: .65rem;
-  margin-bottom: .9rem;
-}
-.quota-used {
-  font-family: var(--sans); font-weight: 700;
-  font-size: 5rem; line-height: 1; letter-spacing: -.045em;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.quota-divider {
-  font-family: var(--italic); font-style: italic; font-weight: 400;
-  font-size: 3rem; color: var(--ink-3); line-height: 1;
-}
-.quota-total {
-  font-family: var(--sans); font-weight: 600;
-  font-size: 2.4rem; line-height: 1;
-  color: var(--ink-2);
-  font-variant-numeric: tabular-nums;
-}
-.quota-label {
-  font-family: var(--sans); font-size: 14.5px; font-weight: 500;
-  color: var(--ink-2); margin-bottom: .85rem;
-}
-.quota-bar { display: flex; height: 10px; gap: 2px; }
-.quota-tick { flex: 1; background: var(--paper-3); transition: background .3s ease; }
-.quota-tick.full { background: var(--accent); }
-
-.dl-list { display: flex; flex-direction: column; gap: 0; }
-.dl-item {
-  display: grid; grid-template-columns: 70px 1fr auto;
-  gap: 1rem; align-items: baseline;
-  padding: .9rem 0;
-  border-bottom: 1px dashed var(--rule-strong);
-  font-family: var(--sans);
-}
-.dl-item:last-child { border-bottom: none; }
-.dl-date {
-  font-family: var(--mono); font-size: 13px; font-weight: 700;
-  letter-spacing: .06em; color: var(--accent);
-}
-.dl-name {
-  font-family: var(--sans); font-weight: 500;
-  font-size: 16px; line-height: 1.35;
-  color: var(--ink); text-decoration: none;
-}
-.dl-name:hover { color: var(--accent); }
-.dl-name .sub {
-  display: block;
-  font-family: var(--italic); font-style: italic; font-weight: 300;
-  font-size: 14.5px; color: var(--ink-3); margin-top: .15rem;
-}
-.dl-cta {
-  font-family: var(--mono); font-size: 12px; font-weight: 700;
-  letter-spacing: .12em; text-transform: uppercase;
-  color: var(--ink-2);
-  white-space: nowrap;
-  transition: color .2s;
-}
-.dl-cta:hover { color: var(--accent); }
-.dl-cta.locked { color: var(--ink-3); }
-
-/* NOVEDADES */
-.news-list { display: flex; flex-direction: column; gap: 0; }
-.news-item {
-  display: grid; grid-template-columns: 72px 1fr;
-  gap: 1.1rem; padding: 1.15rem 0;
-  border-bottom: 1px solid var(--rule);
-  align-items: baseline;
-}
-.news-item:first-child { padding-top: 0; }
-.news-item:last-child  { border-bottom: none; padding-bottom: 0; }
-.news-date {
-  font-family: var(--mono); font-size: 13px; font-weight: 700;
-  letter-spacing: .08em; color: var(--accent);
-  line-height: 1.3; white-space: nowrap;
-}
-.news-date .y {
-  display: block;
-  color: var(--ink-3); font-size: 11px; font-weight: 400;
-  letter-spacing: .15em;
-}
-.news-body h4 {
-  font-family: var(--sans); font-weight: 700;
-  font-size: 17.5px; line-height: 1.25;
-  letter-spacing: -.005em;
-  margin-bottom: .35rem; color: var(--ink);
-}
-.news-body p {
-  font-family: var(--sans); font-weight: 400;
-  font-size: 15.5px; line-height: 1.5; color: var(--ink-2);
-}
-.news-body .tag {
-  display: inline-block; margin-top: .55rem;
-  font-family: var(--mono); font-size: 11px; font-weight: 700;
-  letter-spacing: .18em; text-transform: uppercase;
-  color: var(--ink-3);
-}
-.news-body .tag.free { color: var(--accent); }
-.news-body .tag.pro { color: var(--gold); }
-.news-body .tag.premium { color: var(--accent); }
-
-/* SUSCRIPCIÓN / PERFIL */
-.sub-name {
-  font-family: var(--sans); font-weight: 700;
-  font-size: 1.35rem; letter-spacing: -.02em; line-height: 1.1;
-}
-.sub-role {
-  font-family: var(--italic); font-style: italic; font-weight: 400;
-  font-size: 16px; color: var(--ink-2);
-  margin-top: .15rem; margin-bottom: 1.5rem;
-}
-.kv {
-  display: grid; grid-template-columns: 1fr auto; gap: 1rem;
-  padding: .85rem 0;
-  border-top: 1px solid var(--rule);
-  align-items: baseline;
-}
-.kv:last-of-type { border-bottom: 1px solid var(--rule); }
-.kv .k {
-  font-family: var(--mono); font-size: 11.5px; font-weight: 700;
-  letter-spacing: .15em; text-transform: uppercase;
-  color: var(--ink-3);
-}
-.kv .v {
-  font-family: var(--sans); font-weight: 500;
-  font-size: 15.5px; color: var(--ink); text-align: right;
-}
-.kv .v .badge {
-  font-family: var(--mono); font-size: 10.5px; font-weight: 700;
-  letter-spacing: .14em; text-transform: uppercase;
-  color: var(--accent); margin-left: .5rem;
-}
-.kv .v .badge.cancelled { color: var(--gold); }
-.sub-actions { margin-top: 1.5rem; display: flex; flex-direction: column; gap: .65rem; }
-.sub-action {
-  display: flex; align-items: center; justify-content: space-between;
-  font-family: var(--sans); font-weight: 600;
-  font-size: 14.5px; letter-spacing: .01em;
-  padding: .9rem 1.05rem;
-  background: var(--paper);
-  border: 1px solid var(--rule-strong);
-  color: var(--ink);
-  text-align: left; text-decoration: none;
-  transition: background .2s, color .2s, border-color .2s;
-}
-.sub-action:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-.sub-action.danger { color: var(--ink-2); }
-.sub-action.danger:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.sub-action .arr { transition: transform .2s; }
-.sub-action:hover .arr { transform: translateX(4px); }
-.sub-sync {
-  display: block; width: 100%; margin-top: .65rem;
-  font-family: var(--mono); font-size: 11px; font-weight: 700;
-  letter-spacing: .14em; text-transform: uppercase;
-  color: var(--ink-3); text-align: center;
-  padding: .55rem 0; transition: color .2s;
-}
-.sub-sync:hover { color: var(--accent); }
-
-/* ACCESOS (personal · encargos · admin, lista compacta) */
-.access-list { display: flex; flex-direction: column; gap: 1.6rem; }
-.access-group { display: flex; flex-direction: column; gap: .55rem; }
-.access-group-head {
-  display: flex; align-items: center; gap: .65rem;
-  font-family: var(--mono); font-size: 11px; font-weight: 700;
-  letter-spacing: .2em; text-transform: uppercase; color: var(--ink-3);
-  margin-bottom: .1rem;
-}
-.access-group-head::before { content: ""; width: 20px; height: 1.5px; background: var(--ink-3); }
-.access-item {
-  display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem;
-  align-items: baseline; padding: .95rem 1.1rem;
-  text-decoration: none; background: var(--paper-2);
-  border: 1px solid var(--rule);
-  transition: background .2s, border-color .2s;
-}
-.access-item:hover { background: var(--paper-3); border-color: var(--rule-strong); }
-.access-item .an { font-family: var(--sans); font-weight: 600; font-size: 16px; color: var(--ink); }
-.access-item:hover .an { color: var(--accent); }
-.access-item .ae {
-  grid-column: 1; font-family: var(--mono); font-size: 11px;
-  letter-spacing: .06em; color: var(--ink-3);
-}
-.access-item .ac {
-  grid-row: 1 / span 2; align-self: center;
-  font-family: var(--mono); font-size: 11px; font-weight: 700;
-  letter-spacing: .12em; text-transform: uppercase; color: var(--accent);
-  white-space: nowrap;
-}
-.access-empty { font-family: var(--italic); font-style: italic; font-size: 16px; color: var(--ink-3); }
-
-/* SUSCRIPCIÓN · franja horizontal */
-.sub-strip {
-  margin-top: 1.5rem;
-  border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink);
-  padding: 2.25rem 1.85rem;
-  display: grid; grid-template-columns: 1.1fr 1.3fr .95fr;
-  gap: 1.25rem 2.75rem; align-items: start;
-}
-.sub-strip .col-kicker { margin-bottom: .7rem; }
-.sub-strip-title {
-  font-family: var(--sans); font-weight: 700; font-size: 1.35rem;
-  letter-spacing: -.02em; line-height: 1.05; margin-bottom: .75rem;
-}
-.sub-strip-title em { font-family: var(--italic); font-style: italic; font-weight: 500; color: var(--accent); }
-.sub-strip .sub-role { margin-bottom: 0; }
-.sub-strip-actions { display: flex; flex-direction: column; }
-
-/* ───────── FOOTER ───────── */
-.footer {
-  margin-top: 3.5rem;
-  padding: 1.5rem 0 0;
-  border-top: 1px solid var(--rule);
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 1.5rem;
-  font-family: var(--mono); font-size: 12px; font-weight: 400;
-  letter-spacing: .14em; text-transform: uppercase;
-  color: var(--ink-3);
-  flex-wrap: wrap;
-}
-.footer .credit {
-  font-family: var(--italic); font-style: italic; font-weight: 400;
-  font-size: 15px; text-transform: none; letter-spacing: 0;
-  color: var(--ink-2);
-}
-
+.modal h2 em, .pbc-title em { color:var(--azul); }
 /* ───────── MODALS ───────── */
 .modal-bg {
   position: fixed; inset: 0; z-index: 3000;
-  background: color-mix(in oklch, var(--ink) 60%, transparent);
+  background: rgba(4,6,16,.8);
   backdrop-filter: blur(4px);
   display: none; align-items: center; justify-content: center;
   padding: 1.5rem;
@@ -824,7 +332,7 @@ a.hl-item:hover .t { color: var(--accent); }
   background: var(--paper); color: var(--ink);
   border: 1px solid var(--ink);
   max-width: 580px; width: 100%;
-  box-shadow: 12px 12px 0 var(--ink);
+  box-shadow: 0 24px 70px rgba(0,0,0,.6);
 }
 .modal-head {
   padding: .85rem 1.25rem;
@@ -899,14 +407,14 @@ a.hl-item:hover .t { color: var(--accent); }
 /* PAYMENT BANNER */
 .pay-banner {
   display: none; position: fixed; inset: 0; z-index: 2500;
-  background: color-mix(in oklch, var(--ink) 65%, transparent);
+  background: rgba(4,6,16,.84);
   backdrop-filter: blur(6px);
   align-items: center; justify-content: center; padding: 1.5rem;
 }
 .pay-banner.show { display: flex; }
 .pay-banner-card {
   background: var(--paper); border: 1px solid var(--ink);
-  box-shadow: 12px 12px 0 var(--ink);
+  box-shadow: 0 24px 70px rgba(0,0,0,.6);
   padding: 2.25rem 1.85rem; max-width: 520px; width: 100%;
 }
 .pbc-check {
@@ -965,14 +473,13 @@ a.hl-item:hover .t { color: var(--accent); }
 }
 
 /* ───────── RESPONSIVE ───────── */
-@media (max-width: 1080px) {
-  .hero { grid-template-columns: 1fr; gap: 2.5rem; padding: 3rem 0; }
-  .hero-aside { padding-bottom: 0; border-top: 1px solid var(--rule-strong); padding-top: 2rem; }
-  .fold, .fold.fold-2 { grid-template-columns: 1fr; }
-  .col { border-right: none; border-bottom: 1px solid var(--rule); }
-  .col:last-child { border-bottom: none; }
-  .sub-strip { grid-template-columns: 1fr; gap: 1.75rem; padding: 2rem 1.25rem; }
+@media (max-width: 900px) {
+  .frente { grid-template-columns:1fr; min-height:0; }
+  .lead-img { min-height:0; aspect-ratio:16/8.4; }
+  .lead-img::after { background:linear-gradient(180deg,transparent 60%,var(--panel) 100%); }
+  .lead-txt { padding:1.1rem 1.5rem 1.8rem; }
 }
+@media (max-width: 1100px) and (min-width: 761px) { .piezas { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width: 760px) {
   body { font-size: 17px; cursor: auto; }
   .cursor, .cursor-ring { display: none; }
@@ -983,25 +490,22 @@ a.hl-item:hover .t { color: var(--accent); }
   .logo-text { font-size: .85rem; }   /* Syne 800 es ancho: a 1.1rem el logo se salía a 375 px */
   .country-btn { padding: .35rem .55rem; }
   .country-btn .country-label { display: none; }
-  .user-block { display: none; }
-  .plan-chip { display: none; }
-  .page { padding: 1.5rem 1.25rem 3rem; }
-  .kicker { font-size: 11.5px; flex-wrap: wrap; gap: .5rem; }
-  .hero { padding: 2rem 0 2.5rem; }
-  .hero-greeting { font-size: clamp(2.4rem, 11vw, 3.6rem); }
-  .tools-grid { grid-template-columns: 1fr; }
-  .tool { min-height: 180px; padding: 1.5rem; }
-  .tool::after { font-size: 5.5rem; }
-  .quota-used { font-size: 4rem; }
+  .user-block, .plan-chip { display: none; }
+  .page { padding: 1.4rem 1rem 3rem; }
+  .saludo { margin-bottom:1.1rem; }
+  .bloque, .cuenta { margin-top:2.7rem; }
+  .piezas { grid-template-columns:1fr 1fr; gap:1.4rem .8rem; }
+  .pieza b { font-size:16.5px; }
+  .pieza span { font-size:15px; }
+  .cuenta { padding:1.5rem 1.2rem 1.1rem; }
 }
-/* Pantallas muy estrechas (320–369 px): el botón «Volver» queda solo con la flecha;
-   el texto sigue ahí para lectores de pantalla. */
 @media (max-width: 369px) {
-  #back-label {
-    position: absolute; width: 1px; height: 1px; overflow: hidden;
-    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
-  }
-  .section-head { flex-wrap: wrap; gap: .4rem 1.5rem; }   /* «9 secciones · 3 bloqueadas» pasa a otra línea */
+  #back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .piezas { grid-template-columns:1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
 }
 </style>
 </head>
@@ -1054,84 +558,21 @@ a.hl-item:hover .t { color: var(--accent); }
 
 <!-- ═══════════════════ PAGE ═══════════════════ -->
 <main class="page">
+  <header class="saludo">
+    <h1 id="saludo">—</h1>
+    <nav aria-label="Secciones"><a href="#cuenta" id="ir-cuenta"></a><a href="#novedades" id="ir-notas"></a></nav>
+  </header>
 
-  <!-- KICKER ROW -->
-  <div class="kicker">
-    <div class="left">
-      <span class="pulse" aria-hidden="true"></span>
-      <span id="kicker-label">Panel personal</span>
-      <span class="dot">·</span>
-      <span id="kicker-date">—</span>
-    </div>
-    <div class="right">
-      <span id="kicker-time">—</span>
-      <span class="dot">·</span>
-      <span id="kicker-city">Bogotá</span>
-    </div>
-  </div>
+  <!-- En qué estás trabajando: candidaturas, clientes de Caudal o lo último que abriste -->
+  <section class="frente cargando" id="lead" aria-live="polite"><div class="lead-img"></div><div class="lead-txt"></div></section>
 
-  <!-- HERO / GREETING -->
-  <section class="hero">
-    <div class="hero-greeting">
-      <span class="word" id="hero-word">—</span>
-      <span class="name" id="hero-name">—</span><span class="period">.</span>
-    </div>
-    <aside class="hero-aside">
-      <div id="hero-aside-text" class="hero-latest">—</div>
-      <div class="quick-stats" id="hero-quick-stats"></div>
-    </aside>
-  </section>
+  <section class="bloque" id="bloque-tuyas"></section>
+  <section class="bloque" id="bloque-privados" hidden></section>
+  <section class="bloque" id="bloque-explorar"></section>
+  <section class="cuenta" id="cuenta"></section>
+  <section class="bloque" id="novedades"></section>
 
-  <!-- TOOLS -->
-  <div class="section-head">
-    <h2><span class="num">— 01</span> <span id="tools-h2">Herramientas</span></h2>
-    <span class="meta" id="tools-meta">—</span>
-  </div>
-  <section class="tools-grid" id="tools-grid"></section>
-
-  <!-- LOWER FOLD -->
-  <div class="section-head" style="margin-top: 4.5rem;">
-    <h2><span class="num">— 02</span> <span id="fold-h2">Tu mesa de trabajo</span></h2>
-    <span class="meta" id="fold-meta">Accesos · novedades</span>
-  </div>
-
-  <section class="fold fold-2">
-    <!-- COL A: ACCESOS (personal · encargos · admin) -->
-    <div class="col">
-      <div class="col-kicker">Tus accesos</div>
-      <h3>Personal <em>y encargos</em></h3>
-      <div class="access-list" id="access-list"></div>
-    </div>
-
-    <!-- COL B: NOVEDADES -->
-    <div class="col">
-      <div class="col-kicker" id="news-kicker">Novedades de producto</div>
-      <h3 id="news-h3">Cambios <em>recientes</em></h3>
-      <div class="news-list" id="news-list"></div>
-    </div>
-  </section>
-
-  <!-- SUSCRIPCIÓN (franja) -->
-  <section class="sub-strip">
-    <div class="sub-strip-id">
-      <div class="col-kicker" id="sub-kicker">Suscripción</div>
-      <h3 id="sub-plan-title" class="sub-strip-title">Plan</h3>
-      <div class="sub-name" id="sub-name">—</div>
-      <div class="sub-role" id="sub-role">—</div>
-    </div>
-    <div id="sub-kv-list"></div>
-    <div class="sub-strip-actions">
-      <div class="sub-actions" id="sub-actions"></div>
-      <button class="sub-sync" id="sub-sync" onclick="openSyncModal()">—</button>
-    </div>
-  </section>
-
-  <!-- FOOTER -->
-  <footer class="footer">
-    <span>ricardoruiz.co · 2026</span>
-    <span class="credit" id="footer-credit">Inteligencia electoral, política y territorial. Bogotá.</span>
-    <span>Composición: Familjen · Petrona · Mono</span>
-  </footer>
+  <footer class="footer"><span>ricardoruiz.co</span><span id="footer-credit"></span></footer>
 </main>
 
 <!-- ═══════════════════ PAYMENT SUCCESS BANNER ═══════════════════ -->
@@ -1233,18 +674,6 @@ const PLANS = {
     tools: ['electoral', 'consulta2025', ...OPEN_TOOLS, 'partidos', 'endoso', 'descargas'],
   },
 };
-
-const ALL_TOOLS = [
-  { id:'electoral',    name:'Histórico Electoral', desc:'Resultados 2025 y 2026 con drill-down hasta puesto de votación. Senado, Cámara, CITREP y Consultas.', href:'electoral.html',           tag:'Datos territoriales' },
-  { id:'consulta2025', name:'Consulta 2025',       desc:'Análisis completo de la consulta presidencial del Pacto Histórico, octubre de 2025.',                  href:'Consulta-2025.html',       tag:'Análisis profundo' },
-  { id:'legislativo',  name:'Congreso',            desc:'El Congreso 2026-2030 en datos: congresistas, comisiones, proyectos de ley radicados y el histórico legislativo desde 1990.', href:'legislativo.html', tag:'Legislativo 2026-2030' },
-  { id:'seguridad',    name:'Seguridad',           desc:'Delitos denunciados a la Policía entre 2015 y agosto de 2026, municipio por municipio: dónde ocurren, cuándo y a quién.', href:'policia.html',     tag:'Policía · 2015-2026' },
-  { id:'lab',          name:'Lab de Políticas Públicas', desc:'Análisis estructural de sistemas, mapeo de actores y diseño de problemas públicos, para planeación territorial y diagnóstico estratégico.', href:'analisis-estructural.html', tag:'Prospectiva' },
-  { id:'partidos',     name:'Análisis Partidos',   desc:'Desempeño territorial por partido y movimiento. Drill-down hasta comuna y localidad.',                 href:'analisis-partidos.html',   tag:'Mapas y métricas' },
-  { id:'endoso',       name:'Medición de Endoso',  desc:'Índice de endoso de candidatos a partir del comportamiento electoral territorial en las elecciones 2026.', href:'endoso-2026.html',     tag:'Índice 2026' },
-  { id:'c360',         name:'Candidato 360',       desc:'CRM de campaña para una candidatura: historial mesa a mesa recortado a su territorio, mapa por barrio y meta de votos 2027.', href:'candidato-360.html',        tag:'Campaña 2027' },
-  { id:'descargas',    name:'Centro de Descargas', desc:'Presidencial 2026 por puesto y Congreso 2026 por corporación y circunscripción, gratis con tu cuenta. Por departamento y datos crudos, según tu plan.',     href:'descargas.html',           tag:'Bases · Excel' },
-];
 
 const PRIVATE_GROUPS = {
   personal: { label: 'Personal',                stamp: 'Material personal' },
@@ -1422,11 +851,6 @@ const PRIVATE_TOOLS = [
     cta: 'Abrir panel ↗',
     note: 'Admin · solo Ricardo',
   },
-];
-
-/* Demo dummy de descargas recientes (la lista real no se rastrea client-side aún). */
-const DOWNLOADS_DEMO = [
-  { name:'Centro de descargas', sub:'Bases por departamento y corporación', href:'descargas.html' },
 ];
 
 let NEWS = [];
@@ -1671,291 +1095,225 @@ function escapeHtml(s) {
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/* CAUDAL · «hoy» del cliente en el hero del dashboard.
-   Pregunta al worker si esta cuenta tiene acceso a Caudal y perfiles guardados.
-   Si los tiene, el hero deja de mostrar noticias del sitio y muestra a qué
-   cliente entra y qué vigila, con un enlace directo a su radar. Es aditivo y
-   best-effort: si el worker no responde, el hero se queda como estaba. */
-async function pintarCaudalHoy(heroEl) {
-  if (!heroEl) return;
-  const token = localStorage.getItem('rr-token');
+/* ─── CATÁLOGO ───
+   Los nombres son los mismos de la portada (index.html): si cambian allá,
+   cambiarlos aquí. `min` = desde qué plan entra, para lo que no se incluye. */
+const HERRAMIENTAS = [
+  { id:'electoral', href:'electoral.html', img:'imagenes-index/electoral.jpeg',
+    co:['Historial Electoral','Resultados desde 2010, hasta la mesa de votación.'], us:['Electoral History','Results since 2010, down to the polling table.'], cn:['选举历史','2010年以来的选举结果，细到投票桌。'] },
+  { id:'partidos', href:'analisis-partidos.html', img:'imagenes/previa-1v.jpg', min:'Pro',
+    co:['Análisis de Partidos','Cómo le va a cada partido, hasta comuna y localidad.'], us:['Party Analysis','How each party performs, down to the district.'], cn:['政党分析','各政党在各区的表现。'] },
+  { id:'endoso', href:'endoso-2026.html', img:'imagenes/endoso.jpg', min:'Pro',
+    co:['Medición de Endoso','Cuánto de un voto se movió hacia otra candidatura.'], us:['Endorsement Index','How much of one vote moved to another candidate.'], cn:['背书指数','选票从一位候选人转向另一位的比例。'] },
+  { id:'descargas', href:'descargas.html', img:'imagenes/descargas.jpg',
+    co:['Centro de Descargas','Bases en Excel y CSV, listas para trabajar.'], us:['Download Center','Excel and CSV datasets, ready to use.'], cn:['下载中心','可直接使用的 Excel 和 CSV 数据。'] },
+  { id:'consulta2025', href:'Consulta-2025.html', img:'imagenes/caudal-datos.jpg',
+    co:['Consulta 2025','La consulta presidencial del Pacto Histórico, a fondo.'], us:['2025 Primary','The Pacto Histórico presidential primary, in depth.'], cn:['2025年初选','历史协约党总统初选深度分析。'] },
+  { id:'legislativo', href:'legislativo.html', img:'imagenes-index/legislativo.jpg', abierta:true,
+    co:['Legislativo 2026','Congresistas, comisiones y proyectos de ley.'], us:['Legislature 2026','Members, committees and bills.'], cn:['立法机构 2026','议员、委员会与法案。'] },
+  { id:'seguridad', href:'policia.html', img:'imagenes-index/proyectos/policia.jpg', abierta:true,
+    co:['Seguridad','Delitos en cada municipio, de 2015 a 2026.'], us:['Security','Crime in every municipality, 2015 to 2026.'], cn:['治安','2015至2026年各市犯罪数据。'] },
+  { id:'lab', href:'analisis-estructural.html', img:'imagenes-index/proyectos/estructural.jpg', abierta:true,
+    co:['Laboratorio de Políticas Públicas','Del problema a la decisión, paso a paso.'], us:['Public Policy Lab','From problem to decision, step by step.'], cn:['公共政策实验室','从问题到决策，循序渐进。'] },
+];
+const C360_TXT = { co:['Candidato 360','Tu campaña de 2027: mapa por barrio, meta de votos y hoja de ruta.'], us:['Candidate 360','Your 2027 campaign: neighborhood map, vote target and roadmap.'], cn:['Candidato 360','2027年竞选：街区地图、得票目标与路线图。'] };
+
+/* Textos propios de esta página (los de los modales siguen en I18N). */
+const TXT = {
+  co: { cuenta:'Tu cuenta', notas:'Novedades', seguir:'Lo último que abriste', empieza:'Empieza por aquí', abrir:'Abrir',
+    cands:'Tus candidaturas', cand:'Tu candidatura', eligeCand:'Elige con cuál quieres trabajar hoy.', primeraCand:'Agrega tu primera candidatura y arma su plan de campaña.',
+    crear:'Crear candidatura', abrirCand:'Abrir candidatura', otra:'Agregar otra candidatura', nueva:'Agregar candidatura', caudalK:'Tus clientes en Caudal', caudalD:'Entra directo a lo que vigila cada uno.', caudalNuevo:'Crear perfil de cliente',
+    temas:n=>`${n} tema${n===1?'':'s'}`, emp:n=>`${n} empresa${n===1?'':'s'}`,
+    tuyas:'Tus herramientas', tuyasD:p=>`Incluidas en tu plan ${p}.`, explorar:'Explora', explorarD:'Abierto para todas las cuentas, y lo que puedes sumar.',
+    desde:p=>`Con plan ${p}`, previa:'Vista previa', caudalN:'Mi Caudal', caudalT:'Lo que hacen el Congreso y el Gobierno en tu sector.',
+    privados:'Encargos y accesos', plan:'Plan', vence:'Se renueva', hasta:'Acceso hasta', sinVence:'Sin vencimiento', desc:'Descargas de este mes', de:(a,b)=>`${a} de ${b}`, renuevan:'Se renuevan el día 1.', sinDesc:'Tu plan no trae descargas por mes.',
+    cicloM:'Pago mensual', cicloA:'Pago anual', gratis:'Cuenta gratuita', cancelado:'Cancelado', hastaEl:f=>`Hasta el ${f}`, mejorar:'Mejorar plan', clave:'Cambiar contraseña', sync:'Pagué y no se activó', baja:'Cancelar suscripción', salir:'Cerrar sesión', todas:'Ver todas', cargando:'Cargando…' },
+  us: { cuenta:'Your account', notas:'News', seguir:'Last opened', empieza:'Start here', abrir:'Open',
+    cands:'Your campaigns', cand:'Your campaign', eligeCand:'Choose the one you want to work on today.', primeraCand:'Add your first candidate and build the campaign plan.',
+    crear:'Create campaign', abrirCand:'Open campaign', otra:'Add another candidate', nueva:'Add candidate', caudalK:'Your Caudal clients', caudalD:'Go straight to what each one is tracking.', caudalNuevo:'Create client profile',
+    temas:n=>`${n} topic${n===1?'':'s'}`, emp:n=>`${n} compan${n===1?'y':'ies'}`,
+    tuyas:'Your tools', tuyasD:p=>`Included in your ${p} plan.`, explorar:'Explore', explorarD:'Open to every account, plus what you can add.',
+    desde:p=>`With ${p} plan`, previa:'Preview', caudalN:'My Caudal', caudalT:'What Congress and Government are doing in your sector.',
+    privados:'Projects and access', plan:'Plan', vence:'Renews', hasta:'Access until', sinVence:'No expiry', desc:'Downloads this month', de:(a,b)=>`${a} of ${b}`, renuevan:'Reset on the 1st.', sinDesc:'Your plan has no monthly downloads.',
+    cicloM:'Billed monthly', cicloA:'Billed yearly', gratis:'Free account', cancelado:'Cancelled', hastaEl:f=>`Until ${f}`, mejorar:'Upgrade plan', clave:'Change password', sync:'I paid but it is not active', baja:'Cancel subscription', salir:'Log out', todas:'See all', cargando:'Loading…' },
+  cn: { cuenta:'你的账户', notas:'最新动态', seguir:'上次打开', empieza:'从这里开始', abrir:'打开',
+    cands:'你的竞选', cand:'你的竞选', eligeCand:'选择今天要处理的竞选。', primeraCand:'添加第一位候选人并制定竞选计划。',
+    crear:'创建竞选', abrirCand:'打开竞选', otra:'添加另一位候选人', nueva:'添加候选人', caudalK:'你的 Caudal 客户', caudalD:'直接进入每位客户的监测内容。', caudalNuevo:'创建客户档案',
+    temas:n=>`${n} 个主题`, emp:n=>`${n} 家企业`,
+    tuyas:'你的工具', tuyasD:p=>`包含在你的 ${p} 计划中。`, explorar:'探索', explorarD:'所有账户均可使用，以及可添加的内容。',
+    desde:p=>`需 ${p} 计划`, previa:'预览', caudalN:'我的 Caudal', caudalT:'国会与政府在你所在行业的动态。',
+    privados:'项目与访问', plan:'计划', vence:'续费日期', hasta:'访问至', sinVence:'无到期', desc:'本月下载', de:(a,b)=>`${a} / ${b}`, renuevan:'每月1日重置。', sinDesc:'你的计划不含每月下载。',
+    cicloM:'按月付费', cicloA:'按年付费', gratis:'免费账户', cancelado:'已取消', hastaEl:f=>`至 ${f}`, mejorar:'升级计划', clave:'修改密码', sync:'已付款但未激活', baja:'取消订阅', salir:'退出登录', todas:'查看全部', cargando:'加载中…' },
+};
+const idioma = () => { const l = getLang(); return l === 'us' || l === 'cn' ? l : 'co'; };
+
+const WORKER = 'https://rr-auth.reruizc.workers.dev';
+const pedir = ruta => fetch(WORKER + ruta, { headers: { Authorization: `Bearer ${token}` } }).then(r => r.json());
+
+/* ─── CANDIDATO 360 y CAUDAL ───
+   Ninguno de los dos viaja en user.plan: son productos aparte y el worker los
+   guarda por cuenta (pago, cortesía o prueba). Lo último que respondieron queda
+   en el navegador para pintar de una; la respuesta fresca lo corrige. */
+const MEMO = 'rr-panel:' + String(user?.email || '').toLowerCase();
+const memo = (() => { try { return JSON.parse(localStorage.getItem(MEMO) || '{}') || {}; } catch { return {}; } })();
+const recordar = (k, v) => { memo[k] = v; try { localStorage.setItem(MEMO, JSON.stringify(memo)); } catch {} };
+let C360 = memo.c360 || null, CAUDAL = memo.caudal || null, DESCARGAS = null;
+let leadListo = !!(memo.c360 || memo.caudal);
+
+async function cargarAccesos() {
   if (!token) return;
-  const B = 'https://rr-auth.reruizc.workers.dev';
-  const H = { Authorization: 'Bearer ' + token };
-  try {
-    const ac = await fetch(B + '/caudal/acceso/me', { headers: H }).then(r => r.json());
-    if (!ac || !ac.ok || !ac.acceso) return;
-    const li = await fetch(B + '/caudal/perfil/list', { headers: H }).then(r => r.json());
-    const perfiles = (li && li.perfiles) || [];
-    if (!perfiles.length) {
-      heroEl.innerHTML = '<div class="hl-kicker">Caudal</div>' +
-        '<a class="hl-item" href="caudal.html#sextante"><span class="n">— 01</span>' +
-        '<span class="t">Arma el perfil de tu cliente y Caudal abre en lo suyo</span>' +
-        '<span class="d">Empezar</span></a>';
-      return;
-    }
-    let ult = '';
-    try { ult = localStorage.getItem('caudal-perfil-ult:' + ((user.email || '').toLowerCase())) || ''; } catch (e) {}
-    const orden = perfiles.slice().sort((a, b) => (b.perfilId === ult) - (a.perfilId === ult));
-    heroEl.innerHTML = '<div class="hl-kicker">Caudal · hoy</div>' + orden.slice(0, 3).map((p, i) => {
-      const que = [p.n_temas ? p.n_temas + ' tema' + (p.n_temas === 1 ? '' : 's') : '',
-                   p.n_empresas ? p.n_empresas + ' vigilada' + (p.n_empresas === 1 ? '' : 's') : '']
-                  .filter(Boolean).join(' · ');
-      return '<a class="hl-item" href="caudal.html#sextante"><span class="n">— 0' + (i + 1) + '</span>' +
-             '<span class="t">' + escapeHtml(p.nombre || 'Perfil sin nombre') + '</span>' +
-             '<span class="d">' + escapeHtml(que) + '</span></a>';
-    }).join('');
-  } catch (e) { /* el hero se queda con las novedades del sitio */ }
+  const tope = new Promise(r => setTimeout(r, 3500));   // si el worker tarda, no se deja el hueco
+  const c = pedir('/c360/me').then(d => {
+    if (!d?.ok) return;
+    C360 = { acceso: !!d.acceso, fuente: d.fuente, expiraEn: d.expiraEn || null, cupo: d.cupo || 1, candidaturas: Array.isArray(d.candidaturas) ? d.candidaturas : listaDeVinculo(d.vinculo) };
+    recordar('c360', C360);
+  }).catch(() => {});
+  const k = pedir('/caudal/acceso/me').then(async a => {
+    if (!a?.ok) return;
+    if (!a.acceso) { CAUDAL = null; return recordar('caudal', null); }
+    const li = await pedir('/caudal/perfil/list');
+    CAUDAL = { perfiles: (li?.perfiles || []).map(p => ({ id: p.perfilId, nombre: p.nombre || '', temas: p.n_temas || 0, emp: p.n_empresas || 0 })) };
+    recordar('caudal', CAUDAL);
+  }).catch(() => {});
+  await Promise.race([Promise.all([c, k]), tope]);
+  leadListo = true; render(); bindCursorHover();
+  Promise.all([c, k]).then(() => { render(); bindCursorHover(); });
+}
+/* Un worker sin `candidaturas` (versión anterior) solo trae el vínculo. */
+function listaDeVinculo(v) {
+  if (!v) return [];
+  const c = v.campana || {};
+  return [{ n: 1, nombre: (v.tipo === 'nuevo' ? v.nuevo?.nombre : v.candidato?.nombre) || '', corp: c.corp || '', lugar: c.localidad || c.municipio || c.departamentoNombre || '' }];
+}
+async function cargarDescargas() {
+  try { const d = await fetch(WORKER + '/dl/status', { headers: { Authorization: `Bearer ${token}` } }).then(r => r.ok ? r.json() : null); if (d) { DESCARGAS = d.used | 0; render(); } } catch {}
 }
 
-/* CANDIDATO 360 · el acceso NO viaja en user.plan: es un producto aparte y el
-   worker lo guarda por cuenta (pago, cortesía o prueba). Sin esta consulta, a
-   quien tiene Premium + Candidato 360 la tarjeta le salía con candado.
-   Best-effort: si no responde, la tarjeta queda en vista previa, que sí abre. */
-let C360 = null;
-async function cargarC360() {
-  if (!token) return;
-  try {
-    const d = await fetch('https://rr-auth.reruizc.workers.dev/c360/me', { headers: { 'Authorization': `Bearer ${token}` } }).then(r => r.json());
-    if (d && d.ok) { C360 = d; render(); bindCursorHover(); }
-  } catch {}
-}
-
-const C360_CORP = { jal:'JAL', concejo:'Concejo', alcaldia:'Alcaldía', asamblea:'Asamblea', gobernacion:'Gobernación' };
+const CORP = { jal:'JAL', concejo:'Concejo', alcaldia:'Alcaldía', asamblea:'Asamblea', gobernacion:'Gobernación' };
 const titulo = s => String(s || '').toLowerCase().replace(/(^|[\s(\-.])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y) /g, m => m.toLowerCase());
-function tarjetaCandidaturas(tool, folio, t) {
-  const lista = Array.isArray(C360.candidaturas) ? C360.candidaturas : [];
-  let libre = 0;
-  for (let i = 1; i <= C360.cupo && !libre; i++) if (!lista.some(c => c.n === i)) libre = i;
-  const filas = lista.map(c => `<a class="cand-fila" href="candidato-360.html?cand=${c.n}&abrir=1"><span><b>${escapeHtml(titulo(c.nombre))}</b><small>${escapeHtml([C360_CORP[c.corp], titulo(c.lugar)].filter(Boolean).join(' · '))}</small></span><span class="cand-ir">↗</span></a>`).join('');
-  const nueva = libre ? `<a class="cand-fila nueva" href="candidato-360.html?cand=${libre}"><span><b>${t.c360Add}</b></span><span class="cand-ir">↗</span></a>` : '';
-  return `
-      <div class="tool" data-folio="${folio}">
-        <div class="tool-head">
-          <span class="tool-folio">— ${folio}</span>
-          <span class="tool-status included"><span class="d"></span>${t.c360On}</span>
-        </div>
-        <h3 class="tool-name">${tool.name}</h3>
-        <p class="tool-dek">${lista.length ? t.c360Pick : tool.desc}</p>
-        <div class="cand-lista">${filas}${nueva}</div>
-        <div class="tool-foot"><span>${tool.tag}</span><span>${t.c360Many(C360.cupo)}</span></div>
-      </div>`;
+const detalleCand = c => [CORP[c.corp], titulo(c.lugar)].filter(Boolean).join(' · ');
+
+/* Solo toca el DOM si algo cambió: render() corre varias veces al cargar y sin
+   esto la imagen principal volvería a entrar en cada una. */
+function poner(id, html) {
+  const el = document.getElementById(id);
+  if (el.__html === html) return el;
+  el.__html = html; el.innerHTML = html; return el;
+}
+const fila = (href, nombre, det, ir, mas) => `<a class="fila${mas ? ' mas' : ''}" href="${href}"><span><b>${escapeHtml(nombre)}</b>${det ? `<small>${escapeHtml(det)}</small>` : ''}</span>${ir ? `<span class="ir">${ir} →</span>` : ''}</a>`;
+
+/* Qué va de primero: las candidaturas → los clientes de Caudal → lo último que
+   abrió → el historial electoral. Administración no «tiene» Candidato 360: solo
+   entra a todo, así que no se le antepone. */
+function pintarLead(t, incluidas, isAdmin, nombreDe) {
+  const el = document.getElementById('lead');
+  const c360 = !isAdmin && C360?.acceso;
+  if (!leadListo) return '';
+  el.classList.remove('cargando');
+  let img, k, h, d, cuerpo, id;
+  if (c360) {
+    id = 'c360'; img = 'imagenes-index/candidato-360.jpg'; h = C360_TXT[idioma()][0];
+    const l = C360.candidaturas || [], url = c => `candidato-360.html?cand=${c.n}&abrir=1`;
+    let libre = 0; for (let i = 1; i <= C360.cupo && !libre; i++) if (!l.some(c => c.n === i)) libre = i;
+    if (!l.length) { k = C360.cupo > 1 ? t.cands : t.cand; d = t.primeraCand; cuerpo = `<a class="boton" href="candidato-360.html">${t.crear}</a>`; }
+    else if (C360.cupo > 1) {
+      k = t.cands; d = l.length > 1 ? t.eligeCand : '';
+      cuerpo = `<div class="filas">${l.map(c => fila(url(c), titulo(c.nombre), detalleCand(c), t.abrir)).join('')}${libre ? fila(`candidato-360.html?cand=${libre}`, `+ ${t.otra}`, '', '', true) : ''}</div>`;
+    } else { k = t.cand; d = [titulo(l[0].nombre), detalleCand(l[0])].filter(Boolean).join(' · '); cuerpo = `<a class="boton" href="${url(l[0])}">${t.abrirCand}</a>`; }
+  } else if (CAUDAL) {
+    id = 'caudal'; img = 'imagenes/caudal-sextante.jpg'; k = t.caudalK; h = 'Caudal'; d = t.caudalD;
+    let ult = ''; try { ult = localStorage.getItem('caudal-perfil-ult:' + (user.email || '').toLowerCase()) || ''; } catch {}
+    const l = [...CAUDAL.perfiles].sort((a, b) => (b.id === ult) - (a.id === ult)).slice(0, 3);
+    cuerpo = l.length ? `<div class="filas">${l.map(p => fila('caudal.html#sextante', p.nombre || 'Perfil', [p.temas && t.temas(p.temas), p.emp && t.emp(p.emp)].filter(Boolean).join(' · '), t.abrir)).join('')}</div>`
+      : `<a class="boton" href="caudal.html#sextante">${t.caudalNuevo}</a>`;
+  } else {
+    const ult = incluidas.find(x => x.id === memo.ultimo), x = ult || HERRAMIENTAS[0];
+    id = x.id; img = x.img; k = ult ? t.seguir : t.empieza; [h, d] = nombreDe(x); cuerpo = `<a class="boton" href="${x.href}" data-h="${x.id}">${t.abrir}</a>`;
+  }
+  poner('lead', `<div class="lead-img" style="background-image:url('${img}')"></div><div class="lead-txt"><p class="lead-k">${k}</p><h2>${h}</h2>${d ? `<p class="lead-d">${escapeHtml(d)}</p>` : ''}${cuerpo}</div>`);
+  return id;
 }
 
 function render() {
   if (!user) return;
-  const t = getT();
+  const t = getT(), x = TXT[idioma()], L = idioma();
   // 'full' eliminado: cuentas viejas con localStorage stale se tratan como 'premium'.
   const planKey = user.plan === 'full' ? 'premium' : (user.plan || 'free');
   const plan = PLANS[planKey] || PLANS.free;
-  const isTopTier = planKey === 'premium';
   const isCancelled = !!user.cancelledAt;
   const isAdmin = user.isAdmin === true;   // lo decide el worker (/auth/me)
+  const nombreDe = h => h[L];
 
-  /* TOP BAR */
+  /* BARRA */
   document.getElementById('back-label').textContent = t.back;
-  const firstName = (user.name || '').split(' ')[0] || '—';
-  const initials = (user.name || '—').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() || '—';
   const monoEl = document.getElementById('user-mono');
-  monoEl.textContent = initials;
-  monoEl.className = 'user-mono plan-' + (isAdmin ? 'admin' : planKey);   // color del avatar por plan
+  monoEl.textContent = (user.name || '—').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() || '—';
+  monoEl.className = 'user-mono plan-' + (isAdmin ? 'admin' : planKey);
   document.getElementById('user-name').textContent = (user.name || '').split(' ').slice(0,2).join(' ');
   document.getElementById('user-email').textContent = user.email || '';
   document.getElementById('plan-chip-label').textContent = plan.label.toUpperCase();
 
-  /* KICKER */
-  document.getElementById('kicker-label').textContent = t.kickerLabel;
-  document.getElementById('kicker-date').textContent = formatKickerDate();
-  document.getElementById('kicker-time').textContent = formatTime();
+  /* SALUDO */
+  const nombre = (user.name || '').split(' ')[0];
+  document.getElementById('saludo').textContent = getGreeting() + (nombre ? `, ${nombre}` : '');
+  document.getElementById('ir-cuenta').textContent = x.cuenta;
+  document.getElementById('ir-notas').textContent = x.notas;
 
-  /* HERO */
-  document.getElementById('hero-word').textContent = getGreeting() + ',';
-  document.getElementById('hero-name').textContent = firstName;
-  /* Hero · las últimas 3 novedades que se generaron.
-     ⚠️ Para quien tiene Caudal, el hero NO habla de noticias electorales: habla
-     de SU cliente. Pablo Cárdenas (Cauce) lo dijo del dashboard — «lo último
-     debería ser respecto de los temas que el cliente tiene interés». Se resuelve
-     abajo, en pintarCaudalHoy(), que reemplaza este bloque cuando aplica. */
-  const latest = NEWS.slice(0, 3);
-  const heroEl = document.getElementById('hero-aside-text');
-  if (latest.length) {
-    heroEl.innerHTML = `<div class="hl-kicker">${t.latestKicker}</div>` + latest.map((n, i) => {
-      const fd = formatNewsDate(n.date);
-      const when = fd.m ? `${fd.d} ${fd.m}` : '';
-      return `<a class="hl-item" href="noticias.html"><span class="n">— 0${i+1}</span><span class="t">${n.title}</span><span class="d">${when}</span></a>`;
-    }).join('');
-  } else {
-    heroEl.innerHTML = `<div class="hl-kicker">${t.latestKicker}</div><div class="hl-item"><span class="t" style="color:var(--ink-3)">${t.newsLoading}</span></div>`;
-  }
+  /* LO TUYO · quien administra el sitio entra a todo sin comprar cada producto;
+     el worker decide igual por su cuenta, esto solo quita el candado visual. */
+  const tiene = h => isAdmin || h.abierta || plan.tools.includes(h.id);
+  const incluidas = HERRAMIENTAS.filter(tiene);
+  const lead = pintarLead(x, incluidas, isAdmin, nombreDe);
 
-  pintarCaudalHoy(heroEl);
+  const suyas = incluidas.filter(h => !h.abierta && h.id !== lead);
+  const pieza = h => `<a class="pieza" href="${h.href}" data-h="${h.id}"><div class="pieza-img"><i style="background-image:url('${h.img}')"></i></div><b>${nombreDe(h)[0]}</b><span>${nombreDe(h)[1]}</span></a>`;
+  poner('bloque-tuyas', `<h2>${x.tuyas}</h2><p>${x.tuyasD(plan.label)}</p><div class="piezas" style="--n:${Math.max(3, Math.min(5, suyas.length))}">${suyas.map(pieza).join('')}</div>`);
 
-  const renewalShort = user.planExpiresAt ? formatExpiryShort(user.planExpiresAt) : t.qsRenewalNone;
-  // El contador real vive en el worker (/dl/status, por mes calendario). Antes
-  // aquí iba un «1» fijo para todo plan de pago: el panel decía 1/10 con la
-  // cuota agotada. Se pinta «·» y se reemplaza al llegar la respuesta.
-  const usedNow = plan.downloads === 0 ? 0 : '<span id="qs-dl-used">·</span>';
-  const totalNow = plan.downloads === 0 ? '—' : plan.downloads;
-  if (plan.downloads !== 0) {
-    fetch('https://rr-auth.reruizc.workers.dev/dl/status', { headers:{ 'Authorization':'Bearer ' + localStorage.getItem('rr-token') } })
-      .then(r => r.ok ? r.json() : null)
-      .then(d => { const el = document.getElementById('qs-dl-used'); if (el) el.textContent = d ? (d.used|0) : '—'; })
-      .catch(() => { const el = document.getElementById('qs-dl-used'); if (el) el.textContent = '—'; });
-  }
-  const qsHtml = `
-    <div class="qs">
-      <span class="v">${usedNow}<span class="of">/${totalNow}</span></span>
-      <span class="l">${t.qsDownloads}</span>
-    </div>
-    <div class="qs">
-      <span class="v">${plan.tools.length + (C360 && C360.acceso && !plan.tools.includes('c360') ? 1 : 0)}</span>
-      <span class="l">${t.qsTools}</span>
-    </div>
-    <div class="qs">
-      <span class="v">${renewalShort}</span>
-      <span class="l">${t.qsRenewal}</span>
-    </div>`;
-  document.getElementById('hero-quick-stats').innerHTML = qsHtml;
-
-  /* TOOLS */
-  document.getElementById('tools-h2').textContent = t.tools;
-  /* Quien administra el sitio entra a todo: su cuenta no tiene por qué comprar
-     un SKU (Candidato 360 es uno aparte) para abrir la herramienta que mantiene.
-     El worker decide igual por su cuenta; esto solo quita el candado visual. */
-  const c360Acceso = isAdmin || !!(C360 && C360.acceso) || plan.tools.includes('c360');
-  // Candidato 360 siempre abre: sin acceso, la propia página muestra la vista previa.
-  const unlockedIds = isAdmin ? ALL_TOOLS.map(x => x.id) : [...new Set([...plan.tools, 'c360'])];
-  // Con acceso propio va de primera: es lo que esa persona viene a abrir.
-  const tools = (C360 && C360.acceso && !isAdmin)
-    ? [...ALL_TOOLS].sort((a, b) => (b.id === 'c360') - (a.id === 'c360')) : ALL_TOOLS;
-  const lockedCount = ALL_TOOLS.filter(x => !unlockedIds.includes(x.id)).length;
-  document.getElementById('tools-meta').textContent = t.toolsMeta(ALL_TOOLS.length,
-    lockedCount === 0 ? t.toolsMetaAll : t.toolsMetaLocked(lockedCount));
-
-  document.getElementById('tools-grid').innerHTML = tools.map((tool, i) => {
-    const isOpen = unlockedIds.includes(tool.id);
-    const folio = String(i+1).padStart(2,'0');
-    const es360 = tool.id === 'c360';
-    const vinc = es360 && C360 && C360.vinculo;
-    const cand = vinc ? ((vinc.candidato && vinc.candidato.nombre) || (vinc.nuevo && vinc.nuevo.nombre) || '') : '';
-    // Una cuenta con cupo para varias (un consultor): la tarjeta las lista y
-    // cada una abre lo suyo. Va como <div> porque un enlace no lleva enlaces.
-    if (es360 && C360 && C360.acceso && C360.cupo > 1) return tarjetaCandidaturas(tool, folio, t);
-    const statusText = es360 ? (c360Acceso ? t.c360On : t.c360Off) : isOpen ? t.included : (tool.id === 'descargas' ? t.premiumUp : t.proUp);
-    const statusClass = (es360 ? c360Acceso : isOpen) ? 'included' : 'locked';
-    const href = isOpen ? tool.href + (vinc && c360Acceso ? '?abrir=1' : '') : '#';
-    const onclick = isOpen ? '' : 'onclick="event.preventDefault();return false"';
-    return `
-      <a href="${href}" class="tool ${isOpen ? '' : 'locked'}" data-folio="${folio}" ${onclick}>
-        <div class="tool-head">
-          <span class="tool-folio">— ${folio}</span>
-          <span class="tool-status ${statusClass}"><span class="d"></span>${statusText}</span>
-        </div>
-        <h3 class="tool-name">${tool.name}</h3>
-        <p class="tool-dek">${cand ? `<strong>${t.c360Cand}: ${escapeHtml(cand)}</strong><br>` : ''}${tool.desc}</p>
-        <div class="tool-foot">
-          <span>${tool.tag}</span>
-          <span class="tool-cta">${isOpen ? t.openCenter : t.locked} <span>${isOpen ? '↗' : '⌧'}</span></span>
-        </div>
-      </a>`;
-  }).join('');
-
-  /* ACCESOS — personal · encargos · admin (lista compacta, columna A del fold) */
-  const accessEl = document.getElementById('access-list');
-  // Quién ve cada tarjeta privada lo decide el worker: /auth/me devuelve las
-  // llaves de esta cuenta (`accesos`) y la llave es el `id` de la tarjeta. Los
-  // correos ya no viven en este archivo, que es público.
+  /* ENCARGOS · quién ve cada uno lo decide el worker: /auth/me devuelve las
+     llaves de esta cuenta y la llave es el `id` de la tarjeta. Los correos ya
+     no viven en este archivo, que es público. */
   const accesos = Array.isArray(user.accesos) ? user.accesos : [];
-  const visiblePrivate = PRIVATE_TOOLS.filter(p => p.id === 'caudal' || accesos.includes(p.id)
-    || (p.allowedPlans || []).includes(String(user.plan || '').toLowerCase()));
-  const groupOrder = ['personal', 'encargos', 'admin'];
-  const byGroup = {};
-  visiblePrivate.forEach(p => {
-    const g = p.group || 'encargos';
-    (byGroup[g] = byGroup[g] || []).push(p);
-  });
-  if (!visiblePrivate.length) {
-    accessEl.innerHTML = `<div class="access-empty">${t.accessEmpty}</div>`;
-  } else {
-    accessEl.innerHTML = groupOrder
-      .filter(gid => byGroup[gid] && byGroup[gid].length)
-      .map(gid => {
-        const g = PRIVATE_GROUPS[gid];
-        const items = byGroup[gid].map(p => {
-          const cta = (p.cta || 'Abrir').replace(/[↗↘→]/g, '').trim();
-          return `<a class="access-item" href="${p.href}">
-            <span class="an">${p.name}</span>
-            <span class="ae">${p.eyebrow}</span>
-            <span class="ac">${cta} ↗</span>
-          </a>`;
-        }).join('');
-        return `<div class="access-group"><div class="access-group-head">${g.label}</div>${items}</div>`;
-      })
-      .join('');
-  }
+  const privadas = PRIVATE_TOOLS.filter(p => p.id !== 'caudal' && (accesos.includes(p.id) || (p.allowedPlans || []).includes(planKey)));
+  document.getElementById('bloque-privados').hidden = !privadas.length;
+  poner('bloque-privados', `<h2>${x.privados}</h2><div class="privados">${['personal','encargos','admin'].map(g => {
+    const l = privadas.filter(p => (p.group || 'encargos') === g);
+    return l.length ? `<section><h3>${PRIVATE_GROUPS[g].label}</h3>${l.map(p => `<a href="${p.href}"><b>${p.name}</b><span>${p.eyebrow}</span></a>`).join('')}</section>` : '';
+  }).join('')}</div>`);
 
-  /* NEWS (col B · máx 3) */
-  document.getElementById('news-kicker').textContent = t.newsKicker;
-  document.getElementById('news-h3').innerHTML = t.newsH3html;
-  const newsList = document.getElementById('news-list');
-  if (!NEWS.length) {
-    newsList.innerHTML = `<div class="news-item" style="opacity:.5"><div></div><div class="news-body"><p>${t.newsLoading}</p></div></div>`;
-  } else {
-    newsList.innerHTML = NEWS.map(n => {
-      const fd = formatNewsDate(n.date);
-      const tagClass = n.plan === 'pro' ? 'pro' : (n.plan === 'premium' ? 'premium' : 'free');
-      const tagLabel = n.tag ? n.tag : (n.plan === 'pro' ? PLANS.pro.label : (n.plan === 'premium' ? PLANS.premium.label : PLANS.free.label));
-      return `
-        <div class="news-item">
-          <div class="news-date">${fd.d}<br>${fd.m}<span class="y">${fd.y}</span></div>
-          <div class="news-body">
-            <h4>${n.title}</h4>
-            <p>${n.desc}</p>
-            <span class="tag ${tagClass}">${tagLabel}</span>
-          </div>
-        </div>`;
-    }).join('');
-  }
+  /* EXPLORA · lo abierto + lo que no trae el plan, con lo que hace falta. Lo que
+     no se incluye lleva a los planes en vez de ser un enlace muerto. */
+  const chica = (href, img, n, d, nota, id) => `<a class="chica" href="${href}"${id ? ` data-h="${id}"` : ''}><i style="background-image:url('${img}')"></i><div><b>${n}</b>${nota ? `<em>${nota}</em>` : ''}<span>${d}</span></div></a>`;
+  const c360Propio = C360?.acceso && !isAdmin;
+  const sueltas = [
+    c360Propio ? '' : chica('candidato-360.html', 'imagenes-index/candidato-360.jpg', ...C360_TXT[L], isAdmin ? '' : x.previa),
+    ...HERRAMIENTAS.filter(h => h.abierta && h.id !== lead).map(h => chica(h.href, h.img, ...nombreDe(h), '', h.id)),
+    lead === 'caudal' ? '' : chica('caudal-mi.html', 'imagenes/caudal-sextante.jpg', x.caudalN, x.caudalT),
+    ...HERRAMIENTAS.filter(h => !tiene(h)).map(h => chica('pricing.html', h.img, ...nombreDe(h), x.desde(h.min || 'Pro'))),
+  ].filter(Boolean);
+  // Con cuatro, de a dos: en tres columnas quedaba una sola en la última fila.
+  poner('bloque-explorar', `<h2>${x.explorar}</h2><p>${x.explorarD}</p><div class="chicas${sueltas.length % 3 === 1 && sueltas.length < 7 ? ' par' : ''}">${sueltas.join('')}</div>`);
 
-  /* SUBSCRIPTION (col 3) */
-  document.getElementById('sub-kicker').textContent = t.subKicker;
-  document.getElementById('sub-plan-title').innerHTML = `${t.kPlan.split(' ')[0]} <em>${plan.label}</em>`;
-  document.getElementById('sub-name').textContent = user.name || '—';
-  document.getElementById('sub-role').textContent = t.subRole;
+  /* TU CUENTA */
+  const dato = (k, v, s = '') => `<div><dt>${k}</dt><dd>${v}${s}</dd></div>`;
+  const nota = s => `<small>${s}</small>`;
+  const datos = [
+    dato(x.plan, plan.label, nota(planKey === 'free' ? x.gratis : isCancelled ? x.cancelado : user.billingCycle === 'annual' ? x.cicloA : user.billingCycle ? x.cicloM : t.badgeActive)),
+    planKey === 'free' ? '' : dato(isCancelled ? x.hasta : x.vence, user.planExpiresAt ? formatExpiry(user.planExpiresAt) : x.sinVence),
+    // El contador real vive en el worker (/dl/status, por mes calendario).
+    plan.downloads ? dato(x.desc, DESCARGAS === null ? '—' : x.de(DESCARGAS, plan.downloads), `<div class="barra"><i style="width:${Math.min(100, 100 * (DESCARGAS || 0) / plan.downloads)}%"></i></div>${nota(x.renuevan)}`) : dato(x.desc, '0', nota(x.sinDesc)),
+    c360Propio ? dato('Candidato 360', t.c360On, C360.expiraEn ? nota(x.hastaEl(formatExpiry(Date.parse(C360.expiraEn)))) : '') : '',
+  ].join('');
+  poner('cuenta', `<h2>${x.cuenta}</h2><dl>${datos}</dl><div class="acciones">${[
+    planKey !== 'premium' ? `<a class="fuerte" href="pricing.html">${x.mejorar}</a>` : '',
+    `<a href="forgot.html">${x.clave}</a>`,
+    `<button onclick="openSyncModal()">${x.sync}</button>`,
+    planKey !== 'free' && !isCancelled ? `<button class="baja" onclick="openCancelModal()">${x.baja}</button>` : '',
+    `<button onclick="logOut()">${x.salir}</button>`].join('')}</div>`);
 
-  const kvParts = [];
-  kvParts.push(`<div class="kv"><span class="k">${t.kPlan}</span><span class="v">${plan.label} <span class="badge ${isCancelled ? 'cancelled' : ''}">${isCancelled ? t.badgeCancelled : t.badgeActive}</span></span></div>`);
-  if (planKey !== 'free' && user.billingCycle) {
-    kvParts.push(`<div class="kv"><span class="k">${t.kCycle}</span><span class="v">${user.billingCycle === 'monthly' ? t.cycleMonthly : t.cycleAnnual}</span></div>`);
-  }
-  if (planKey !== 'free' && user.planExpiresAt) {
-    kvParts.push(`<div class="kv"><span class="k">${isCancelled ? t.kAccessUntil : t.kRenews}</span><span class="v">${formatExpiry(user.planExpiresAt)}</span></div>`);
-  }
-  if (C360 && C360.acceso && !isAdmin) {
-    kvParts.push(`<div class="kv"><span class="k">Candidato 360</span><span class="v">${t.c360On}${C360.expiraEn ? ` ${t.c360Until} ${formatExpiry(Date.parse(C360.expiraEn))}` : ''}</span></div>`);
-  }
-  kvParts.push(`<div class="kv"><span class="k">${t.kMember}</span><span class="v">${t.memberDefault}</span></div>`);
-  if (planKey === 'free') {
-    kvParts.push(`<div class="kv"><span class="k">${t.kAccount}</span><span class="v">${t.accountFree}</span></div>`);
-  }
-  document.getElementById('sub-kv-list').innerHTML = kvParts.join('');
-
-  const actions = [];
-  if (!isTopTier) {
-    actions.push(`<a class="sub-action" href="pricing.html">${t.aUpgrade} <span class="arr">→</span></a>`);
-  }
-  if (planKey !== 'free' && !isCancelled) {
-    actions.push(`<button class="sub-action danger" onclick="openCancelModal()">${t.aCancel} <span class="arr">→</span></button>`);
-  }
-  actions.push(`<a class="sub-action" href="forgot.html">${t.aChangePass} <span class="arr">→</span></a>`);
-  actions.push(`<button class="sub-action" onclick="logOut()">${t.aLogout} <span class="arr">→</span></button>`);
-  document.getElementById('sub-actions').innerHTML = actions.join('');
-  document.getElementById('sub-sync').textContent = t.syncPaid;
-
-  /* FOOTER + SECTION HEADS */
-  document.getElementById('fold-h2').textContent = t.foldH2;
-  document.getElementById('fold-meta').textContent = t.foldMeta;
+  /* NOVEDADES */
+  poner('novedades', `<h2>${x.notas}</h2><div class="notas">${NEWS.length ? NEWS.map(n => `<a class="nota" href="noticias.html"><time datetime="${escapeHtml(n.date || '')}">${n.date ? formatExpiry(Date.parse(n.date + 'T12:00:00')) : ''}</time><b>${escapeHtml(n.title)}</b></a>`).join('') : `<p>${x.cargando}</p>`}</div>`);
   document.getElementById('footer-credit').textContent = t.footerCredit;
+  bindCursorHover();
 
   /* SYNC modal i18n */
   document.getElementById('sync-modal-head').textContent = t.syncHead;
@@ -2294,16 +1652,18 @@ function closePlanBanner() {
   resetCursor();
 }
 
+/* Lo último que abrió queda para el bloque de arriba. */
+document.addEventListener('click', e => { const a = e.target.closest('a[data-h]'); if (a) recordar('ultimo', a.dataset.h); });
+
 /* ─── INIT ─── */
 render();
 bindCursorHover();
 refreshUser();
-cargarC360();
+cargarAccesos();
+cargarDescargas();
 loadNews();
 checkPaymentSuccess();
 setInterval(() => {
-  const el = document.getElementById('kicker-time');
-  if (el) el.textContent = formatTime();
   /* re-bind por si entró HTML nuevo */
   bindCursorHover();
 }, 30_000);
