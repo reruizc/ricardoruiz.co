@@ -18,7 +18,8 @@ for (const [ciudad, C] of Object.entries(CIUDADES)) {
   const poli = new Map(); Object.values(w[C.reg]).forEach(g => (g.features || []).forEach(f => { const k = C.id(f.properties), c = centro(f.geometry); if (k && c && !poli.has(k)) poli.set(k, { k, n: C.nombre(f.properties), c }); }));
   const con = new Map(); C.puestos(w[C.dic]).forEach(([code, b]) => { if (!b) return; if (!con.has(b)) con.set(b, []); con.get(b).push(code); });
   const out = [], sin = [];
-  con.forEach((codes, k) => out.push({ n: poli.get(k)?.n || k, codes: codes.sort() }));
+  /* Un código sin polígono no tiene nombre que mostrar: esos puestos se marcan en el mapa. */
+  con.forEach((codes, k) => { const n = poli.get(k)?.n || k; if (!/^\d+$/.test(n)) out.push({ n, codes: codes.sort() }); });
   poli.forEach(b => {
     if (con.has(b.k)) return;
     let m = null, d2 = Infinity; poli.forEach(o => { if (!con.has(o.k)) return; const dx = (o.c[0] - b.c[0]) * Math.cos(b.c[1] * Math.PI / 180), dy = o.c[1] - b.c[1], d = dx * dx + dy * dy; if (d < d2) { d2 = d; m = o; } });
