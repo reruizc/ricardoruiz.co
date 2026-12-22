@@ -2531,3 +2531,23 @@ Primero el Trabajo · `mediador-comunitario` El que Responde (tabla en el
   `tools/proyecto-dc-escenarios-estrategia/` y `tools/test-presidencial-explica/`
   (lambdas, piden despliegue), y `brujula-2027.html`, `dashboard-general.html` y
   `elpais-cali-dashboard.html`. El banco de estrategia solo usa códigos.
+
+### Varias candidaturas en una cuenta (dic-22-2026)
+
+Un consultor lleva varias campañas con su cuenta personal. Reemplaza «una cuenta =
+un candidato» solo para las cuentas con cupo; el resto sigue igual.
+
+- **Cupo**: `cupo` en `c360:acceso:<correo>` (1 si no está). Se da con
+  `POST /c360/acceso/save {email, cupo}`; renovar sin mandarlo lo conserva.
+- **Dónde vive cada una**: la primera en `c360:vinculo:<correo>`; las demás en
+  `c360:vinculo:<correo>#N`. Visitas y captura cuelgan de la misma referencia. El
+  navegador manda `?cand=N`; el correo sale siempre de la sesión.
+- **Briefing**: el inventario entrega la segunda como `<correo>#2` con su `correo`
+  aparte, así el motor la sella por separado sin cambios.
+- **Frontend**: `candidato-360-cand.js` (antes de `-panel.js` y `candidato-360.js`)
+  pone el selector en la barra. Cuál se abre: URL → pestaña → la última. Con cupo 1 no
+  pinta nada. `dashboard.html` lista las candidaturas y «+ Agregar candidatura».
+- Cada candidatura sigue siendo irreversible: soporte la suelta con
+  `DELETE /c360/admin/vinculo?email=<correo>%23N`.
+- El precio de cada candidatura adicional no está decidido ni se cobra solo.
+- Prueba (rr-auth): `wrangler deploy --dry-run --outdir X` + `node test/c360-varias.test.mjs X/index.js`.

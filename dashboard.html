@@ -427,6 +427,21 @@ a.hl-item:hover .t { color: var(--accent); }
 .tool:hover:not(.locked) .tool-cta { gap: .85rem; color: var(--accent); }
 .tool.locked .tool-cta { color: var(--ink-3); }
 
+/* Candidato 360 con varias candidaturas: una fila por cada una */
+.cand-lista { display: flex; flex-direction: column; gap: .5rem; position: relative; z-index: 1; }
+.cand-fila {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .8rem 1rem; border: 1px solid var(--rule-strong);
+  color: var(--ink); text-decoration: none; font-family: var(--sans);
+  transition: border-color .2s ease, background .2s ease;
+}
+.cand-fila:hover, .cand-fila:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.cand-fila b { font-size: 16.5px; font-weight: 700; }
+.cand-fila small { display: block; margin-top: .15rem; font-size: 14px; color: var(--ink-2); }
+.cand-fila.nueva { border-style: dashed; }
+.cand-fila.nueva b { font-weight: 500; color: var(--ink-2); }
+.cand-ir { color: var(--accent); }
+
 /* watermark number */
 .tool::after {
   content: attr(data-folio);
@@ -1424,7 +1439,7 @@ const I18N = {
     tools:'Herramientas',
     toolsMetaAll:'todas disponibles', toolsMetaLocked:c=>`${c} bloqueada${c!==1?'s':''}`,
     toolsMeta:(n,c)=>`${n} secciones · ${c}`,
-    c360On:'Activo', c360Off:'Vista previa', c360Cand:'Tu candidatura', c360Until:'hasta',
+    c360Add:'+ Agregar candidatura', c360Pick:'Elige la candidatura que quieres trabajar.', c360Many:n => `Hasta ${n} candidaturas`, c360On:'Activo', c360Off:'Vista previa', c360Cand:'Tu candidatura', c360Until:'hasta',
     locked:'Bloqueado', included:'Incluido',
     proUp:'Pro ↑', premiumUp:'Premium ↑',
     foldH2:'Tu mesa de trabajo', foldMeta:'Accesos · novedades',
@@ -1476,7 +1491,7 @@ const I18N = {
     tools:'Tools',
     toolsMetaAll:'all available', toolsMetaLocked:c=>`${c} locked`,
     toolsMeta:(n,c)=>`${n} sections · ${c}`,
-    c360On:'Active', c360Off:'Preview', c360Cand:'Your candidate', c360Until:'until',
+    c360Add:'+ Add a candidate', c360Pick:'Choose the campaign you want to work on.', c360Many:n => `Up to ${n} campaigns`, c360On:'Active', c360Off:'Preview', c360Cand:'Your candidate', c360Until:'until',
     locked:'Locked', included:'Included', proUp:'Pro ↑', premiumUp:'Premium ↑',
     foldH2:'Your desk', foldMeta:'Access · updates',
     latestKicker:'Latest', accessEmpty:'No private access assigned.',
@@ -1527,7 +1542,7 @@ const I18N = {
     tools:'工具',
     toolsMetaAll:'全部可用', toolsMetaLocked:c=>`${c} 个已锁`,
     toolsMeta:(n,c)=>`${n} 个版块 · ${c}`,
-    c360On:'已开通', c360Off:'预览', c360Cand:'您的候选人', c360Until:'至',
+    c360Add:'+ 添加候选人', c360Pick:'请选择要处理的竞选。', c360Many:n => `账户可管理 ${n} 个竞选`, c360On:'已开通', c360Off:'预览', c360Cand:'您的候选人', c360Until:'至',
     locked:'已锁定', included:'已包含', proUp:'Pro ↑', premiumUp:'Premium ↑',
     foldH2:'你的工作台', foldMeta:'访问 · 更新',
     latestKicker:'最新', accessEmpty:'暂无分配的私有访问。',
@@ -1706,6 +1721,27 @@ async function cargarC360() {
   } catch {}
 }
 
+const C360_CORP = { jal:'JAL', concejo:'Concejo', alcaldia:'Alcaldía', asamblea:'Asamblea', gobernacion:'Gobernación' };
+const titulo = s => String(s || '').toLowerCase().replace(/(^|[\s(\-.])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y) /g, m => m.toLowerCase());
+function tarjetaCandidaturas(tool, folio, t) {
+  const lista = Array.isArray(C360.candidaturas) ? C360.candidaturas : [];
+  let libre = 0;
+  for (let i = 1; i <= C360.cupo && !libre; i++) if (!lista.some(c => c.n === i)) libre = i;
+  const filas = lista.map(c => `<a class="cand-fila" href="candidato-360.html?cand=${c.n}&abrir=1"><span><b>${escapeHtml(titulo(c.nombre))}</b><small>${escapeHtml([C360_CORP[c.corp], titulo(c.lugar)].filter(Boolean).join(' · '))}</small></span><span class="cand-ir">↗</span></a>`).join('');
+  const nueva = libre ? `<a class="cand-fila nueva" href="candidato-360.html?cand=${libre}"><span><b>${t.c360Add}</b></span><span class="cand-ir">↗</span></a>` : '';
+  return `
+      <div class="tool" data-folio="${folio}">
+        <div class="tool-head">
+          <span class="tool-folio">— ${folio}</span>
+          <span class="tool-status included"><span class="d"></span>${t.c360On}</span>
+        </div>
+        <h3 class="tool-name">${tool.name}</h3>
+        <p class="tool-dek">${lista.length ? t.c360Pick : tool.desc}</p>
+        <div class="cand-lista">${filas}${nueva}</div>
+        <div class="tool-foot"><span>${tool.tag}</span><span>${t.c360Many(C360.cupo)}</span></div>
+      </div>`;
+}
+
 function render() {
   if (!user) return;
   const t = getT();
@@ -1802,6 +1838,9 @@ function render() {
     const es360 = tool.id === 'c360';
     const vinc = es360 && C360 && C360.vinculo;
     const cand = vinc ? ((vinc.candidato && vinc.candidato.nombre) || (vinc.nuevo && vinc.nuevo.nombre) || '') : '';
+    // Una cuenta con cupo para varias (un consultor): la tarjeta las lista y
+    // cada una abre lo suyo. Va como <div> porque un enlace no lleva enlaces.
+    if (es360 && C360 && C360.acceso && C360.cupo > 1) return tarjetaCandidaturas(tool, folio, t);
     const statusText = es360 ? (c360Acceso ? t.c360On : t.c360Off) : isOpen ? t.included : (tool.id === 'descargas' ? t.premiumUp : t.proUp);
     const statusClass = (es360 ? c360Acceso : isOpen) ? 'included' : 'locked';
     const href = isOpen ? tool.href + (vinc && c360Acceso ? '?abrir=1' : '') : '#';

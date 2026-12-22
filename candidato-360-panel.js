@@ -34,7 +34,7 @@
   async function api(path, opts = {}) {
     const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
     if (SESION.token) headers.Authorization = `Bearer ${SESION.token}`;
-    const r = await fetch(`${AUTH_API}${path}`, Object.assign({}, opts, { headers }));
+    const r = await fetch(`${AUTH_API}${window.C360Cand ? C360Cand.url(path) : path}`, Object.assign({}, opts, { headers }));
     let data = null; try { data = await r.json(); } catch {}
     return { status: r.status, ok: r.ok && data?.ok !== false, data: data || {} };
   }
@@ -274,7 +274,7 @@
       return;
     }
     /* El «← CRM» ya está a la izquierda de la barra: acá solo el plan y el perfil. */
-    nav.innerHTML = `<span class="nav-plan${SESION.acceso ? ' ok' : ''}">${SESION.acceso ? 'Candidato 360' : esc(SESION.user.plan || 'free')}</span><a class="nav-login" href="dashboard.html">Mi perfil</a>`;
+    nav.innerHTML = `<span class="nav-plan${SESION.acceso ? ' ok' : ''}">${SESION.acceso ? 'Candidato 360' : esc(SESION.user.plan || 'free')}</span>${SESION.acceso && window.C360Cand ? C360Cand.selector() : ''}<a class="nav-login" href="dashboard.html">Mi perfil</a>`;
   }
 
   /* Un panel sin vínculo no tiene de quién hablar. En vez de una página vacía,
@@ -353,7 +353,7 @@
         if (r.status === 401) { localStorage.removeItem('rr-token'); localStorage.removeItem('rr-user'); SESION.token = null; SESION.user = null; }
         else if (r.ok) {
           SESION.acceso = !!r.data.acceso; SESION.fuente = r.data.fuente || 'ninguno'; SESION.expiraEn = r.data.expiraEn || null;
-          SESION.vinculo = r.data.vinculo || null;
+          SESION.vinculo = r.data.vinculo || null; window.C360Cand?.recibir(r.data);
           if (r.data.soporte) SESION.soporte = r.data.soporte;
           if (r.data.email) SESION.user = Object.assign({}, SESION.user || {}, { email: r.data.email, plan: r.data.plan });
         } else SESION.error = r.data?.error || `HTTP ${r.status}`;

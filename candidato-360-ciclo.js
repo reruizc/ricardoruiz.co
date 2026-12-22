@@ -53,6 +53,8 @@
   const lista = xs => xs.length <= 1 ? (xs[0] || '') : `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`;
 
   /* ── Visitas ─────────────────────────────────────────────────────────────── */
+  /* La candidatura abierta, cuando la cuenta lleva varias (candidato-360-cand.js). */
+  const rutaCand = r => global.C360Cand ? global.C360Cand.url(r) : r;
   const claveVisitas = slug => `c360-visitas:${slug || 'sin-candidatura'}`;
   function leerVisitas(slug) { try { return JSON.parse(localStorage.getItem(claveVisitas(slug)) || '{}') || {}; } catch { return {}; } }
   function guardarVisitas(slug, v) { try { localStorage.setItem(claveVisitas(slug), JSON.stringify(v)); } catch {} }
@@ -64,7 +66,7 @@
   async function visitasServidor(token, slug) {
     if (!token) return null;
     try {
-      const r = await fetch(`${AUTH_API}/c360/visitas`, { headers: { Authorization: `Bearer ${token}` } });
+      const r = await fetch(AUTH_API + rutaCand('/c360/visitas'), { headers: { Authorization: `Bearer ${token}` } });
       const d = await r.json();
       if (!r.ok || !d?.visitas) return null;
       const local = leerVisitas(slug);
@@ -78,7 +80,7 @@
   }
   function marcarServidor(token, code, v) {
     if (!token) return;
-    fetch(`${AUTH_API}/c360/visitas`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    fetch(AUTH_API + rutaCand('/c360/visitas'), { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(v ? { code, nombre: v.nombre || '', fecha: v.fecha } : { code, quitar: true }) }).catch(() => {});
   }
   function castigo(iso) {
@@ -131,7 +133,7 @@
   async function redes(token, nombre) {
     if (!token) return null;
     try {
-      const r = await fetch(`${AUTH_API}/c360/captura`, { headers: { Authorization: `Bearer ${token}` } });
+      const r = await fetch(AUTH_API + rutaCand('/c360/captura'), { headers: { Authorization: `Bearer ${token}` } });
       const d = await r.json();
       return d?.encendida && capturaEsDe(d, nombre) ? d : null;
     } catch { return null; }

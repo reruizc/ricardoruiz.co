@@ -268,7 +268,7 @@ function leerSesionLocal() {
 async function apiC360(path, opts = {}) {
   const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
   if (SESSION.token) headers.Authorization = `Bearer ${SESSION.token}`;
-  const r = await fetch(`${AUTH_API}${path}`, Object.assign({}, opts, { headers }));
+  const r = await fetch(`${AUTH_API}${window.C360Cand ? C360Cand.url(path) : path}`, Object.assign({}, opts, { headers }));
   let data = null; try { data = await r.json(); } catch {}
   return { status: r.status, ok: r.ok && data?.ok !== false, data: data || {} };
 }
@@ -279,7 +279,7 @@ async function cargarSesion() {
     try {
       const r = await apiC360('/c360/me');
       if (r.status === 401) { localStorage.removeItem('rr-token'); localStorage.removeItem('rr-user'); SESSION.token = null; SESSION.user = null; }
-      else if (r.ok) { SESSION.acceso = !!r.data.acceso; SESSION.fuente = r.data.fuente || 'ninguno'; SESSION.expiraEn = r.data.expiraEn || null; SESSION.vinculo = r.data.vinculo || null; if (r.data.soporte) SESSION.soporte = r.data.soporte; if (r.data.email) SESSION.user = Object.assign({}, SESSION.user || {}, { email: r.data.email, plan: r.data.plan }); }
+      else if (r.ok) { SESSION.acceso = !!r.data.acceso; SESSION.fuente = r.data.fuente || 'ninguno'; SESSION.expiraEn = r.data.expiraEn || null; SESSION.vinculo = r.data.vinculo || null; window.C360Cand?.recibir(r.data); if (r.data.soporte) SESSION.soporte = r.data.soporte; if (r.data.email) SESSION.user = Object.assign({}, SESSION.user || {}, { email: r.data.email, plan: r.data.plan }); }
       else SESSION.error = r.data?.error || `HTTP ${r.status}`;   /* sin respuesta válida no hay acceso: falla cerrado */
     } catch (e) { SESSION.error = String(e); }
   }
@@ -295,7 +295,7 @@ function pintarNav() {
   if (!SESSION.token || !SESSION.user) { nav.innerHTML = `<a class="nav-login" href="login.html?next=${next}">Iniciar sesión</a><a class="nav-register" href="register.html?next=${next}">Registrarse</a>`; return; }
   const plan = String(SESSION.user.plan || 'free').toLowerCase();
   const etiqueta = SESSION.acceso ? (SESSION.fuente === 'plan' || SESSION.fuente === 'admin' ? PLAN_LABEL[plan] || plan : 'Acceso Candidato 360') : (PLAN_LABEL[plan] || plan);
-  nav.innerHTML = `<span class="nav-plan${SESSION.acceso ? ' ok' : ''}">${escHtml(etiqueta)}</span><a class="nav-login" href="dashboard.html">Mi perfil</a><button type="button" class="nav-salir" onclick="cerrarSesion()">Salir</button>`;
+  nav.innerHTML = `<span class="nav-plan${SESSION.acceso ? ' ok' : ''}">${escHtml(etiqueta)}</span>${SESSION.acceso && window.C360Cand ? C360Cand.selector() : ''}<a class="nav-login" href="dashboard.html">Mi perfil</a><button type="button" class="nav-salir" onclick="cerrarSesion()">Salir</button>`;
 }
 async function cerrarSesion() {
   try { await apiC360('/auth/logout', { method: 'POST' }); } catch {}
@@ -370,6 +370,11 @@ function confirmarVinculo(nombre, detalle) {
     $('c360ConfirmNombre').textContent = nombre;
     $('c360ConfirmDetalle').textContent = detalle || '';
     $('c360ConfirmSoporte').textContent = SESSION.soporte;
+    /* Con cupo para varias, «un solo candidato» sería falso. */
+    if (window.C360Cand?.varias()) {
+      $('c360ConfirmTitle').textContent = 'Esta candidatura se agrega a la cuenta.';
+      document.querySelector('#c360Confirm .c360-aviso').innerHTML = `La cuenta puede llevar <b>${C360Cand.cupo} candidaturas</b> y esta ocupa la número <b>${C360Cand.n}</b>. Una vez agregada, <b>no se puede cambiar por otra persona desde la plataforma</b>: para eso, <b>${escHtml(SESSION.soporte)}</b>. La corporación y el territorio de la campaña sí se pueden ajustar después.`;
+    }
     $('c360Confirm').classList.add('open');
   });
 }
@@ -661,8 +666,11 @@ function aplicarGate() {
   const intro = $('introVinculo');
   if (intro) {
     if (PRUEBAS) intro.innerHTML = `<b>Modo pruebas · cuenta de administración.</b> La restricción de «un solo candidato» está levantada: puede abrir cualquier candidatura por las dos rutas y nada se guarda en el servidor.${SESSION.vinculo && !SESSION.vinculo.local ? ` El vínculo real de la cuenta sigue siendo <b>${escHtml(vinculoDescripcion())}</b> y las páginas de medios y redes lo leen de ahí: <button type="button" class="enlace-boton" onclick="borrarVinculoPropio()">borrarlo de la cuenta</button>.` : ''} Para ver la página como la ve un cliente, abra <a href="${PAGINA}?pruebas=0">${PAGINA}?pruebas=0</a>.`;
+    else if (window.C360Cand?.varias()) intro.innerHTML = (SESSION.vinculo ? `Candidatura abierta: <b>${escHtml(vinculoDescripcion())}</b>. <a href="${PAGINA}?cand=${C360Cand.n}&abrir=1">Entrar</a>.` : 'Candidatura nueva: con «Siguiente» se escoge la persona y la campaña.')
+      + C360Cand.lista.filter(c => c.n !== C360Cand.n).map(c => ` <a href="${PAGINA}?cand=${c.n}&abrir=1">Abrir ${escHtml(C360Cand.etiqueta(c))}</a>.`).join('')
+      + (SESSION.vinculo && C360Cand.libre() ? ` <a href="${PAGINA}?cand=${C360Cand.libre()}">Agregar otra candidatura</a>.` : '');
     else if (SESSION.vinculo) intro.innerHTML = `Su cuenta está vinculada a <b>${escHtml(vinculoDescripcion())}</b>. Cualquiera de las dos rutas abre esa candidatura; para cambiarla escriba a <a href="mailto:${escHtml(SESSION.soporte)}">${escHtml(SESSION.soporte)}</a>.`;
-    intro.classList.toggle('hidden', !PRUEBAS && !SESSION.vinculo);
+    intro.classList.toggle('hidden', !PRUEBAS && !SESSION.vinculo && !(SESSION.acceso && window.C360Cand?.varias()));
     intro.classList.toggle('is-pruebas', PRUEBAS);
   }
   aplicarGateExistente();
