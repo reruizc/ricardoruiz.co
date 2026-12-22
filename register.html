@@ -1148,14 +1148,17 @@
       btn.disabled = true;
 
       try {
-        await fetch('https://rr-auth.reruizc.workers.dev/auth/magic', {
+        const res = await fetch('https://rr-auth.reruizc.workers.dev/auth/magic', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email }),
         });
+        if (!res.ok) throw new Error(res.status);
         btn.textContent = currentLang === 'us' ? '✓ Link sent — check your email' : '✓ Enlace enviado — revisa tu correo';
-      } catch {
-        btn.textContent = currentLang === 'us' ? 'Error. Try again.' : 'Error. Intenta de nuevo.';
+      } catch (e) {
+        btn.textContent = e.message === '429'
+          ? (currentLang === 'us' ? 'We already sent several links. Check your spam folder.' : 'Ya te enviamos varios. Revisa el spam.')
+          : (currentLang === 'us' ? 'Error. Try again.' : 'Error. Intenta de nuevo.');
         btn.disabled = false;
       }
     }

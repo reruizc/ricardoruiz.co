@@ -843,7 +843,7 @@
               }
             });
           } else {
-            banner.textContent = t.errorBanner;
+            banner.textContent = res.status === 429 ? textoLimite(data) : t.errorBanner;
             banner.classList.add('visible');
           }
           btn.textContent = t.btnSubmit;
@@ -880,6 +880,12 @@
     }
 
     // ─── MAGIC LINK ───────────────────────────────────────────────────────────
+    // El worker frena los intentos seguidos (429) y dice cuántos minutos faltan.
+    function textoLimite(d) {
+      const m = d.esperaMin || 15;
+      return currentLang === 'us' ? `Too many attempts. Wait ${m} min or sign in with the email link.`
+        : currentLang === 'cn' ? `尝试次数过多。请等待 ${m} 分钟，或使用邮件链接登录。` : d.error;
+    }
     async function sendMagicLink() {
       const t    = i18n[currentLang] || i18n.co;
       const btn  = document.getElementById('btn-magic');
@@ -896,14 +902,17 @@
       btn.disabled = true;
 
       try {
-        await fetch('https://rr-auth.reruizc.workers.dev/auth/magic', {
+        const res = await fetch('https://rr-auth.reruizc.workers.dev/auth/magic', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, next: destinoTrasLogin() === 'caudal-mi.html' ? 'caudal-mi.html' : undefined }),
         });
+        if (!res.ok) throw new Error(res.status);
         btn.textContent = currentLang === 'us' ? '✓ Link sent — check your email' : '✓ Enlace enviado — revisa tu correo';
-      } catch {
-        btn.textContent = currentLang === 'us' ? 'Error. Try again.' : 'Error. Intenta de nuevo.';
+      } catch (e) {
+        btn.textContent = e.message === '429'
+          ? (currentLang === 'us' ? 'We already sent several links. Check your spam folder.' : 'Ya te enviamos varios. Revisa el spam.')
+          : (currentLang === 'us' ? 'Error. Try again.' : 'Error. Intenta de nuevo.');
         btn.disabled = false;
       }
     }

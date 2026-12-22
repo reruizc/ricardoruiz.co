@@ -593,6 +593,11 @@
     }
 
     // ─── STEP 1 ───────────────────────────────────────────────────────────────
+    function textoLimite(d) {
+      const m = d.esperaMin || 60;
+      return currentLang === 'us' ? `Too many attempts. Wait ${m} min or sign in with the email link.`
+        : currentLang === 'cn' ? `尝试次数过多。请等待 ${m} 分钟，或使用邮件链接登录。` : (d.error || 'Intenta en unos minutos.');
+    }
     async function submitStep1() {
       const t = i18n[currentLang] || i18n.co;
       const emailEl = document.getElementById('s1-email');
@@ -614,6 +619,12 @@
           body: JSON.stringify({ email: emailEl.value.trim() }),
         });
         const data = await res.json();
+        // El límite de envíos se cuenta igual para cualquier correo: no revela si existe.
+        if (res.status === 429) {
+          const b = document.getElementById('s1-error');
+          b.textContent = textoLimite(data); b.classList.add('visible');
+          btn.textContent = t.s1Btn; btn.disabled = false; return;
+        }
         // Siempre avanzamos al paso 2 (por seguridad no revelamos si el email existe)
         startResendTimer();
         goToStep(2);
@@ -701,11 +712,14 @@
     async function resendCode() {
       const email = document.getElementById('s1-email').value.trim();
       try {
-        await fetch('https://rr-auth.reruizc.workers.dev/auth/forgot', {
+        const res = await fetch('https://rr-auth.reruizc.workers.dev/auth/forgot', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email }),
         });
+        const e2 = document.getElementById('s2-error');
+        if (res.status === 429) { e2.textContent = textoLimite(await res.json()); e2.classList.add('visible'); return; }
+        e2.classList.remove('visible');
       } catch {}
       startResendTimer();
       digits.forEach(d => { d.value = ''; d.classList.remove('filled', 'error'); });
@@ -759,6 +773,11 @@
         const data = await res.json();
         if (data.ok) {
           goToStep(4);
+        } else if (res.status === 429 || res.status === 503) {
+          // Límite de intentos: el código puede estar bien, no hay que volver a escribirlo.
+          const b = document.getElementById('s3-error');
+          b.textContent = textoLimite(data); b.classList.add('visible');
+          btn.textContent = t.s3Btn; btn.disabled = false;
         } else {
           // Código incorrecto — volver al paso 2
           const banner = document.getElementById('s3-error');
