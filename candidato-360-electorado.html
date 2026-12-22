@@ -168,6 +168,8 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
 .mb-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}
 .mb-pick label{font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .mb-pick select{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid var(--line);background:#fff;font:500 14px var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.mb-votos{display:block;margin:16px 0 6px;font:600 13px var(--sans);color:var(--ink)}
+.mb-votos input{display:block;width:min(260px,100%);margin-top:6px;padding:11px;border:1px solid var(--line);background:#fff;font:500 14px var(--sans);color:var(--ink)}
 .mb-chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;padding:0}
 .mb-chips li{border:1px solid var(--line);background:#fffdf8;padding:6px 4px 6px 11px;font-size:13.5px}
 .mb-chips small{color:var(--muted)}
@@ -231,8 +233,8 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
 <script src="data-client.js"></script>
 <script src="partidos-bloques.js?v=20261102"></script>
 <script src="candidato-360-franjas.js?v=20261014"></script><script src="candidato-360-electorado.js?v=20261222"></script>
-<script src="candidato-360-endoso.js?v=20261214"></script><script src="candidato-360-mi-base.js?v=20261222"></script>
-<script src="candidato-360-cand.js?v=20261223"></script><script src="candidato-360-panel.js?v=20261223"></script>
+<script src="candidato-360-endoso.js?v=20261223"></script><script src="candidato-360-mi-base.js?v=20261223"></script>
+<script src="candidato-360-cand.js?v=20261223"></script><script src="candidato-360-panel.js?v=20261225"></script>
 <!-- Candi: la guía de la página. Lee la vista de <body data-candi-vista>. -->
 <script src="assets/candidato-360/candi/candi-atletica.js?v=4"></script>
 <script src="assets/candidato-360/candi/candi-hueso.js?v=2"></script>
@@ -441,11 +443,12 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
       case 'jovenes': return gt ? m.g[0] / gt : null;
       case 'mayores': return gt ? m.g[2] / gt : null;
       case 'crecimiento': return m && m.p23c >= 300 ? m.p26c / m.p23c - 1 : null;
+      case 'apoyos': return apoyosDe(u) >= .5 ? apoyosDe(u) : null;
       case 'familia': return u.total ? u.propios / u.total : null;
     }
     return null;
   }
-  const fmtMetrica = (v, metrica = ST.metrica) => v == null ? '—' : metrica === 'censo' ? num(v) : metrica === 'pega' ? veces(v) : metrica === 'crecimiento' ? `${v >= 0 ? '+' : ''}${pct(v)}` : pct(v);
+  const fmtMetrica = (v, metrica = ST.metrica) => v == null ? '—' : metrica === 'censo' ? num(v) : metrica === 'apoyos' ? num(Math.round(v)) : metrica === 'pega' ? veces(v) : metrica === 'crecimiento' ? `${v >= 0 ? '+' : ''}${pct(v)}` : pct(v);
   const RAMPA = ['#e7eee8', '#bfd5c5', '#87b59c', '#4c8a6b', '#1d5840'];
   const DIVERGE = [[-Infinity, -.05, '#c9674f'], [-.05, 0, '#efc3b5'], [0, .05, '#dfe9e0'], [.05, .15, '#87b59c'], [.15, Infinity, '#1d5840']];
   /* Cinco clases por cuantiles (las zonas se reparten parejo entre colores);
@@ -466,12 +469,51 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
     return ST.fuente === 'camara' ? E.votosCamara(ST.cam, [code9], ST.famSet) : E.votosFamilia(pu.v, d.cands, d.partidos, ST.famSet, pu.l);
   }
   function compDe(se, codes) { return codes.reduce((acc, c) => se.puestos[c] ? E.suma6(acc, se.puestos[c]) : acc, [0, 0, 0, 0, 0, 0]); }
+  /* ── Lo que agregó, cruzado con su familia y con los perfiles (dic-2026) ──
+     Su base, sus líderes y los excandidatos que la apoyan son votos con lugar.
+     La meta se arma igual que en el mapa del CRM: esos votos van donde están y
+     el resto sigue a la familia. Con ese peso se miden los perfiles. Va en la
+     escala de los votos de la familia para que «× su promedio» siga siendo
+     comparable. La familia sola queda en ST.refFam, y se muestra al lado. */
+  const apoyosDe = u => (u.codes || []).reduce((t, k) => t + (ST.apoyos?.por[k] || 0), 0);
+  const pesoDe = u => ST.mezcla ? (1 - ST.mezcla.w) * u.propios + ST.mezcla.w * ST.mezcla.k * apoyosDe(u) : u.propios;
+  const conApoyos = () => ST.mezcla ? ' y donde tienes apoyos' : '';
+  function mezclar() {
+    ST.refFam = E.perfiles(ST.unidades); ST.mezcla = null; ST.ref = ST.refFam;
+    const a = ST.apoyos, A = ST.unidades.reduce((t, u) => t + apoyosDe(u), 0), F = ST.unidades.reduce((t, u) => t + u.propios, 0);
+    if (a && A >= 1) METRICAS.apoyos = { boton: 'Tus apoyos', titulo: 'Dónde están los votos que agregaste', nota: 'Votos de tu base, tus líderes y los excandidatos que te apoyan, donde están (los que agregaste en Endoso o en «Donde has trabajado»).' };
+    else { delete METRICAS.apoyos; if (ST.metrica === 'apoyos') ST.metrica = 'pega'; }
+    if (!a?.meta || A < 1 || !F || !ST.refFam) return;
+    ST.mezcla = { w: Math.min(1, A / a.meta), k: F / A, votos: A };
+    ST.ref = E.perfiles(ST.unidades.map(u => ({ ...u, propios: pesoDe(u) }))) || ST.refFam;
+  }
+  function notaMezcla() {
+    const a = ST.apoyos; if (!a) return '';
+    if (ST.mezcla) return ` <b>Ya cuenta lo que agregaste:</b> ${num(Math.round(ST.mezcla.votos))} votos de tu base y tus aliados, ${pct0(ST.mezcla.w)} de tu meta de ${num(a.meta)}. Pesan donde están; el resto de la meta se mide con ${esc(ST.famTexto)}.${a.sinBarrio >= 1 ? ` Otros ${num(Math.round(a.sinBarrio))} votos no tienen barrio y no entran a este cruce.` : ''}`;
+    if (a.sinBarrio >= 1) return ` Lo que agregaste (${num(Math.round(a.sinBarrio))} votos) no tiene barrio, así que no mueve los perfiles.`;
+    if (!a.meta && a.total >= 1) return ' Abre el CRM una vez para calcular tu meta: con ella se cruza lo que agregaste.';
+    return a.base ? ' Marcaste dónde has trabajado, pero sin votos todavía no pesa aquí: di cuántos crees que mueves en «Donde has trabajado».' : '';
+  }
+  let turnoApoyos = 0;
+  async function cruzarApoyos(v) {
+    const EN = window.C360Endoso, turno = ++turnoApoyos; if (!EN || !ST.unidades?.length) return;
+    let a = null;
+    try {
+      a = await EN.apoyosDesdeVinculo(v, P.SESION.user?.email, E, ST.lugar);
+      if (a) a.por = Object.fromEntries(a.lista.map(y => [y.code, y.v]));
+    } catch (e) { console.warn('[electorado] no se pudo cruzar lo agregado', e); }
+    if (turno !== turnoApoyos) return;
+    const antes = ST.apoyos; ST.apoyos = a; if (!antes && !a) return;
+    mezclar();
+    if (!ST.eligio) ST.perfil = E.PERFILES.map(p => [ST.ref.indice[p.i], p.i]).sort((x, y) => y[0] - x[0])[0][1];
+    pintarPerfiles(); pintarLectura(); pintarMapa();
+  }
   /* Concentración del perfil × fuerza de la familia, contra la referencia
      del territorio entero (la ciudad o el departamento), también a escala de
      barrio: así un barrio se compara con la ciudad, no con su localidad. */
   function pegaDe(u, ref, i) {
     const sh = u.comp ? E.shares(u.comp) : null; if (!sh || !u.total || !ref) return null;
-    const fam = (u.propios / u.total) / ref.famTerr, conc = sh[i] / ref.compTerr[i];
+    const fam = (pesoDe(u) / u.total) / ref.famTerr, conc = sh[i] / ref.compTerr[i];
     return { conc, fam, pega: conc * fam, share: sh[i] };
   }
   const PEGA_FUERTE = 1.15;
@@ -488,14 +530,14 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
     $('perfilLista').innerHTML = orden.map(({ p, idx, peso }, k) => `<label class="perfil-card ${p.sexo === 'M' ? 'mujer' : ''} ${p.i === ST.perfil ? 'sel' : ''} ${k === 0 ? 'ganador' : ''}">
       <input type="radio" name="perfil" value="${p.i}" ${p.i === ST.perfil ? 'checked' : ''}>
       <span class="figs">${ico(p.sexo === 'M' ? 'mujer' : 'hombre', 40)}${ico(p.figura, 30)}</span>
-      <span><b>${esc(p.nombre)}</b><small>${pct0(peso)} de quienes pueden votar en ${esc(ST.lugar)}</small>${ST.base ? `<small><b style="display:inline;font-size:inherit">${pct0(ST.base.base.perfiles[p.i])}</b> donde has trabajado</small>` : ''}</span>
+      <span><b>${esc(p.nombre)}</b><small>${pct0(peso)} de quienes pueden votar en ${esc(ST.lugar)}</small>${ST.base ? `<small><b style="display:inline;font-size:inherit">${pct0(ST.base.base.perfiles[p.i])}</b> donde has trabajado</small>` : ''}${ST.mezcla && veces(idx) !== veces(ST.refFam.indice[p.i]) ? `<small>solo con tu familia: ${veces(ST.refFam.indice[p.i])}</small>` : ''}</span>
       <span class="idx">${veces(idx)}<small>rinde</small></span>
       ${viables.has(p.i) ? `<span class="viable">${k === 0 ? 'el más viable' : 'viable'}</span>` : ''}
     </label>`).join('');
     $('perfilLista').querySelectorAll('input').forEach(r => r.addEventListener('change', () => elegirPerfil(Number(r.value))));
     const top = orden[0];
-    $('tpPerfilesTitulo').textContent = `${top.p.nombre}: ${veces(top.idx)} donde vota ${ST.famTexto}.`;
-    $('tpPerfilesCopy').innerHTML = `Seis perfiles de sexo y edad de quienes pueden votar. <b>Rinde</b> compara cuánto pesa cada uno en ${esc(unidadPlural())} donde <b>${esc(ST.famTexto)}</b> sacó más votos ${esc(ST.cuando)} contra lo que pesa en ${esc(ST.lugar)} entero: ×1,20 es «un 20 % más». Los tres de arriba son los más viables. Elige uno y el mapa se ilumina donde le pega.${notaMedida()}${ST.bloques ? notaBloques(ST.bloques, ST.lugar) : ''}`;
+    $('tpPerfilesTitulo').textContent = `${top.p.nombre}: ${veces(top.idx)} donde vota ${ST.famTexto}${conApoyos()}.`;
+    $('tpPerfilesCopy').innerHTML = `Seis perfiles de sexo y edad de quienes pueden votar. <b>Rinde</b> compara cuánto pesa cada uno en ${esc(unidadPlural())} donde <b>${esc(ST.famTexto)}</b> sacó más votos ${esc(ST.cuando)} contra lo que pesa en ${esc(ST.lugar)} entero: ×1,20 es «un 20 % más». Los tres de arriba son los más viables. Elige uno y el mapa se ilumina donde le pega.${notaMezcla()}${notaMedida()}${ST.bloques ? notaBloques(ST.bloques, ST.lugar) : ''}`;
   }
   function topUnidades(n) {
     const k = ST.perfil;
@@ -504,7 +546,7 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
   function pintarLectura() {
     const p = E.PERFILES[ST.perfil], k = ST.perfil, idx = ST.ref.indice[k], peso = ST.ref.compTerr[k];
     const top = topUnidades(5), fuertes = ST.unidades.filter((u, j) => (ST.ref.pega[j]?.[k]?.pega || 0) >= PEGA_FUERTE && u.total >= 200).length;
-    const familia = esc(ST.famTexto), color = ST.color;
+    const familia = esc(ST.famTexto) + (ST.mezcla ? ' (con tus apoyos)' : ''), color = ST.color;
     const lectura = idx >= 1.08 ? `Es un perfil que <b>te juega a favor</b>: donde ${familia} vota, pesa ${veces(idx)} lo que pesa en ${esc(ST.lugar)}. Hablarle es hablarle a tu propia base.`
       : idx >= .95 ? `Es un perfil <b>parejo</b>: pesa casi lo mismo donde ${familia} vota que en el resto de ${esc(ST.lugar)}. No te empuja ni te frena; se gana con mensaje, no con territorio.`
       : `Es un perfil que <b>te juega en contra</b>: donde ${familia} vota pesa ${veces(idx)} lo que pesa en ${esc(ST.lugar)}. Llegarle exige salir de tu zona de confort, y el mapa dice por dónde.`;
@@ -516,7 +558,7 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
       ${top.length ? `<ol>${top.map(o => `<li><b>${esc(P.lugar(o.u.name))}</b><span class="pega-tag" style="background:${color}">${veces(o.x.pega)}</span><br><small>${esc(p.nombre.toLowerCase())}: ${pct(o.x.share)} de quienes pueden votar · ${familia}: ${veces(o.x.fam)} su promedio</small></li>`).join('')}</ol>` : ''}
       <div class="canal"><b>Cómo llegarle.</b> ${esc(CANAL[p.edad])} <i>(sugerencia de oficio, no un dato de esta candidatura)</i></div>`;
   }
-  function elegirPerfil(i) { ST.perfil = i; pintarPerfiles(); pintarLectura(); pintarMapa(); }
+  function elegirPerfil(i) { ST.perfil = i; ST.eligio = true; pintarPerfiles(); pintarLectura(); pintarMapa(); }
 
   /* ── El mapa ──────────────────────────────────────────────────────────── */
   function asegurarMapa() {
@@ -540,7 +582,8 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
     $('mapaFicha').innerHTML = `<h5>${esc(P.lugar(u.name))}</h5>`
       + (m?.censo ? fila('Pueden votar', num(m.censo)) + fila('Mujeres', pct0(m.muj / (m.muj + m.hom))) + fila('Jóvenes · adultos · mayores', `${pct0(m.g[0] / gt)} · ${pct0(m.g[1] / gt)} · ${pct0(m.g[2] / gt)}`) : '')
       + (cr != null ? fila('Censo 2023 → 2026', `${cr >= 0 ? '+' : ''}${pct(cr)}`) : '')
-      + fila(`${esc(ST.famLabel)} ${ST.cuando.slice(-4)}`, `${u.total ? pct(u.propios / u.total) : '—'}${x ? ` · ${veces(x.fam)} su promedio` : ''}`)
+      + fila(`${esc(ST.famLabel)} ${ST.cuando.slice(-4)}`, `${u.total ? pct(u.propios / u.total) : '—'}${u.total && ST.refFam ? ` · ${veces(u.propios / u.total / ST.refFam.famTerr)} su promedio` : ''}`)
+      + (apoyosDe(u) >= .5 ? fila('Lo que agregaste', `${num(Math.round(apoyosDe(u)))} votos`) : '')
       + (x ? fila(esc(p.nombre), `${pct(x.share)} · ${veces(x.conc)} el territorio`) + fila('Le pega', `${veces(x.pega)}${x.pega >= PEGA_FUERTE ? ' · fuerte' : ''}`, 'pega') : '');
   }
   function fichaTexto(nombre, texto) { $('mapaFicha').innerHTML = `<h5>${esc(P.lugar(nombre))}</h5><p>${texto}</p>`; }
@@ -650,7 +693,7 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
     const conDatoN = C.tipo === 'barrio' ? C.unidades.length : 0;
     const extra = `${relleno.size ? ` <b>${num(conDatoN)} barrios tienen puesto de votación</b>; otros ${num(relleno.size)} no: quienes viven ahí votan en puestos de barrios vecinos. Van rayados con el color del barrio con puesto más cercano (a menos de ${RELLENO_MAX_KM} km), que es junto al que conviene leerlos; no entran a ningún total.` : ''}${ST.cfg?.barrios && C.tipo === 'unidad' ? ` <b>Haz clic en una ${esc(ST.cfg.rotuloUnidad || unidadSingular())}</b> para bajar a sus barrios.` : ''}${C.tipo === 'barrio' && !ST.unidadAbierta && ST.barrios?.faltan ? ` ${ST.barrios.faltan} ${ST.barrios.faltan === 1 ? esc(unidadSingular()) + ' no tiene' : esc(sinArticulo(unidadPlural())) + ' no tienen'} cartografía por barrio y ${ST.barrios.faltan === 1 ? 'queda' : 'quedan'} fuera del mapa.` : ''}${C.tipo === 'barrio' && ST.unidadAbierta ? ' <b>Vuelve a «Barrios»</b> para ver la ciudad entera.' : ''}${ST.modo === 'puesto' ? ' Este municipio no tiene cartografía por comuna, así que el mapa muestra los puestos de votación.' : ''}`;
     $('mapaNota').innerHTML = (metrica === 'pega'
-      ? `Cada zona se colorea por <b>le pega</b> = (peso de ${esc(p.corto)} entre quienes pueden votar ahí ÷ su peso en ${esc(ST.lugar)}) × (voto de ${esc(ST.famTexto)} ${esc(ST.cuando)} ahí ÷ su promedio en ${esc(ST.lugar)}). Quién puede votar: censo electoral de 2026 por puesto (Registraduría); el cruce sexo × edad se estima, porque la Registraduría publica el sexo y la edad por separado. Voto: ${textoFuente()}.`
+      ? `Cada zona se colorea por <b>le pega</b> = (peso de ${esc(p.corto)} entre quienes pueden votar ahí ÷ su peso en ${esc(ST.lugar)}) × (voto de ${esc(ST.famTexto)} ${esc(ST.cuando)}${ST.mezcla ? ' y votos que agregaste' : ''} ahí ÷ su promedio en ${esc(ST.lugar)}). Quién puede votar: censo electoral de 2026 por puesto (Registraduría); el cruce sexo × edad se estima, porque la Registraduría publica el sexo y la edad por separado. Voto: ${textoFuente()}.`
       : `${esc(METRICAS[metrica].nota)} Los colores reparten las zonas en cinco grupos del mismo tamaño${metrica === 'crecimiento' ? ', salvo el crecimiento, que usa cortes fijos' : ''}. Pasa el cursor por una zona para ver todo lo que se sabe de ella.`) + extra;
   }
   function pintarBarra() {
@@ -866,7 +909,7 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
     };
     /* Una medida sirve si la lista o la familia pesa al menos el 1 % del
        territorio: por debajo es el voto de dos o tres personas, no un patrón. */
-    const probar = async () => { if (await armarUnidades() === false) return null; ST.ref = E.perfiles(ST.unidades); return Boolean(ST.ref && ST.ref.famTerr >= .01); };
+    const probar = async () => { if (await armarUnidades() === false) return null; ST.ref = ST.refFam = E.perfiles(ST.unidades); return Boolean(ST.ref && ST.ref.famTerr >= .01); };
     let listo = false;
     if (partido) {
       const pred = E.calzaPartido(partido), nombre = P.lugar(partido), color = PartidosBloques.colorDePartido?.(partido) || COLOR[PartidosBloques.bloqueDeOrganizacion(partido)] || COLOR.sc;
@@ -975,9 +1018,13 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
     const caja = $('elecBase'), C = ST.C?.puestos; if (!caja || !C || !ST.lugares || !window.C360MiBase || !window.C360Endoso) return;
     const dic = prefijo === '05001' ? window.Candidato360CartagenaPuestoBarrio : null, EN = window.C360Endoso;
     const unidad = ST.cfg?.rotuloUnidad || (ST.modo === 'puesto' || !ST.modo ? '' : unidadSingular());
-    const alCambiar = r => { ST.base = r; if (ST.ref && !$('elecTres').classList.contains('hidden')) pintarPerfiles(); };
+    const alCambiar = r => { ST.base = r; if (ST.ref && !$('elecTres').classList.contains('hidden')) { pintarPerfiles(); cruzarApoyos(v); } };
+    /* Todos los barrios, también los que no tienen puesto: heredan los puestos
+       del barrio con puesto más cercano, que es donde vota su gente. */
+    const barriosSinPuesto = async () => (await EN.barriosCompletos(prefijo) || []).filter(x => x.de);
     alCambiar(C360MiBase.montar(caja, { P, E, EN, C, lugares: ST.lugares, prefijo, lugar, unidad, unidades: unidad ? ST.unidades : [], clave: EN.clave(P.SESION.user?.email, EN.candidaturaId(v)),
-      barrioDe: k => dic?.[k]?.barrio || ST.lugares[k]?.barrio || '', filasEdad, barraComparada, alCambiar }));
+      barrioDe: k => dic?.[k]?.barrio || ST.lugares[k]?.barrio || '', filasEdad, barraComparada, alCambiar, barriosSinPuesto,
+      alVer: f => { ST.alVerBase = f; if (['base', 'todo'].includes(ST.tab)) irA(ST.tab); } }));
   }
   /* ── Las pestañas: cada lectura a la vista sin enterrarla en un desplegable. ── */
   const tab = (id, html) => html ? `<div data-tab="${id}">${html}</div>` : '';
@@ -993,6 +1040,7 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
     ST.tab = id;
     $('elecTabs').querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.ir === id));
     document.querySelectorAll('#panelCuerpo [data-tab]').forEach(x => x.classList.toggle('oculto', id !== 'todo' && x.dataset.tab !== id));
+    if ((id === 'base' || id === 'todo') && ST.alVerBase) { const f = ST.alVerBase; ST.alVerBase = null; f(); }
     if ((id === 'mapa' || id === 'todo') && ST.mapa) setTimeout(() => { ST.mapa.invalidateSize(); }, 0);
   }
   /* ── El territorio en cifras, arriba ─────────────────────────────────── */

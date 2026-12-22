@@ -26,7 +26,7 @@
   const S3 = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output';
   const PONAL = `${S3}/ponal`;
   const LOCAL = new URLSearchParams(location.search).has('terrlocal');
-  const TERR = LOCAL ? 'Bases%20de%20datos/dane-empleo/territorio.json' : `${S3}/candidato-360/territorio.json?v=20261026`;
+  const TERR = LOCAL ? 'Bases%20de%20datos/dane-empleo/territorio.json' : `${S3}/candidato-360/territorio.json?v=20261222`;
   /* DANE → electoral (la tabla de split_municipios.py, la misma de ponal-base.js), invertida. */
   const DANE_A_ELEC = { '05': '01', '08': '03', '11': '16', '13': '05', '15': '07', '17': '09', '18': '44', '19': '11', '20': '12', '23': '13', '25': '15', '27': '17', '41': '19', '44': '48', '47': '21', '50': '52', '52': '23', '54': '25', '63': '26', '66': '24', '68': '27', '70': '28', '73': '29', '76': '31', '81': '40', '85': '46', '86': '64', '88': '56', '91': '60', '94': '50', '95': '54', '97': '68', '99': '72' };
   const ELEC_A_DANE = Object.fromEntries(Object.entries(DANE_A_ELEC).map(([d, e]) => [e, d]));

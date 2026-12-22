@@ -71,6 +71,37 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
 .te-barrios li{border:1px solid var(--line);padding:9px 12px;font-size:13.5px;display:flex;justify-content:space-between;gap:10px}
 .te-barrios li b{color:var(--ink);font-weight:700}
 .te-barrios li span{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Por UCG y por barrio */
+.tb-barra,.tb-ind{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tb-barra button,.tb-ind button{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 13px;font:600 13px var(--sans);cursor:pointer}
+.tb-ind small{color:var(--muted);font-weight:400}
+.tb-barra button[aria-pressed=true],.tb-ind button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.tb-ind button[aria-pressed=true] small{color:rgba(255,255,255,.72)}
+.tb-barra button:disabled{opacity:.4;cursor:not-allowed}
+.tb-dos{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:820px){.tb-dos{grid-template-columns:minmax(0,1fr)}}
+#tbMapa{overflow:hidden}
+#tbMapa path{stroke:#fff;stroke-width:.7;cursor:pointer}
+#tbMapa path:hover{stroke:var(--ink);stroke-width:1.6}
+#tbMapa path.sel{stroke:var(--coral);stroke-width:2.4}
+.tb-ley{display:flex;align-items:center;gap:3px;font-size:12px;color:var(--muted);padding:8px 0;flex-wrap:wrap}
+.tb-ley i{width:26px;height:10px;display:inline-block}.tb-ley span{margin:0 5px}
+.tb-ficha{margin-top:16px;border:1px solid var(--line);background:var(--cream);padding:14px 16px}
+.tb-ficha>p{margin:0;color:var(--muted);font-size:14px}
+.tb-ficha>b{display:block;font:800 20px var(--display);color:var(--ink)}
+.tb-ficha>span{display:block;font-size:12.5px;line-height:1.5;color:var(--muted);margin-top:3px}
+.tb-ficha dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 18px;margin:10px 0 0}
+.tb-ficha dl div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:6px 0;font-size:13px}
+.tb-ficha dt{color:var(--muted)}.tb-ficha dt small{opacity:.75}
+.tb-ficha dd{margin:0;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.tb-ficha .on dt,.tb-ficha .on dd{color:var(--green)}
+.tb-h{margin:18px 0 6px;font:700 14px var(--display);color:var(--ink)}
+.tb-lista{list-style:none;margin:0;padding:0;max-height:460px;overflow:auto}
+.tb-lista button{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(40px,1fr) auto;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 6px;font:500 13.5px var(--sans);color:var(--ink);text-align:left;cursor:pointer}
+.tb-lista button:hover,.tb-lista button.sel{background:rgba(185,222,210,.35)}
+.tb-lista small{color:var(--muted)}
+.tb-lista i{height:8px;background:rgba(16,34,56,.06)}.tb-lista i b{display:block;height:100%;background:#147c70}
+.tb-lista em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
 .te-leyenda{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
 .te-leyenda i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px}
 </style>
@@ -99,10 +130,13 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
         <button type="button" class="te-copiar" id="teCopiar">Copiar las frases</button>
       </section>
 
+      <section class="panel hidden" id="teBarSec"></section>
+
       <section class="panel" id="teSegSec">
         <span class="panel-num">01 · Seguridad · Policía Nacional</span>
         <h3 id="teSegTitulo">Qué delitos se denuncian.</h3>
         <p id="teSegCopy"></p>
+        <div id="teCiudadRec" class="hidden"></div>
         <div id="teLocal" class="hidden">
           <div class="te-kpis" id="teLocalKpis"></div>
           <div class="te-graf"><h4 id="teLocalGrafTit"></h4><p id="teLocalGrafSub"></p><div id="teLocalGraf"></div><div class="te-leyenda" id="teLocalLey"></div></div>
@@ -141,8 +175,9 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
   </div>
 </div></main>
 <script src="platform-config.js"></script>
-<script src="candidato-360-cand.js?v=20261223"></script><script src="candidato-360-panel.js?v=20261223"></script>
-<script src="candidato-360-territorio.js?v=20261214"></script>
+<script src="candidato-360-cand.js?v=20261223"></script><script src="candidato-360-panel.js?v=20261225"></script>
+<script src="candidato-360-territorio.js?v=20261222"></script>
+<script src="candidato-360-territorio-barrios.js?v=20261222"></script>
 <script src="assets/candidato-360/candi/candi-atletica.js?v=4"></script>
 <script src="assets/candidato-360/candi/candi-hueso.js?v=2"></script>
 <script src="candidato-360-candi.js?v=20261214"></script>
@@ -250,6 +285,16 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
     } else $('teMesCaja').classList.add('hidden');
   }
 
+  /* Lo más nuevo que hay, aunque no baje a barrio: MinDefensa, la ciudad entera. */
+  function pintarCiudadReciente(DB) {
+    const C = DB?.ciudad; if (!C) return;
+    const [a, m] = C.hasta.split('-').map(Number), nom = { homicidios: 'homicidios', hurto_personas: 'hurtos a personas', violencia_intra: 'casos de violencia intrafamiliar', delitos_sexuales: 'delitos sexuales', hurto_vehiculos: 'hurtos de vehículos' };
+    $('teCiudadRec').classList.remove('hidden');
+    $('teCiudadRec').innerHTML = `<h4 style="margin:18px 0 0;font:700 16px var(--display)">Lo más reciente: enero a ${T.MESES[m - 1]} de ${a}, la ciudad entera</h4><div class="te-kpis">` +
+      Object.entries(C.delitos).map(([k, x]) => { const c = (x[a] - x[a - 1]) / x[a - 1]; return `<div class="te-kpi"><b>${N(x[a])}</b><span>${nom[k]}</span><em class="${c > 0 ? 'sube' : ''}">${c > 0 ? '+' : '−'}${fP(c)} frente a ${a - 1}</em></div>`; }).join('') +
+      `</div><p class="panel-nota" style="margin-top:6px">Ministerio de Defensa, datos.gov.co. Se publica más pronto que lo de la Policía, pero sin barrio ni UCG.</p>`;
+  }
+
   /* ── 02 · Empleo ────────────────────────────────────────────────── */
   function pintarEmpleo() {
     const E = I.emp;
@@ -298,8 +343,15 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
     const escala = r.nivel === 'localidad' ? (I.com ? `Seguridad: <b>${esc(I.lugar)}</b> y ${esc(I.nomMun)}` : `Seguridad: <b>${esc(I.nomMun)}</b> (sin dato por localidad)`) : `Seguridad: <b>${esc(r.nivel === 'departamento' ? I.nomDep : I.nomMun)}</b>`;
     $('teEscala').innerHTML = `<span>${escala}</span>` + (I.emp ? `<span>Empleo: <b>${esc(I.emp.area ? `${I.emp.nombre} A.M.` : I.emp.nombre)}</b>${I.emp.ref || I.emp.capital ? ' (capital)' : ''}</span>` : '') + (I.edu ? `<span>Educación: <b>${esc(I.edu.capital ? I.edu.nombre : I.nomMun)}</b>${I.edu.aprox ? ' (dato del departamento)' : ''}</span>` : '');
     $('teFrases').innerHTML = I.frases.map(f => `<li>${esc(f)}</li>`).join('') || '<li>Todavía no hay datos suficientes para armar frases.</li>';
-    $('teCopiar').onclick = async () => { try { await navigator.clipboard.writeText(I.frases.map(f => '• ' + f).join('\n') + `\n\nFuentes: Policía Nacional, DANE (GEIH) y Ministerio de Educación.`); $('teCopiar').textContent = 'Copiadas'; setTimeout(() => $('teCopiar').textContent = 'Copiar las frases', 1800); } catch {} };
+    $('teCopiar').onclick = async () => { try { await navigator.clipboard.writeText([...$('teFrases').children].map(li => '• ' + li.textContent).join('\n') + `\n\nFuentes: Policía Nacional, DANE (GEIH) y Ministerio de Educación.`); $('teCopiar').textContent = 'Copiadas'; setTimeout(() => $('teCopiar').textContent = 'Copiar las frases', 1800); } catch {} };
     pintarSeguridad(); pintarEmpleo(); pintarEducacion();
+    if (window.C360TerBarrios?.hay(I.munDane) && r.nivel !== 'departamento') {
+      try {
+        const DB = await C360TerBarrios.montar($('teBarSec'), { dane: I.munDane, lugar: I.nomMun, esc, frasesEn: $('teFrases') });
+        ['teSegSec', 'teEmpSec', 'teEduSec'].forEach((id, k) => { const n = $(id).querySelector('.panel-num'); n.textContent = n.textContent.replace(/^\d+/, `0${k + 2}`); });
+        pintarCiudadReciente(DB);
+      } catch (e) { console.warn('[territorio] sin datos por barrio', e); }
+    }
     const F = I.fuentes, c = F.corte;
     $('teNota').innerHTML = `Fuentes: <b>Policía Nacional</b> (${esc(F.policia)}${c ? `; ${c.anio} va hasta ${T.MESES[c.hasta_mes - 1]}` : ''}) · <b>DANE</b>, ${esc(F.dane)}${F.danePeriodo ? ` (último periodo: ${esc(F.danePeriodo)})` : ''} · <b>${esc(F.men)}</b>. Población para las tasas: proyecciones municipales del DANE. Se actualiza cada mes, cuando las entidades publican. Las tres son bases públicas: no hay aquí ningún dato que no se pueda verificar.`;
     $('teCuerpo').classList.remove('hidden');

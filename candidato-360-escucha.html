@@ -185,7 +185,7 @@
   <header class="panel-hero">
     <div class="kicker">Candidato 360 · panel 04</div>
     <h1>Escucha social.</h1>
-    <p>Lo que se publica sobre ti, tu territorio y tus temas: la prensa abierta que indexa Google News y tus propias cuentas de redes, leídas en un solo sitio. Mide lo que se <b>publica</b>, no lo que la gente piensa: un tema puede estar vivo en la calle y mudo en los medios.</p>
+    <p>Lo que se publica sobre ti, tu territorio y tus temas: la prensa abierta que indexa Google News<span data-redes> y tus propias cuentas de redes, leídas en un solo sitio</span>. Mide lo que se <b>publica</b>, no lo que la gente piensa: un tema puede estar vivo en la calle y mudo en los medios.</p>
     <span class="panel-candidatura" id="panelCandidatura"></span>
   </header>
 
@@ -197,10 +197,10 @@
          Sale solo la primera vez: si la candidatura ya tiene cuentas guardadas,
          preguntar otra vez lo que ya se respondió es hacerle perder el tiempo. -->
     <section class="panel arranque hidden" id="arranque">
-      <span class="panel-num">Antes de empezar · dos preguntas</span>
-      <h3>¿Qué redes sociales quieres aprovechar?</h3>
-      <p class="helper">Marca todas las que uses. Con esto sabemos qué cuentas validar y qué conectar a la captura de publicaciones. Si todavía no tienes ninguna, déjalo en blanco: la prensa funciona igual.</p>
-      <div class="pref-chips" id="prefRedes"></div>
+      <span class="panel-num" id="arranqueNum">Antes de empezar · dos preguntas</span>
+      <h3 data-redes>¿Qué redes sociales quieres aprovechar?</h3>
+      <p class="helper" data-redes>Marca todas las que uses. Con esto sabemos qué cuentas validar y qué conectar a la captura de publicaciones. Si todavía no tienes ninguna, déjalo en blanco: la prensa funciona igual.</p>
+      <div class="pref-chips" id="prefRedes" data-redes></div>
       <h3 style="margin-top:28px">¿Qué medios quieres escuchar?</h3>
       <p class="helper">Puedes marcar varios. Con esto armamos la lectura de Google News: qué clase de medios entran y a qué escala se busca.</p>
       <div class="pref-chips" id="prefMedios"></div>
@@ -220,7 +220,7 @@
       <div class="redes-acciones">
         <button type="button" class="redes-btn" id="redesBuscar">Buscar y validar</button>
         <button type="button" class="wall-btn" id="redesGuardar">Guardar sin validar</button>
-        <span class="redes-estado" id="redesEstado">Marca una red y escribe tu usuario</span>
+        <span class="redes-estado" id="redesEstado">Escribe el usuario de al menos una red</span>
       </div>
       <div class="redes-resultado hidden" id="redesResultado"></div>
       <div class="guardado hidden" id="redesGuardado"></div>
@@ -287,7 +287,7 @@
 
 <script src="platform-config.js"></script>
 <script src="data-client.js"></script>
-<script src="candidato-360-cand.js?v=20261223"></script><script src="candidato-360-panel.js?v=20261223"></script>
+<script src="candidato-360-cand.js?v=20261223"></script><script src="candidato-360-panel.js?v=20261225"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="candidato-360-electorado.js?v=20261222"></script>
 <script src="candidato-360-geoprensa.js?v=20260927"></script>
@@ -323,7 +323,12 @@
   ];
   const PREFS_KEY = () => `c360-escucha-prefs:${String(P.SESION.user?.email || '').toLowerCase()}${window.C360Cand ? C360Cand.sufijo() : ''}`;
   let PREFS = null;
-  const limpiaPrefs = p => ({ redes: (p?.redes || []).filter(r => PREF_REDES.some(x => x[0] === r)), medios: (p?.medios || []).filter(m => ['tradicionales', 'alternativos', 'causa', 'territorio', 'nacional'].includes(m)) });
+  /* Las redes son un módulo por cuenta (`modulos` de /c360/me, el mismo permiso
+     con el que el recolector decide a quién leer). Quien no lo tiene usa la
+     prensa completa y aquí no se le pregunta por sus redes: antes se le pedían
+     las cuentas para una lectura que nunca iba a llegar. */
+  const CON_REDES = () => !Array.isArray(P.SESION.modulos) || P.SESION.modulos.includes('escucha');
+  const limpiaPrefs = p => ({ redes: (CON_REDES() && p?.redes || []).filter(r => PREF_REDES.some(x => x[0] === r)), medios: (p?.medios || []).filter(m => ['tradicionales', 'alternativos', 'causa', 'territorio', 'nacional'].includes(m)) });
   function prefsGuardadas() {
     /* Solo cuenta como respondido si trae medios: el paso 2 de la candidatura
        nueva guarda las redes que declaró (sin medios) y con eso el cuestionario
@@ -338,7 +343,7 @@
     try { localStorage.setItem(PREFS_KEY(), JSON.stringify(PREFS)); } catch {}
     /* Se manda con las ideas que ya había: un worker que todavía no conoce
        `preferencias` responde bien a `ideas` y simplemente ignora el resto. */
-    P.guardarEscucha({ preferencias: PREFS, ideas: ideasGuardadas }).catch(() => {});
+    P.guardarEscucha({ preferencias: CON_REDES() ? PREFS : { ...PREFS, redes: P.SESION.vinculo?.escucha?.preferencias?.redes || [] }, ideas: ideasGuardadas }).catch(() => {});
   }
   const quiere = k => Boolean(PREFS?.medios?.includes(k));
   /* La escala que se busca: la que marcó; si solo marcó clases de medio, las
@@ -356,7 +361,7 @@
     const estado = () => {
       const nm = $('prefMedios').querySelectorAll('[aria-pressed="true"]').length, nr = $('prefRedes').querySelectorAll('[aria-pressed="true"]').length;
       $('prefGuardar').disabled = !nm;
-      $('prefEstado').textContent = nm ? `${nr ? `${nr} ${nr === 1 ? 'red' : 'redes'} · ` : 'sin redes · '}${nm} ${nm === 1 ? 'tipo de medio' : 'tipos de medio'}` : 'Marca al menos un tipo de medio';
+      $('prefEstado').textContent = nm ? `${!CON_REDES() ? '' : nr ? `${nr} ${nr === 1 ? 'red' : 'redes'} · ` : 'sin redes · '}${nm} ${nm === 1 ? 'tipo de medio' : 'tipos de medio'}` : 'Marca al menos un tipo de medio';
     };
     $('arranque').querySelectorAll('.pref-chip').forEach(b => b.addEventListener('click', () => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); estado(); }));
     estado();
@@ -367,7 +372,7 @@
     const t = P.territorioDe(), p = PREFS;
     const redes = p.redes.map(r => PREF_REDES.find(x => x[0] === r)?.[1]).filter(Boolean);
     const medios = p.medios.map(m => prefMedios(t).find(x => x[0] === m)?.[1].toLowerCase()).filter(Boolean);
-    $('prefResumen').innerHTML = `<span>Escucha configurada: <b>${redes.length ? esc(redes.join(', ')) : 'sin redes'}</b> · <b>${esc(medios.join(' · '))}</b>.</span><button type="button" class="enlace-boton" id="prefEditar">Cambiar lo que escucho</button>`;
+    $('prefResumen').innerHTML = `<span>Escucha configurada: ${CON_REDES() ? `<b>${redes.length ? esc(redes.join(', ')) : 'sin redes'}</b> · ` : ''}<b>${esc(medios.join(' · '))}</b>.</span><button type="button" class="enlace-boton" id="prefEditar">Cambiar lo que escucho</button>`;
     $('prefResumen').classList.remove('hidden');
     $('prefEditar').addEventListener('click', pintarCuestionario);
   }
@@ -424,14 +429,16 @@
   function montar(guardadas) {
     REDES = REDES_TODAS.filter(r => !PREFS || PREFS.redes.includes(r.key));
     $('redesGrid').innerHTML = REDES.map(r => {
-      const prev = guardadas.find(p => p.red === r.key);
-      return `<div class="red-row${prev ? ' on' : ''}" data-red="${r.key}">
-        <button type="button" class="red-chip" data-chip="${r.key}" aria-pressed="${prev ? 'true' : 'false'}"><i></i><b>${esc(r.nombre)}</b><small>${esc(r.detalle)}</small></button>
-        <input class="red-handle" id="red-${r.key}" placeholder="${esc(r.ph)}" autocomplete="off" ${prev ? '' : 'disabled'} value="${esc(prev?.handle || '')}">
+      /* Las redes que ya dijo que usa llegan marcadas, y escribir marca la
+         casilla: el campo bloqueado hasta marcarla parecía un clic dañado. */
+      const prev = guardadas.find(p => p.red === r.key), on = prev || PREFS?.redes.includes(r.key);
+      return `<div class="red-row${on ? ' on' : ''}" data-red="${r.key}">
+        <button type="button" class="red-chip" data-chip="${r.key}" aria-pressed="${on ? 'true' : 'false'}"><i></i><b>${esc(r.nombre)}</b><small>${esc(r.detalle)}</small></button>
+        <input class="red-handle" id="red-${r.key}" placeholder="${esc(r.ph)}" autocomplete="off" value="${esc(prev?.handle || '')}">
       </div>`;
     }).join('');
     $('redesGrid').querySelectorAll('[data-chip]').forEach(b => b.addEventListener('click', () => alternar(b.dataset.chip)));
-    $('redesGrid').querySelectorAll('.red-handle').forEach(i => i.addEventListener('input', tocadas));
+    $('redesGrid').querySelectorAll('.red-handle').forEach(i => i.addEventListener('input', () => { const row = i.closest('.red-row'); if (i.value.trim() && !row.classList.contains('on')) { row.classList.add('on'); row.querySelector('.red-chip').setAttribute('aria-pressed', 'true'); } tocadas(); }));
     estado();
   }
   function alternar(key) {
@@ -439,7 +446,6 @@
     const activa = row.classList.toggle('on');
     row.querySelector('.red-chip').setAttribute('aria-pressed', String(activa));
     const input = row.querySelector('.red-handle');
-    input.disabled = !activa;
     if (activa) input.focus({ preventScroll: true }); else input.value = '';
     tocadas();
   }
@@ -452,8 +458,7 @@
   }
   function estado() {
     const n = elegidas().length;
-    $('redesBuscar').disabled = cargando || !n;
-    $('redesGuardar').disabled = cargando || !n;
+    $('redesBuscar').disabled = $('redesGuardar').disabled = cargando;
     $('redesBuscar').textContent = cargando ? 'Buscando…' : validacion ? 'Volver a validar' : 'Buscar y validar';
     const est = $('redesEstado');
     est.className = 'redes-estado' + (validacion || (n && guardadasValidadas && firmaGuardada === firma()) ? ' ok' : '');
@@ -462,7 +467,13 @@
       : n ? (guardadasValidadas && firmaGuardada === firma()
           ? `${n} ${n === 1 ? 'red' : 'redes'} · validadas`
           : `${n} ${n === 1 ? 'red marcada' : 'redes marcadas'} · sin validar`)
-        : 'Marca una red y escribe tu usuario';
+        : 'Escribe el usuario de al menos una red';
+  }
+  /* Sin usuario escrito los botones no se apagan: llevan al campo que falta. */
+  function faltaUsuario() {
+    if (elegidas().length) return false;
+    const i = $('redesGrid').querySelector('.red-row.on .red-handle') || $('redesGrid').querySelector('.red-handle'); i?.focus();
+    $('redesEstado').textContent = 'Primero escribe tu usuario'; return true;
   }
 
   function pintarValidacion(d) {
@@ -503,6 +514,7 @@
   }
 
   async function validar() {
+    if (faltaUsuario()) return;
     const todas = elegidas(), redes = todas.filter(r => !REDES_TODAS.find(x => x.key === r.red)?.sinValidar), sinSondeo = todas.filter(r => REDES_TODAS.find(x => x.key === r.red)?.sinValidar);
     if (!redes.length) { if (sinSondeo.length) guardar(sinSondeo.map(r => Object.assign({}, r, { veredicto: 'sin_validar' }))); return; }
     redes.forEach(r => { const i = $(`red-${r.red}`); if (i && i.value !== r.handle) i.value = r.handle; });
@@ -777,6 +789,9 @@
     $('territorioLectura').innerHTML = bloques.filter(Boolean).join('');
   }
 
+  /* Una búsqueda que se cuelga no puede dejar toda la prensa cargando: a los
+     12 segundos se sigue con las que sí respondieron, y se dice cuántas faltaron. */
+  const conTope = (promesa, ms = 12000) => Promise.race([promesa, new Promise((_, no) => setTimeout(() => no(new Error('tardó demasiado')), ms))]);
   async function leerTerritorio() {
     const t = P.territorioDe();
     $('territorioTitulo').textContent = t.etiqueta ? `¿De qué se está hablando, y qué se dice en ${t.etiqueta}?` : '¿De qué se está hablando?';
@@ -795,7 +810,7 @@
     const nacionales = esc_.nacional ? P.consultasNacionales() : [];
     const consultasT = esc_.territorio ? consultas : [];
     const todas = consultasT.concat(nombres, nacionales);
-    const rs = await Promise.all(todas.map(q => P.caudal({ action: 'medios', query: q, dias: VENTANA }).catch(() => ({ _error: true }))));
+    const rs = await Promise.all(todas.map(q => conTope(P.caudal({ action: 'medios', query: q, dias: VENTANA })).catch(() => ({ _error: true }))));
     const locales = P.terminosLocales(t), vistos = new Set(), usted = [], territorio = [], pais = [];
     let fallos = 0;
     rs.forEach((d, i) => {
@@ -1143,6 +1158,7 @@
 
   (async function init() {
     if (!(await P.arrancar('candidato-360-escucha.html'))) return;
+    if (!CON_REDES()) { document.querySelectorAll('[data-redes]').forEach(x => x.classList.add('hidden')); $('arranqueNum').textContent = 'Antes de empezar · una pregunta'; }
     const e = P.SESION.vinculo?.escucha || {};
     const guardadas = e.redes?.perfiles || [];
     ideasGuardadas = e.ideas || [];
@@ -1154,7 +1170,7 @@
     cargarCaptura().then(c => { if (c) pintarCaptura(guardadas, c); });
     pintarIdeas();
     $('redesBuscar').addEventListener('click', validar);
-    $('redesGuardar').addEventListener('click', () => guardar(elegidas().map(r => Object.assign({}, r, { veredicto: 'sin_validar' }))));
+    $('redesGuardar').addEventListener('click', () => faltaUsuario() || guardar(elegidas().map(r => Object.assign({}, r, { veredicto: 'sin_validar' }))));
     $('btnLeer').addEventListener('click', leer);
     $('territorioRecargar').addEventListener('click', leerTerritorio);
     $('prefGuardar').addEventListener('click', async () => {
@@ -1173,7 +1189,7 @@
     /* Las dos preguntas salen hasta que se respondan; con cuentas guardadas de
        antes del cuestionario se dan por respondidas con esas redes y la
        lectura completa, y se pueden cambiar desde el resumen. */
-    PREFS = prefsGuardadas() || (guardadas.length ? { redes: [...new Set(guardadas.map(p => p.red))], medios: ['tradicionales', 'alternativos', 'causa', 'territorio', 'nacional'] } : null);
+    PREFS = prefsGuardadas() || (guardadas.length ? limpiaPrefs({ redes: [...new Set(guardadas.map(p => p.red))], medios: ['tradicionales', 'alternativos', 'causa', 'territorio', 'nacional'] }) : null);
     if (PREFS) {
       aplicarPrefs(guardadas);
       leerTerritorio();
@@ -1182,7 +1198,7 @@
       pintarCuestionario();
       $('panelRedes').classList.add('hidden');
       $('panelIdeas').classList.add('hidden');
-      $('territorioTitulo').textContent = 'Responde las dos preguntas de arriba y armamos tu lectura.';
+      $('territorioTitulo').textContent = `Responde ${CON_REDES() ? 'las dos preguntas' : 'la pregunta'} de arriba y armamos tu lectura.`;
       $('territorioEscala').textContent = '';
     }
   })();

@@ -955,8 +955,8 @@ se marcan los puestos donde trabaja y hasta seis candidaturas apoyadas.
   Dumek 2023 sin efecto (−2.721 ± 1.398, pesa 6 %), Emmanuel Vergara (concejo 2023) sin efecto,
   Juliana Aray (Cámara 2022) +3.903 ± 520 → base entre 525 y 1.458, punto medio 1.098. Prueba:
   `node tools/candidato-360/prueba-endoso.mjs` (8 casos nuevos).
-- ⚠️ Cámara 2026 (fuente `endoso`) no tiene totales por puesto: una representante de 2026 sale «no
-  se pudo medir». Hace falta `totales-puesto/camara-2026.json`.
+- Cámara y Senado 2026 (fuente `endoso`) ya tienen totales por puesto desde el 22-dic-2026
+  (`build_totales_puesto.py 2026CON`, sale de `DEPTOS_DECLARADOS` porque 2026 no tiene GCS).
 
 ### Las dos rutas
 - **"Ya fui candidato"** → buscador sobre `cand-index.js` (las 29 fuentes, 439.015
@@ -2690,3 +2690,27 @@ un **precio acordado** que vale para cualquier cargo.
   (`siguiente`, `sigueConPago`).
 - Pruebas (worker): `node test/c360-suscripcion.test.mjs` y
   `node test/c360-pago-worker.test.mjs <paquete>`. ⚠️ Falta un cobro real de punta a punta.
+
+### Lo que la persona agrega mueve todo lo demás (22-dic-2026)
+
+Pedidos de Ricardo mientras el primer cliente con candidatura nueva usaba el CRM en Cartagena.
+
+- **Una sola cuenta** (`C360Endoso.apoyosPorPuesto` · `mezclarMeta` · `apoyosDesdeVinculo`): lo
+  agregado en Endoso (base propia, líderes, excandidatos) ocupa su lugar real y el resto de la meta
+  sigue a la familia política. La usan el mapa de la meta del CRM (`projectedVotesByArea`), los
+  perfiles del panel del votante (`ST.mezcla`, con «solo con tu familia» al lado) y la base del panel
+  de contendientes (`sumarApoyosABase`, solo cuando `baseModo === 'familia'`).
+- **Líder sin barrio** (`sinBarrio: true`): cuenta en el total, no se pinta en ningún lugar.
+- **Todos los barrios**: `candidato-360-data/barrios-{cartagena,cali,bogota}.json`
+  (`tools/candidato-360/barrios/build_barrios_completos.mjs`). El que no tiene puesto hereda los del
+  más cercano; un puesto cuenta una vez aunque llegue por dos barrios (`heredados` en la base).
+- **Contendientes** abre por barrio y enciende la disputa según `K.conflicto` = la menor entre la
+  parte de tu voto y la del voto de tus rivales que cae ahí. Los nombres de cinco o más palabras ya se
+  funden en una persona (salían dos veces, 2019 y 2023).
+- **Redes por cuenta**: sin el módulo `escucha` en `modulos` de `/c360/me`, el panel de escucha no
+  pregunta por redes y deja la prensa completa.
+- **Datos de Cartagena por UCG y barrio** en el panel de territorio: `territorio/build_cartagena.py` →
+  S3 `candidato-360/territorio/13001.json`. Seguridad por barrio solo 2025: en 2026 la Policía dejó
+  la mayoría de los hechos sin barrio.
+- Pruebas: `prueba-apoyos.mjs` (crm · electorado · endoso · contendientes),
+  `prueba-territorio-barrios.mjs`, `prueba-arquetipos-excel.mjs`.

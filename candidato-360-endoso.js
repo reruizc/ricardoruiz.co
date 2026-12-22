@@ -166,6 +166,9 @@
     if (m) return { totales: `${{ JAL: 'jal', CONC: 'concejo', ALC: 'alcaldia', ASAM: 'asamblea', GOB: 'gobernacion' }[m[1]]}-${m[2]}`, escala: { JAL: 'zona', CONC: 'mun', ALC: 'mun', ASAM: 'dep', GOB: 'dep' }[m[1]] };
     m = s.match(/^CON(\d{4})-(SI|S|CA|CI|CE|CT|C)-/);
     if (m) return { totales: `${m[2].startsWith('S') ? 'senado' : 'camara'}-${m[1]}`, escala: m[2] === 'C' ? 'dep' : 'nac' };
+    /* Congreso 2026 (fuente `endoso`): el slug termina en la corporación. */
+    m = s.match(/_2026-(SENADO|CAMARA)$/);
+    if (m) return { totales: `${m[1].toLowerCase()}-2026`, escala: m[1] === 'CAMARA' ? 'dep' : 'nac' };
     return null;
   }
   const ambitoDe = (m, escala) => escala === 'nac' ? '' : escala === 'dep' ? pad(m.dep, 2) : escala === 'mun' ? pad(m.dep, 2) + pad(m.mun, 3) : pad(m.dep, 2) + pad(m.mun, 3) + pad(m.zon, 2);
@@ -592,6 +595,42 @@
     return [...o.values()].sort((a, b) => b.total - a.total);
   }
 
+  /* ── Lo que agregó, puesto por puesto (dic-2026) ─────────────────────────
+     Pedido de Ricardo: lo que la persona suma (su base, sus líderes, los
+     excandidatos que la apoyan) tiene que mover el mapa de la meta y los
+     perfiles, no quedarse en este panel. De acá sale para los dos.
+     Quien fue sumado «sin barrio» cuenta en el total pero NO en el mapa: su
+     zona es la ciudad entera y pintarla diría un lugar que nadie dijo. */
+  function apoyosPorPuesto(lectura) {
+    const fuera = new Set((lectura?.filas || []).map((f, i) => f.al?.sinBarrio ? i : -1).filter(i => i >= 0));
+    const lista = [], o = { lista, total: 0, sinBarrio: 0 };
+    porPuesto(lectura).forEach(p => {
+      let v = 0; Object.entries(p.porAliado || {}).forEach(([i, x]) => { if (fuera.has(Number(i))) o.sinBarrio += x; else v += x; });
+      if (v > 0) { lista.push({ code: p.code, v }); o.total += v; }
+    });
+    return o;
+  }
+  /* La meta repartida: lo agregado va donde está y lo que falta sigue el
+     reparto de siempre (la familia, el historial o el censo). `base` y
+     `apoyos` son {zona: votos}; devuelve pesos que suman la meta. */
+  function mezclarMeta(base, apoyos, meta) {
+    const sum = x => Object.values(x || {}).reduce((t, v) => t + Number(v || 0), 0), A = sum(apoyos), B = sum(base);
+    if (!(A > 0) || !(meta > 0)) return base;
+    const falta = B > 0 ? Math.max(0, meta - A) / B : 0, out = {};
+    new Set([...Object.keys(base || {}), ...Object.keys(apoyos)]).forEach(k => { out[k] = Number(base?.[k] || 0) * falta + Number(apoyos[k] || 0); });
+    return out;
+  }
+
+  /* Todos los barrios de la ciudad con los puestos donde vota su gente; los que
+     no tienen puesto heredan los del más cercano (`de`, `km`). Lo genera
+     tools/candidato-360/barrios/build_barrios_completos.mjs. `null` donde no
+     hay cartografía de barrios. */
+  const CIUDAD_BARRIOS = { '05001': 'cartagena', '31001': 'cali', '16001': 'bogota' }, barriosCache = {};
+  function barriosCompletos(prefijo) {
+    const c = CIUDAD_BARRIOS[String(prefijo || '').slice(0, 5)]; if (!c) return Promise.resolve(null);
+    return barriosCache[c] ||= fetch(`candidato-360-data/barrios-${c}.json?v=20261222`).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).catch(e => { delete barriosCache[c]; throw e; });
+  }
+
   /* ── Lista de aliados ──────────────────────────────────────────────────
      Vive en el navegador, por cuenta y candidatura: no cambia el vínculo, y
      el nombre de un líder de zona es un dato de un tercero que no tenemos
@@ -647,6 +686,16 @@
       metaGuardada: Number(v?.campana?.meta || 0) };
   }
 
+  /* Lo agregado, ya medido y con la meta: la misma cuenta para el panel del
+     votante, el de contendientes y la tarjeta 10 del CRM. */
+  async function apoyosDesdeVinculo(v, correo, EL, lugar = '') {
+    const D = await prepararDesdeVinculo(v, correo, EL);
+    if (!D.aliados.length) return null;
+    const L = await evaluar(D.aliados, { alcance: D.alcance, lugar, enAlcance, areaDe, propio: D.propio, corpCampana: D.corpCampana, comunaDe: D.comunaDe });
+    const es = cargarEscalones(D.claveMeta);
+    return { ...apoyosPorPuesto(L), meta: es?.[es.elegido] || D.metaGuardada || 0, base: D.aliados.some(a => a.tipo === 'base') };
+  }
+
   const FUENTE = {
     medida: 'medida con a quién apoyó',
     suya: 'tasa que escribiste',
@@ -664,6 +713,6 @@
   };
 
   global.C360Endoso = { SUPUESTO, SATURACION, MAX, FUENTE, CLASE, anio, corp, clase, ficha, mesas, suma, llavePuesto, llaveMesa, agrupar, medirPar, regresion, eleccionDe, medirLider, medirBase, MAX_APOYOS, conZona, comunaDesde, totales, evaluar, solapes, retencionDe, corpRetencion, RETENCION,
-    enAlcance, areaDe, corpHistorica, municipioMayoritario, alcanceDe, codigoPuesto, porPuesto, clave, candidaturaId, cargar, guardar,
-    ESCALONES, claveMeta, guardarEscalones, cargarEscalones, coberturaMeta, prepararDesdeVinculo };
+    enAlcance, areaDe, corpHistorica, municipioMayoritario, alcanceDe, codigoPuesto, porPuesto, apoyosPorPuesto, mezclarMeta, barriosCompletos, clave, candidaturaId, cargar, guardar,
+    ESCALONES, claveMeta, guardarEscalones, cargarEscalones, coberturaMeta, prepararDesdeVinculo, apoyosDesdeVinculo };
 })(typeof window !== 'undefined' ? window : globalThis);

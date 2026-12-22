@@ -280,7 +280,7 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12px}
         <h3 id="aqBarriosTitulo">Tus barrios más fuertes.</h3>
         <p id="aqBarriosCopy"></p>
         <div class="aq-tabla-caja"><table class="aq-tabla"><thead><tr><th>#</th><th>Barrio</th><th class="num" id="aqColVotosB">Votos</th><th id="aqColB0">Arquetipo 2023</th><th id="aqColB1">Arquetipo 2027</th></tr></thead><tbody id="aqBarrios"></tbody></table></div>
-        <button type="button" class="ghost aq-mas hidden" id="aqMas">Descargar todos los barrios (CSV)</button>
+        <button type="button" class="ghost aq-mas hidden" id="aqMas">Descargar todos los barrios (Excel)</button>
       </section>
       <section class="panel">
         <span class="panel-num">06 · Los arquetipos de la ciudad</span>
@@ -301,7 +301,7 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12px}
 <script src="candidato-360-arq-lectura.js?v=20261027"></script>
 <script src="candidato-360-arquetipos.js?v=20261027"></script>
 <script src="candidato-360-arq-modos.js?v=20261214"></script>
-<script src="candidato-360-cand.js?v=20261223"></script><script src="candidato-360-panel.js?v=20261223"></script>
+<script src="candidato-360-cand.js?v=20261223"></script><script src="candidato-360-panel.js?v=20261225"></script>
 <!-- Candi: la guía de la página. Lee la vista de <body data-candi-vista>. -->
 <script src="assets/candidato-360/candi/candi-atletica.js?v=4"></script>
 <script src="assets/candidato-360/candi/candi-hueso.js?v=2"></script>
@@ -460,16 +460,36 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12px}
       <p class="oficio"><em>Cómo ganárselo:</em> ${esc(f.oficio)} <small style="color:var(--muted)">(criterio de oficio)</small></p>${ratio}</article>`;
   }
 
-  /* Todos los barrios de la lente activa, para abrir en Excel. */
-  function descargarBarrios() {
-    const [k0, k1] = K(), q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
-    const cab = ['#', 'Barrio', bog() ? 'Localidad' : 'Comuna', voz().unidad, `Arquetipo ${corteTxt(k0)}`, `Arquetipo ${corteTxt(k1)}`, bog() ? 'Confianza' : 'Riesgo o volatilidad'];
-    const filas = L.filasBarrio.map((f, i) => [i + 1, P.lugar(f.nombre), P.lugar(f.comuna || ''), Math.round(f.votos), f.a23 ? L.nombreDe(f.a23) : '', f.a27 ? L.nombreDe(f.a27) : '', bog() ? (f.conf != null ? `${Math.round(f.conf * 100)} %` : '') : (f.riesgo || '')]);
-    const csv = '\ufeff' + [cab, ...filas].map(r => r.map(q).join(';')).join('\r\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `barrios-arquetipos-${L.ciudad}-${LENTE}.csv`;
-    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  /* Todos los barrios de la lente activa, en Excel (.xlsx). La librería se baja
+     solo al tocar el botón. Votos y porcentajes van como número, no como texto. */
+  const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  let xlsxListo = null;
+  const cargarXLSX = () => window.XLSX ? Promise.resolve(window.XLSX) : (xlsxListo ||= new Promise((ok, mal) => {
+    const t = document.createElement('script'); t.src = XLSX_URL; t.onload = () => ok(window.XLSX); t.onerror = () => { xlsxListo = null; t.remove(); mal(new Error('sin librería')); }; document.head.append(t);
+  }));
+  async function descargarBarrios() {
+    const btn = $('aqMas'), antes = btn.textContent; btn.disabled = true; btn.textContent = 'Armando el Excel…';
+    try {
+      const X = await cargarXLSX(), [k0, k1] = K(), texto = h => { const d = document.createElement('div'); d.innerHTML = h || ''; return d.textContent.replace(/\s+/g, ' ').trim(); };
+      const cab = ['#', 'Barrio', bog() || ctg() ? 'Localidad' : 'Comuna', voz().unidad.charAt(0).toUpperCase() + voz().unidad.slice(1), `Arquetipo ${corteTxt(k0)}`, `Arquetipo ${corteTxt(k1)}`, bog() ? 'Confianza' : ctg() ? 'Volatilidad' : 'Riesgo de cambio'];
+      /* En Cartagena el estudio trae la localidad; la UCG sale de la capa de barrios. */
+      const ucg = {}, llano = t => String(t || '').normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+      if (ctg()) {
+        cab.push('Lectura heredada del vecino', 'UCG');
+        try { (await fetch('https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output/mapas-2026/Ciudades-COM-LOC/CARTAGENAX.json').then(r => r.json())).features.forEach(f => { ucg[llano(f.properties.NOMBRE)] = Number(f.properties.UCG); }); } catch { cab.pop(); }
+      }
+      const filas = L.filasBarrio.map((f, i) => [i + 1, P.lugar(f.nombre), P.lugar(f.comuna || ''), Math.round(f.votos), f.a23 ? L.nombreDe(f.a23) : '', f.a27 ? L.nombreDe(f.a27) : '', bog() ? (f.conf != null ? f.conf : '') : (f.riesgo || '')].concat(ctg() ? [f.heredado ? 'Sí' : 'No', ucg[llano(f.code)] ?? ucg[llano(f.nombre)] ?? ''].slice(0, cab.length - 7) : []));
+      const h = X.utils.aoa_to_sheet([cab, ...filas]), col = i => X.utils.encode_col(i);
+      h['!cols'] = [5, 30, 34, 12, 34, 34, 18, 26, 8].slice(0, cab.length).map(wch => ({ wch }));
+      h['!autofilter'] = { ref: `A1:${col(cab.length - 1)}${filas.length + 1}` };
+      filas.forEach((_, i) => { h[`D${i + 2}`].z = '#,##0'; if (bog() && typeof h[`G${i + 2}`]?.v === 'number') h[`G${i + 2}`].z = '0%'; });
+      const quien = { propio: 'Tus votos', partido: 'Tu partido o tu familia política', ciudad: 'La ciudad entera' }[LENTE] || LENTE;
+      const nota = X.utils.aoa_to_sheet([['Barrios por arquetipo'], [], ['Leído desde', quien], ['Barrios', filas.length], ['Fecha', new Date().toLocaleDateString('es-CO')], [], ['Cómo leerlo', texto($('aqBarriosCopy').innerHTML)], ['', 'Es una lectura del territorio, no de tus votantes.'], [], ['Fuente', 'Candidato 360 · ricardoruiz.co']]);
+      nota['!cols'] = [{ wch: 16 }, { wch: 110 }];
+      const libro = X.utils.book_new(); X.utils.book_append_sheet(libro, h, 'Barrios'); X.utils.book_append_sheet(libro, nota, 'Cómo leerlo');
+      X.writeFile(libro, `barrios-arquetipos-${L.ciudad}-${LENTE}.xlsx`);
+    } catch (e) { console.warn('[arquetipos] excel', e); alert('No pudimos armar el Excel. Revisa tu conexión y vuelve a intentarlo.'); }
+    finally { btn.disabled = false; btn.textContent = antes; }
   }
 
   /* ── 01 ─────────────────────────────────────────────────────────────── */
@@ -672,7 +692,7 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12px}
        descarga. Una tabla de cientos de filas no se lee, se analiza. */
     const btn = $('aqMas');
     btn.classList.toggle('hidden', L.filasBarrio.length <= 10);
-    btn.textContent = `Descargar los ${num(L.filasBarrio.length)} barrios (CSV)`;
+    btn.textContent = `Descargar los ${num(L.filasBarrio.length)} barrios (Excel)`;
   }
 
   /* ── 06 · Todos los arquetipos ──────────────────────────────────────── */

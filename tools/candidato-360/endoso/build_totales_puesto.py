@@ -64,6 +64,7 @@ ARCHIVOS = {
     '2023JAL': (TER,   2023, {'5': 'jal'}),
     '2014CON': (TER,   2014, {'1': 'senado', '2': 'camara'}),
     '2018CON': (TER,   2018, {'1': 'senado', '2': 'camara'}),
+    # 2026CON va aparte (procesar_2026): no tiene GCS.
     '2022CON': (TER,   2022, {'1': 'senado', '2': 'camara'}),
 }
 NO_VALIDOS = {'997', '998', '999'}
@@ -122,7 +123,35 @@ def procesar(nombre):
         print(f'    {corp}-{ano}: {len(puestos):,} puestos · {val:,} válidos · {vot:,} votantes · {os.path.getsize(salida) / 1e3:.0f} KB')
 
 
+def procesar_2026():
+    """Congreso 2026 no tiene GCS: sale del mesa a mesa de las comisiones
+    (DEPTOS_DECLARADOS). Los archivos CITREP van aparte y no entran."""
+    base = os.path.join(ROOT, 'Bases de datos', 'DEPTOS_DECLARADOS')
+    acc = {'senado': defaultdict(lambda: [0, 0, 0]), 'camara': defaultdict(lambda: [0, 0, 0])}
+    for f in sorted(os.listdir(base)):
+        if f.startswith('CITREP') or not f.lower().endswith('.csv'):
+            continue
+        with open(os.path.join(base, f), encoding='utf-8-sig', errors='replace', newline='') as g:
+            for r in csv.DictReader(g, delimiter=';'):
+                corp = {'SENADO': 'senado', 'CAMARA': 'camara', 'CÁMARA': 'camara'}.get((r.get('CORNOMBRE') or '').strip().upper())
+                v = int(r.get('VOTOS') or 0) if corp else 0
+                if v <= 0:
+                    continue
+                can = r['CAN'].strip()
+                p = acc[corp][codigo(r['DEP'], r['MUN'], r['ZONA'], r['PUESTO'])]
+                p[1] += v
+                if can not in NO_VALIDOS: p[0] += v
+                if can == '996': p[2] += v
+    os.makedirs(SALIDA, exist_ok=True)
+    for corp, puestos in acc.items():
+        with open(os.path.join(SALIDA, f'{corp}-2026.json'), 'w') as g:
+            json.dump({'v': time.strftime('%Y-%m-%d'), 'eleccion': f'{corp} 2026', 'fuente': 'DEPTOS_DECLARADOS', 'puestos': {k: puestos[k] for k in sorted(puestos)}}, g, separators=(',', ':'))
+        print(f'    {corp}-2026: {len(puestos):,} puestos · {sum(x[0] for x in puestos.values()):,} válidos · {sum(x[1] for x in puestos.values()):,} votantes · {sum(x[2] for x in puestos.values()):,} blanco')
+
+
 if __name__ == '__main__':
+    if sys.argv[1:] == ['2026CON']:
+        procesar_2026(); sys.exit()
     claves = sys.argv[1:] or list(ARCHIVOS)
     for c in claves:
         if c not in ARCHIVOS:

@@ -3218,8 +3218,10 @@ async function pintarProyeccionDepartamental(goal) {
        llame como el departamento (Bolívar, en el Cauca). Va todo a la base. */
     const origen = CORP_DEPARTAMENTAL.includes(s.corpOrigen) ? [] : Object.keys(nombres).filter(k => k === origenNombre || (origenNombre && k.includes(origenNombre)));
     const propio = Object.fromEntries(origen.map(k => [k, Number(crmCandidate?.votos || 1)]));
-    const reparto = repartoSalto({ meta: goal, propio, origen, base, arraigo: s.arraigo });
+    let reparto = repartoSalto({ meta: goal, propio, origen, base, arraigo: s.arraigo });
     if (!reparto) return false;
+    const apMun = apoyosPor(m => { const k = normalizedText(m.munNom); return nombres[k] ? k : ''; });
+    reparto = sumarApoyos(reparto, apMun, goal);
     s.base = base;
     const max = Math.max(1, ...Object.values(reparto));
     crearMapa([4.6, -74.1], 5); aplicarBasemap(false);
@@ -3229,10 +3231,10 @@ async function pintarProyeccionDepartamental(goal) {
     }).addTo(crmLeafletMap);
     encuadrar(crmMapLayer, 24);
     PROYECCION_DEPTAL = true;
-    renderMapBreakdown(reparto, nombres, `Meta proyectada por municipio`);
+    renderMapBreakdown(reparto, nombres, `Meta proyectada por municipio`, apMun);
     $('crmMapTitle').textContent = `¿Dónde buscar los votos en ${s.campana?.departamentoNombre || 'el departamento'}?`;
     $('crmMapVotes').textContent = `${goal.toLocaleString('es-CO')} votos · meta`;
-    $('crmMapNote').textContent = notaSalto(base);
+    $('crmMapNote').textContent = notaSalto(base) + notaApoyos();
     if (crmMapState) crmMapState.geometriaDestino = true;
     return true;
   } catch (e) { return false; }
@@ -3417,8 +3419,28 @@ function distributeVotes(source, target) {
   rows.sort((a, b) => b.rest - a.rest).slice(0, pending).forEach(row => row.value++);
   return Object.fromEntries(rows.map(row => [row.key, row.value]));
 }
+/* ── Lo que agregó, en el mapa de la meta (dic-2026) ─────────────────────
+   Su base, sus líderes y los excandidatos que la apoyan (tarjeta 08) ocupan su
+   lugar real; lo que falta de la meta sigue el reparto de siempre. Antes el
+   mapa no leía esa lista y parecía que sumarla no servía de nada. */
+const claveDeMesa = state => m => state.config.mesaKey ? state.config.mesaKey(m) : claveLocal(m);
+function apoyosPor(keyFn) { const o = {}; (ENDOSO.mapa?.mesas || []).forEach(m => { const k = keyFn(m); if (k) o[k] = (o[k] || 0) + m.v; }); return o; }
+function sumarApoyos(base, apoyos, goal) { return Object.keys(apoyos).length && goal ? distributeVotes(E360.mezclarMeta(base, apoyos, goal), goal) : base; }
+const rotuloApoyos = o => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => Math.round(v) > 0).map(([k, v]) => [k, `${Math.round(v).toLocaleString('es-CO')} de lo que agregaste`]));
+function notaApoyos() {
+  const a = ENDOSO.mapa; if (crmMapMode !== 'proyectado' || !a || !(a.total + a.sinBarrio >= 1)) return '';
+  const n = x => Math.round(x).toLocaleString('es-CO');
+  return (a.total >= 1 ? ` Ya cuenta lo que agregaste en Endoso: ${n(a.total)} votos de tu base y tus aliados van donde están, y el resto de la meta sigue ese reparto.` : '')
+    + (a.sinBarrio >= 1 ? ` Otros ${n(a.sinBarrio)} votos no tienen barrio: cuentan en tu total, pero no se pintan en un lugar.` : '');
+}
 function projectedVotesByArea() {
-  const goal = Number(String($('crmVoteNumber').textContent || '').replace(/\D/g, ''));
+  const goal = Number(String($('crmVoteNumber').textContent || '').replace(/\D/g, '')), base = metaSinApoyos(goal), st = crmMapState;
+  if (!st) return base;
+  st.apoyosArea = {};
+  Object.entries(apoyosPor(claveDeMesa(st))).forEach(([k, v]) => { if (base[k] != null || st.namesByArea?.[k]) st.apoyosArea[k] = v; });
+  return sumarApoyos(base, st.apoyosArea, goal);
+}
+function metaSinApoyos(goal) {
   /* Con salto de corporación la meta no puede caer donde cayó el historial:
      se reparte con la huella del destino (sección 8 ter). Si el salto no se
      pudo preparar, se conserva el reparto proporcional de siempre. */
@@ -3428,9 +3450,10 @@ function projectedVotesByArea() {
   if (salto) return salto;
   return (crmMapState ? repartoMudanzaLocal(crmMapState, goal) : null) || distributeVotes(crmMapState?.votesByArea || {}, goal);
 }
-function renderMapBreakdown(votesByArea, namesByArea, title) {
+function renderMapBreakdown(votesByArea, namesByArea, title, apoyos = null) {
+  const extra = rotuloApoyos(apoyos);
   const rows = Object.entries(votesByArea).map(([key, value]) => ({ key, name: namesByArea[key] || key, value: Number(value) || 0 })).filter(row => row.value > 0).sort((a, b) => b.value - a.value), max = Math.max(1, ...rows.map(row => row.value));
-  $('crmBreakdown').innerHTML = `<h4 id="crmBreakdownTitle">${title}</h4>` + (rows.length ? rows.map(row => `<button class="crm-breakdown-item" type="button" data-area-key="${escHtml(row.key)}" onclick="openMapAreaFromBreakdown(this.dataset.areaKey)"><span class="crm-breakdown-row"><b>${escHtml(NOMBRE_BONITO(row.name))}</b><span>${row.value.toLocaleString('es-CO')}</span></span><span class="crm-breakdown-bar"><i style="width:${Math.max(3, Math.round(row.value / max * 100))}%"></i></span></button>`).join('') : '<p class="helper">No hay votos desagregados disponibles.</p>');
+  $('crmBreakdown').innerHTML = `<h4 id="crmBreakdownTitle">${title}</h4>` + (rows.length ? rows.map(row => `<button class="crm-breakdown-item" type="button" data-area-key="${escHtml(row.key)}" onclick="openMapAreaFromBreakdown(this.dataset.areaKey)"><span class="crm-breakdown-row"><b>${escHtml(NOMBRE_BONITO(row.name))}</b><span>${row.value.toLocaleString('es-CO')}</span></span>${extra[row.key] ? `<small style="display:block;font-size:12px;color:var(--green,#1f7a60);margin:2px 0 4px">incluye ${extra[row.key]}</small>` : ''}<span class="crm-breakdown-bar"><i style="width:${Math.max(3, Math.round(row.value / max * 100))}%"></i></span></button>`).join('') : '<p class="helper">No hay votos desagregados disponibles.</p>');
   setTimeout(candadoDetalle, 0);
 }
 /* TOTAL / PROYECTADO: solo cuando la candidatura tiene UNA elección; con varias
@@ -3473,21 +3496,22 @@ function refreshCRMMapMode() {
     if (!state) return;
   }
   const projected = projectedVotesByArea(), values = crmMapMode === 'proyectado' ? projected : state.votesByArea, max = Math.max(1, ...Object.values(values));
-  renderMapBreakdown(values, state.namesByArea, crmMapMode === 'proyectado' ? `Meta proyectada por ${state.config.title}` : `${state.censo ? 'Censo electoral' : 'Votos'} por ${state.config.title}`);
+  renderMapBreakdown(values, state.namesByArea, crmMapMode === 'proyectado' ? `Meta proyectada por ${state.config.title}` : `${state.censo ? 'Censo electoral' : 'Votos'} por ${state.config.title}`, crmMapMode === 'proyectado' ? state.apoyosArea : null);
+  const apTxt = crmMapMode === 'proyectado' ? rotuloApoyos(state.apoyosArea) : {};
   if (state.censo) $('crmMapVotes').textContent = crmMapMode === 'proyectado' ? `${Object.values(projected).reduce((t, v) => t + Number(v || 0), 0).toLocaleString('es-CO')} votos · meta` : `${Number(state.total || 0).toLocaleString('es-CO')} electores`;
   document.querySelectorAll('#crmMapToggles .map-toggle[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === crmMapMode));
   crmMapLayer.eachLayer(layer => {
     const key = state.config.code(layer.feature.properties), observed = Number(state.votesByArea[key] || 0), proj = Number(projected[key] || 0), value = Number(values[key] || 0);
     layer.setStyle({ fillColor: MAP_COLOR(value / max), fillOpacity: key === state.targetKey ? .78 : .38 });
-    layer.bindTooltip(`<strong>${NOMBRE_BONITO(state.config.name(layer.feature.properties))}</strong><br>${(crmMapMode === 'proyectado' ? proj : observed).toLocaleString('es-CO')} ${crmMapMode === 'proyectado' ? 'votos proyectados' : state.censo ? 'personas habilitadas' : 'votos'}`, { sticky: true });
+    layer.bindTooltip(`<strong>${NOMBRE_BONITO(state.config.name(layer.feature.properties))}</strong><br>${(crmMapMode === 'proyectado' ? proj : observed).toLocaleString('es-CO')} ${crmMapMode === 'proyectado' ? 'votos proyectados' : state.censo ? 'personas habilitadas' : 'votos'}${apTxt[key] ? `<br>incluye ${apTxt[key]}` : ''}`, { sticky: true });
   });
   if (state.censo) {
     $('crmMapNote').textContent = (crmMapMode === 'proyectado' ? notaProyeccionTerritorio(state)
-      : `${NOMBRE_BONITO(state.tituloLugar)} es el territorio de tu candidatura y todavía no tienes votos acá: el color es el censo electoral, cuánta gente puede votar en cada ${state.config.title}.`) + ` Haz clic en una ${state.config.title} para ver sus barrios.` + notaColorPartido();
+      : `${NOMBRE_BONITO(state.tituloLugar)} es el territorio de tu candidatura y todavía no tienes votos acá: el color es el censo electoral, cuánta gente puede votar en cada ${state.config.title}.`) + ` Haz clic en una ${state.config.title} para ver sus barrios.` + notaApoyos() + notaColorPartido();
     if (state.focusKey) renderBarriosForArea(state.focusKey);
     return;
   }
-  $('crmMapNote').textContent = (crmMapMode === 'proyectado' ? (SALTO_ACTUAL?.base ? notaSalto(SALTO_ACTUAL.base) + ` Haz clic en una ${state.config.title} para ver su detalle.` : MUDANZA_LOCAL ? `A la Junta administradora local se entra por una sola ${state.config.title}: la meta completa se juega en ${NOMBRE_BONITO(MUDANZA_LOCAL)}, no en la ${state.config.title} donde votó antes.` : `Meta total distribuida proporcionalmente a la votación histórica. Haz clic en una ${state.config.title} para ver su detalle.`) : `Votación total histórica. Haz clic en una ${state.config.title} para ver el detalle y su meta proyectada.`) + (crmMapMode === 'proyectado' && MUDANZA_LOCAL ? '' : notaRecorte());
+  $('crmMapNote').textContent = (crmMapMode === 'proyectado' ? (SALTO_ACTUAL?.base ? notaSalto(SALTO_ACTUAL.base) + ` Haz clic en una ${state.config.title} para ver su detalle.` : MUDANZA_LOCAL ? `A la Junta administradora local se entra por una sola ${state.config.title}: la meta completa se juega en ${NOMBRE_BONITO(MUDANZA_LOCAL)}, no en la ${state.config.title} donde votó antes.` : `Meta total distribuida proporcionalmente a la votación histórica. Haz clic en una ${state.config.title} para ver su detalle.`) : `Votación total histórica. Haz clic en una ${state.config.title} para ver el detalle y su meta proyectada.`) + (crmMapMode === 'proyectado' && MUDANZA_LOCAL ? '' : notaRecorte()) + notaApoyos();
   if (state.focusKey) renderBarriosForArea(state.focusKey);
 }
 function showCRMMapDetail(layer) { const state = crmMapState; if (!state) return; layer.openTooltip(); renderBarriosForArea(state.config.code(layer.feature.properties)); setMapLevel('barrio'); }
@@ -4008,16 +4032,19 @@ async function pintarCiudadBarrios(state, fuente, features, key, { encuadre = tr
   const familia = state.censo && crmMapMode === 'proyectado' && state.proy?.mesas?.length;
   (familia ? state.proy.mesas : state.mesas).forEach(m => { const b = fuente.barrioDeMesa(m); if (b) historical[b] = (historical[b] || 0) + Number(m.v || 0); });
   const unidadDe = {}; features.forEach(f => { unidadDe[f.properties._k] = f.properties._u; });
+  let apBarrio = {};
   let values = historical, baseFoco = state.censo ? 'censo-total' : 'historial';
   if (crmMapMode === 'proyectado') {
     /* La meta de cada unidad se reparte entre SUS barrios: por la votación
        propia si la hay, si no por el censo electoral (valoresBarriales). */
     const metas = projectedVotesByArea(); values = {};
+    apBarrio = apoyosPor(m => fuente.barrioDeMesa(m));
     let censo = null; const bases = [];
     const censoDe = u => async () => { if (!censo) censo = await fuente.censo(); return Object.fromEntries(Object.entries(censo).filter(([k]) => unidadDe[k] === u)); };
     for (const u of new Set(features.map(f => f.properties._u).filter(Boolean))) {
       const hist = Object.fromEntries(Object.entries(historical).filter(([k]) => unidadDe[k] === u));
       const r = await valoresBarriales(hist, Number(metas[u] || 0), censoDe(u));
+      r.values = sumarApoyos(r.values, Object.fromEntries(Object.entries(apBarrio).filter(([k]) => unidadDe[k] === u)), Number(metas[u] || 0));
       Object.assign(values, r.values);
       if (u === key) baseFoco = familia && r.base === 'historial' ? 'familia' : r.base;
       if (Number(metas[u] || 0) > 0) bases.push(r.base);
@@ -4033,7 +4060,8 @@ async function pintarCiudadBarrios(state, fuente, features, key, { encuadre = tr
   if (crmMapState !== state || state.focusKey !== key) return;
   const foco = todo ? features : features.filter(f => f.properties._u === key);
   const valoresFoco = Object.fromEntries(foco.map(f => [f.properties._k, Number(values[f.properties._k] || 0)]).filter(([, v]) => v > 0));
-  renderMapBreakdown(valoresFoco, Object.fromEntries(foco.map(f => [f.properties._k, f.properties._n])), tituloBarrial(baseFoco));
+  renderMapBreakdown(valoresFoco, Object.fromEntries(foco.map(f => [f.properties._k, f.properties._n])), tituloBarrial(baseFoco), apBarrio);
+  const apTxt = rotuloApoyos(apBarrio);
   const max = Math.max(1, ...features.map(f => Number(values[f.properties._k] || 0)));
   if (crmBarrioLayer) crmLeafletMap.removeLayer(crmBarrioLayer);
   /* ⚠️ Bogotá (oct-19-2026, pedido de Ricardo): los barrios se dibujan GIRADOS
@@ -4064,7 +4092,7 @@ async function pintarCiudadBarrios(state, fuente, features, key, { encuadre = tr
       layer.bindTooltip(r
         ? `<strong>${NOMBRE_BONITO(f.properties._n)}</strong>${unidad}<br>Sin puesto de votación: quienes viven aquí votan cerca. Léelo junto con <b>${escHtml(NOMBRE_BONITO(r.nombre))}</b> (${dist}${vecino ? ` · ${vecino.toLocaleString('es-CO')} ${que}` : ''}).`
         : !conPuesto.has(k) ? `<strong>${NOMBRE_BONITO(f.properties._n)}</strong>${unidad}<br>Sin puesto de votación ni barrio con puesto a menos de ${RELLENO_MAX_KM} km.`
-        : `<strong>${NOMBRE_BONITO(f.properties._n)}</strong>${unidad}<br>${v.toLocaleString('es-CO')} ${que}`, { sticky: true });
+        : `<strong>${NOMBRE_BONITO(f.properties._n)}</strong>${unidad}<br>${v.toLocaleString('es-CO')} ${que}${apTxt[k] ? `<br>incluye ${apTxt[k]}` : ''}`, { sticky: true });
       layer.on('mouseover', () => layer.setStyle({ weight: 1.5, color: '#fff' }));
       layer.on('mouseout', () => layer.setStyle(estilo(f)));
       /* Tocar un barrio de otra zona abre esa zona, sin mover el encuadre:
@@ -4083,7 +4111,7 @@ async function pintarCiudadBarrios(state, fuente, features, key, { encuadre = tr
     : ` Se ve toda la ciudad por barrio, con una sola escala de color; el borde grueso marca ${escHtml(NOMBRE_BONITO(donde))}. Toca un barrio de otra zona para abrirla.`)
     + (() => { const n = new Set(features.filter(f => !conPuesto.has(f.properties._k) && relleno.has(f.properties._k)).map(f => f.properties._k)).size;
         return n ? ` Los ${n.toLocaleString('es-CO')} barrios rayados no tienen puesto de votación: quienes viven ahí votan en puestos de barrios vecinos. Las rayas llevan el color del barrio con puesto más cercano (a menos de ${RELLENO_MAX_KM} km), que es junto al que conviene leerlos; no entran al desglose ni a ningún total.` : ''; })()
-    + (fuente.aviso ? ` ${fuente.aviso}` : '');
+    + notaApoyos() + (fuente.aviso ? ` ${fuente.aviso}` : '');
   setTimeout(candadoDetalle, 0);
 }
 /* ── La meta a escala de barrio ──────────────────────────────────────────────
@@ -4991,7 +5019,20 @@ function mostrarFirmas() {
    cifras distintas. Acá queda solo lo que depende del CRM —el territorio de la
    campaña, cómo se nombran sus áreas— y la interfaz del modal. */
 const E360 = window.C360Endoso;
-let ENDOSO = { aliados: [], lectura: null };
+var ENDOSO = { aliados: [], lectura: null, mapa: null };   /* var: el mapa lo consulta antes de que corra esta línea */
+/* Cada puesto agregado, con la forma de una mesa para que el mapa lo ubique
+   igual que a la familia (UCG, comuna, barrio). Repinta solo si cambió. */
+async function endosoAlMapa(L) {
+  const antes = ENDOSO.mapa?.firma || '';
+  if (!L) ENDOSO.mapa = null;
+  else {
+    const a = E360.apoyosPorPuesto(L), G = await C360Electorado.puestos().catch(() => ({}));
+    const mesas = a.lista.map(({ code, v }) => { const g = G?.[code]?.mesa || {}; return { dep: code.slice(0, 2), mun: code.slice(2, 5), zon: code.slice(5, 7), pue: code.slice(7), com: g.com || '', comNom: g.comNom || '', munNom: g.munNom || '', v }; });
+    if (ENDOSO.lectura !== L) return;
+    ENDOSO.mapa = { mesas, total: a.total, sinBarrio: a.sinBarrio, firma: `${mesas.map(m => `${m.zon}${m.pue}:${m.v.toFixed(2)}`).join()}|${a.sinBarrio.toFixed(1)}` };
+  }
+  if ((ENDOSO.mapa?.firma || '') !== antes && crmMapMode === 'proyectado') refreshCRMMapMode();
+}
 const endosoCand = () => crmCandidate?.id || (NUEVO?.nombre ? `nuevo-${normalizedText(NUEVO.nombre)}` : 'sin-candidatura');
 function endosoKey() { return E360.clave(SESSION.user?.email, endosoCand()); }
 /* La meta del escenario elegido (la tarjeta 02), no siempre la probable. */
@@ -5031,7 +5072,7 @@ async function pintarEndoso() {
   endosoCargar();
   const n = ENDOSO.aliados.length;
   if (!n) {
-    ENDOSO.lectura = null;
+    ENDOSO.lectura = null; endosoAlMapa(null);
     $('crmEndosoTitulo').textContent = '¿Cuántos votos te pueden pasar tus aliados?';
     $('crmEndosoCopy').textContent = 'Suma a los líderes y excandidatos que te van a apoyar. Medimos cuánto le pasaron antes a quien apoyaron y cuántos de sus votos caen en tu territorio. Si nunca has sido candidato pero les has conseguido votos a otros, ahí mismo medimos tu propia base.';
     $('crmEndosoDato').textContent = '—'; $('crmEndosoSub').textContent = 'sin aliados todavía';
@@ -5041,6 +5082,7 @@ async function pintarEndoso() {
   $('crmEndosoDato').textContent = '…';
   try {
     const L = ENDOSO.lectura = await endosoEvaluar();
+    endosoAlMapa(L).catch(() => {});
     const meta = endosoMeta();
     const cifra = x => x.toLocaleString('es-CO');
     const medidos = L.filas.filter(f => f.fuente === 'medida' || f.fuente === 'regresion' || ((f.fuente === 'lider' || f.fuente === 'base') && f.origen === 'medido')).length;
@@ -5081,7 +5123,8 @@ async function pintarContendientes() {
     const slugs = crmCandidate ? (crmCandidate.history?.length ? crmCandidate.history : [crmCandidate]).map(c => c.slug).filter(Boolean) : [];
     const propias = crmCandidate ? await mesasDelHistorial() : null;
     const meta = escenariosDe(META_ACTUAL?.detalle)?.probable?.votos || Number(META_ACTUAL?.target || 0);
-    const L = await K.leer({ campana: { ...campana, corp }, slugs, mesasPropias: propias, alcance, meta, usuario: { nombre: crmCandidate?.nombre || NUEVO?.nombre || '', slugs } });
+    const L = await K.leer({ campana: { ...campana, corp }, slugs, mesasPropias: propias, alcance, meta, usuario: { nombre: crmCandidate?.nombre || NUEVO?.nombre || '', slugs },
+      apoyos: SESSION.vinculo ? E360.apoyosDesdeVinculo(SESSION.vinculo, SESSION.user?.email, C360Electorado).catch(() => null) : null });
     if (turno !== CONT_TURNO) return;
     const r = L.resumen, N = x => Number(x || 0).toLocaleString('es-CO'), top = L.plano.slice(0, 3);
     if (!r.enIndice) throw new Error('sin rivales');

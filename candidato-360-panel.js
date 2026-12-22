@@ -353,7 +353,7 @@
         if (r.status === 401) { localStorage.removeItem('rr-token'); localStorage.removeItem('rr-user'); SESION.token = null; SESION.user = null; }
         else if (r.ok) {
           SESION.acceso = !!r.data.acceso; SESION.fuente = r.data.fuente || 'ninguno'; SESION.expiraEn = r.data.expiraEn || null;
-          SESION.vinculo = r.data.vinculo || null; window.C360Cand?.recibir(r.data);
+          SESION.modulos = r.data.modulos; SESION.vinculo = r.data.vinculo || null; window.C360Cand?.recibir(r.data);
           if (r.data.soporte) SESION.soporte = r.data.soporte;
           if (r.data.email) SESION.user = Object.assign({}, SESION.user || {}, { email: r.data.email, plan: r.data.plan });
         } else SESION.error = r.data?.error || `HTTP ${r.status}`;

@@ -108,13 +108,14 @@
      Puerto de fourNameKey/candidateProfile del CRM: tres o cuatro componentes
      del nombre (con ALIAS_PERSONA). Acá todas las candidaturas son del mismo
      territorio, así que la condición de «un solo departamento» se cumple sola.
-     Nombres de dos o de cinco componentes no se funden: cada candidatura queda
-     sola, como en el CRM. */
+     Nombres de dos componentes no se funden. ⚠️ Los de cinco o más SÍ (dic-2026):
+     con «DE LA OSSA» o «DE JESUS» un concejal de Cartagena salía dos veces, con
+     su votación de 2019 y la de 2023, como si fueran dos rivales. */
   function llavePersona(c) {
     const R = global.CandRegistry;
     const k = R ? R.personaKey(c?.nombre) : norm(c?.nombre);
     const n = k.split(/\s+/).filter(Boolean).length;
-    return n === 3 || n === 4 ? k : `slug:${c?.slug || norm(c?.nombre)}`;
+    return n >= 3 ? k : `slug:${c?.slug || norm(c?.nombre)}`;
   }
   /* «Hoy es congresista»: el nombre corto del electo (≥ 3 componentes) cabe
      entero en el del candidato. Medido sobre Bogotá 2023 sin falsos positivos
@@ -232,6 +233,25 @@
     });
     return { porPuesto, total, fuera, puestos: porPuesto.size };
   }
+  /* Quien nunca se ha lanzado no tiene votos y su base se mide con la de su
+     familia política. Lo que agregó en Endoso (su base, sus líderes, sus
+     aliados) entra aquí con el mismo peso que en el mapa de la meta: ocupa su
+     lugar real y el resto sigue a la familia. Sin esto se comparaba a la
+     familia contra ella misma y casi ninguna zona salía en disputa de verdad.
+     Queda en la escala de los votos de la familia, que es la de los umbrales. */
+  function sumarApoyosABase(base, apoyos, datos) {
+    const lista = (apoyos?.lista || []).filter(a => datos.validos.get(a.code)), A = lista.reduce((t, a) => t + a.v, 0);
+    if (!base || !(A >= 1) || !(apoyos.meta > 0)) return base;
+    const w = Math.min(1, A / apoyos.meta), k = base.total / A, porPuesto = new Map();
+    base.porPuesto.forEach((v, c) => porPuesto.set(c, v * (1 - w)));
+    lista.forEach(a => porPuesto.set(a.code, (porPuesto.get(a.code) || 0) + a.v * k * w));
+    let total = 0; porPuesto.forEach((v, c) => { const r = Math.round(v); if (r) { porPuesto.set(c, r); total += r; } else porPuesto.delete(c); });
+    return { ...base, porPuesto, total, puestos: porPuesto.size, apoyos: { votos: Math.round(A), peso: w, por: Object.fromEntries(lista.map(a => [a.code, a.v])) } };
+  }
+  /* Cuánto se cruzan los dos en una zona: la parte de SU voto y la parte del de
+     sus rivales que cae ahí, y manda la menor. Alta solo donde los dos sacan
+     mucho; un barrio donde rinden bien 40 personas no brilla. */
+  const conflicto = (u, tot) => u.cat === 'disputa' && tot?.B && tot?.RT ? Math.min(u.votos / tot.B, u.rivales / tot.RT) : 0;
   const baseSuficiente = b => b && b.total >= MIN_BASE.votos && b.puestos >= MIN_BASE.puestos;
 
   /* ── Afinidad territorial (PLAN §3.2) ──────────────────────────────────
@@ -533,7 +553,7 @@
       vitrina: rivales.filter(r => r.enIndice).slice(0, VITRINA).map(r => r.key),
       escalera: escalera(rep, ctx.partidoCampana, ctx.usuario),
       mapa, avisos, familiaUsuario: fu, baseModo: ctx.baseModo || null,
-      base: ctx.base ? { total: ctx.base.total, puestos: ctx.base.puestos, fuera: ctx.base.fuera } : null,
+      base: ctx.base ? { apoyos: ctx.base.apoyos || null, total: ctx.base.total, puestos: ctx.base.puestos, fuera: ctx.base.fuera } : null,
       resumen: {
         rivales: rivales.length, enIndice: rivales.filter(r => r.enIndice).length,
         afinidad: conAf.length ? [Math.min(...conAf.map(r => r.afinidad)), Math.max(...conAf.map(r => r.afinidad))] : null,
@@ -771,7 +791,7 @@
       localidad: alcance.tipo === 'localidad' ? alcance.localidad : '',
     }, conCodigo);
   }
-  async function leer({ campana = {}, slugs = [], mesasPropias = null, alcance = null, meta = 0, usuario = {}, baseUrl = S3, registro = null, matrizBase = null, agregados = [] } = {}) {
+  async function leer({ campana = {}, slugs = [], mesasPropias = null, alcance = null, meta = 0, usuario = {}, baseUrl = S3, registro = null, matrizBase = null, agregados = [], apoyos = null } = {}) {
     campana = completarCampana(campana, alcance, mesasPropias);
     const reg = registro || registroC(campana.corp, alcance, baseUrl).catch(() => []);   /* promesa: corre junto con el reparto y la matriz */
     const cargado = await cargar(campana, { baseUrl, alcance, mesasPropias, slugsPropios: slugs, registro: reg, matrizBase, agregados });
@@ -782,6 +802,7 @@
         if (baseSuficiente(b)) { cargado.base = b; cargado.baseModo = 'familia'; cargado.familiaTexto = F.famTexto || ''; }
       }
     }
+    if (cargado.baseModo === 'familia' && apoyos) cargado.base = sumarApoyosABase(cargado.base, await Promise.resolve(apoyos).catch(() => null), cargado.datos);
     const L = evaluar({ ...cargado, familiaUsuario: familiaCampana(campana), partidoCampana: campana.avales === 'partido' || !campana.avales ? (campana.partido || '') : '',
       usuario, meta, congresistas: congresistas(), agregadosLibres: agregados.filter(a => a && !a.slug), excluirCargos: excluyeCargos(alcance) });
     L.familiaTexto = cargado.familiaTexto || '';
@@ -1015,7 +1036,7 @@
   global.C360Contendientes = {
     ORDEN, CERCANIA_PASOS, CERCANIA_NO_SABEMOS, CERCANO, MISMO_TERRENO, UMBRAL_LISTA, UMBRAL_UNINOMINAL, MIN_VALIDOS_PUESTO, MIN_VOTOS_BASE, MIN_BASE, TOP_PLANO, VITRINA, MAX_OTRAS, MAX_OTRAS_JAL,
     familia, familiaCampana, pasos, cercania, llavePersona, llaveCand, codigoDeSlug, matrizDeSlug, esCongresista, codigoPuesto,
-    matrizDesdeArchivos, matrizDesdeMesas, baseDesdeMesas, afinidad, correlacion, franja, presion, niveles, disputa,
+    matrizDesdeArchivos, matrizDesdeMesas, sumarApoyosABase, conflicto, baseDesdeMesas, afinidad, correlacion, franja, presion, niveles, disputa,
     fuentesDelReparto, escalera, evaluar, candidatasOtras, territorioDe, cargar,
     S3, INDICES_C, registroC, congresistas, completarCampana, leer, categoria, bandaRivales, disputaPorUnidad, centroide, rellenos, RELLENO_MAX_KM, planoSVG, sello, corto, FUENTE_TXT, FRANJA_TXT, NIVEL_TXT, MARCA_TXT, AVISO_TXT,
     sinDatos, DIAS_PRENSA, MESES_PRENSA, mencionaPersona, consultasPrensa, prensaDe, buscarPrensa, terrKey, proximaRevision, fechaLarga, cambiosTexto, integrarRevision,
