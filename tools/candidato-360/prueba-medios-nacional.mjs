@@ -69,7 +69,7 @@ await b.close();
 const paisBloque = r.pais.find(x => /habla el país/i.test(x.h)) || { filas: [] };
 const ciudad = r.pais.find(x => /Lo que pasa en/i.test(x.h)) || { filas: [] };
 const pruebas = [
-  ['los bloques van: usted, el país, la ciudad', /nombra a usted/i.test(r.titulos[0] || '') && /habla el país/i.test(r.titulos[1] || '') && /Lo que pasa en/i.test(r.titulos[2] || '')],
+  ['los bloques van: usted, el país, la ciudad', /nombra a ti/i.test(r.titulos[0] || '') && /habla el país/i.test(r.titulos[1] || '') && /Lo que pasa en/i.test(r.titulos[2] || '')],
   ['el top del país trae tres historias', paisBloque.filas.length === 3],
   ['la más cubierta va primero y dice cuántos medios', /reforma pensional/i.test(paisBloque.filas[0] || '') && /3 medios lo publicaron/.test(paisBloque.filas[0] || '')],
   ['una historia de un solo medio lo dice, no infla el número', paisBloque.filas.some(f => /un solo medio/.test(f)) === false || !/PORTAL X/.test(paisBloque.filas[0] || '')],

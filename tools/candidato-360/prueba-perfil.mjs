@@ -104,13 +104,13 @@ const r = {};
 
 const casi = (a, b, t = .002) => Math.abs(a - b) < t;
 const pruebas = [
-  ['la página arma las cinco lecturas', r.secciones.join(' | ') === '01 · Sexo | 02 · Edad | 03 · Campo y ciudad | 04 · Familias políticas | 05 · La votación que debería buscar'],
+  ['la página arma las cinco lecturas', r.secciones.join(' | ') === '01 · Sexo | 02 · Edad | 03 · Campo y ciudad | 04 · Familias políticas | 05 · La votación que deberías buscar'],
   ['el perfil es el del censo de sus puestos, ponderado por sus votos', casi(r.cuentas.mujeres, .56) && casi(r.cuentas.rural, 0)],
   ['y se compara con el territorio entero', casi(r.cuentas.mujeresMunicipio, .5) && casi(r.cuentas.ruralMunicipio, 1 / 3)],
   ['el sexo sale con sus dos figuras', r.figuras.includes('#ico-mujer') && r.figuras.includes('#ico-hombre') && /56,0 %/.test(r.texto)],
   ['campo y ciudad también', r.figuras.includes('#ico-ciudad') && r.figuras.includes('#ico-campo') && /33,3 %/.test(r.texto)],
   ['sin el archivo de edad publicado, se dice en vez de estimar', /Todavía no/.test(r.texto) && /no está publicado/.test(r.texto)],
-  ['las familias resuelven coalición y movimiento regional', r.familias.some(f => /Derecha.*su familia.*50,0 %/.test(f)) && r.familias.some(f => /Centro-derecha 10,0 %/.test(f)) && r.familias.some(f => /Izquierda.*su aval anterior.*30,0 %/.test(f))],
+  ['las familias resuelven coalición y movimiento regional', r.familias.some(f => /Derecha.*tu familia.*50,0 %/.test(f)) && r.familias.some(f => /Centro-derecha 10,0 %/.test(f)) && r.familias.some(f => /Izquierda.*tu aval anterior.*30,0 %/.test(f))],
   ['los étnicos entran por la línea del partido', r.familias.some(f => /Centro-izquierda 10,0 %/.test(f))],
   ['pero se advierte que ese aval se presta', /Aval prestado: Partido Alianza Social Independiente "ASI" \(100, Centro-izquierda\)/.test(r.texto) && /35 %/.test(r.texto)],
   ['el objetivo separa lo que tiene de lo que le falta', r.cuentas.objetivo.base === 1000 && r.cuentas.objetivo.faltan === 4000 && /4\.000\s*votos por conseguir/.test(r.texto)],

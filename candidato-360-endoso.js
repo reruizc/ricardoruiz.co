@@ -316,7 +316,7 @@
   async function medirBase(base, opts = {}) {
     const apoyos = (base?.apoyos || []).filter(Boolean).slice(0, MAX_APOYOS);
     if (!(base?.zona || []).length) return { valida: false, lecturas: [], motivo: 'no tiene puestos marcados' };
-    if (!apoyos.length) return { valida: false, lecturas: [], motivo: 'sin las candidaturas que apoyó no hay qué medir' };
+    if (!apoyos.length) return { valida: false, lecturas: [], motivo: 'sin las candidaturas que apoyaste no hay qué medir' };
     const lecturas = await Promise.all(apoyos.map(async apoyo => {
       let m;
       try { m = await medirLider({ zona: base.zona, apoyo }, opts); } catch { m = { valida: false, motivo: 'no se pudo medir' }; }
@@ -329,7 +329,7 @@
       return { apoyo, m, ret, r };
     }));
     const validas = lecturas.filter(x => x.r);
-    if (!validas.length) return { valida: false, lecturas, motivo: 'ninguna de las candidaturas que apoyó se pudo medir en su zona' };
+    if (!validas.length) return { valida: false, lecturas, motivo: 'ninguna de las candidaturas que apoyaste se pudo medir en tu zona' };
     const peso = x => 1 / Math.max(1, x.m.error) ** 2, W = validas.reduce((t, x) => t + peso(x), 0);
     validas.forEach(x => { x.peso = peso(x) / W; });
     const r = [0, 1, 2].map(l => validas.reduce((t, x) => t + x.peso * x.r[l], 0));
@@ -361,7 +361,7 @@
                    asamblea, gobernacion): de ahí sale el electorado de cada
                    puesto para no contar dos veces a los aliados */
   async function evaluar(aliados, opts = {}) {
-    const { alcance = null, lugar = 'su territorio', enAlcance, areaDe, mesasDe = mesas } = opts;
+    const { alcance = null, lugar = 'tu territorio', enAlcance, areaDe, mesasDe = mesas } = opts;
     const propio = opts.propio ? agrupar(opts.propio, llavePuesto) : null;
     let den = null;
     if (opts.corpCampana) { try { den = await (opts.totalesDe || totales)(`${opts.corpCampana}-2023`); } catch { den = null; } }
@@ -649,14 +649,14 @@
 
   const FUENTE = {
     medida: 'medida con a quién apoyó',
-    suya: 'tasa que usted escribió',
-    retencion: 'lo que conserva de su propio voto: diga a quién apoyó para medirla',
+    suya: 'tasa que escribiste',
+    retencion: 'lo que conserva de su propio voto: di a quién apoyó para medirla',
     regresion: 'estimada puesto a puesto con a quién apoyó',
     lider: 'lo que rindió de más quien apoyó en su zona',
-    base: 'lo que rindieron de más, en su zona, las candidaturas que usted apoyó',
-    declarado: 'lo que usted dice que maneja, sin medir',
-    'sin-dato': 'sin medir: diga a quién apoyó o cuántos votos maneja',
-    supuesto: 'supuesto: escriba el suyo o mida el par',
+    base: 'lo que rindieron de más, en tu zona, las candidaturas que apoyaste',
+    declarado: 'lo que dices que maneja, sin medir',
+    'sin-dato': 'sin medir: di a quién apoyó o cuántos votos maneja',
+    supuesto: 'supuesto: escribe el tuyo o mide el par',
   };
   const CLASE = {
     cota: 'misma jornada, tarjetón distinto: cota superior',

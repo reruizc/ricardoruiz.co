@@ -104,6 +104,15 @@ ok(por('ROSA')?.fuentes.join() === 'C', 'fuente C: 700 votos de 2019 ≥ 50 % de
 ok(por('ANA')?.fuentes.join() === 'A,C' && por('ANA').anio === 2023 && por('ANA').marcas.includes('cambio-de-partido'), 'la misma persona en 2019 y 2023 es un rival, manda 2023 y se marca el cambio de partido');
 ok(por('PEDRO')?.marcas.includes('congresista-2026') && !por('PEDRO').enIndice, 'congresista 2026: queda en la lista, fuera del índice');
 ok(L.resumen.niveles.alta + L.resumen.niveles.media + L.resumen.niveles.baja === L.resumen.enIndice, 'los tres niveles cubren a todos los del índice');
+/* Quien falleció sale en TODO el país (sin ciudad revisada) y con su motivo;
+   la regla de tres palabras no se lleva a otro Miguel Uribe. */
+ctx.Candidato360CargosActuales = { cargos: [], revisadas: {}, fallecidos: [{ nombre: 'Miguel Uribe Turbay', motivo: 'Falleció el 11 de agosto de 2025' }] };
+const mu = (n, s) => ({ entrada: { nombre: n, partido: 'PARTIDO CENTRO DEMOCRATICO', votos: 900, slug: s, corp: 'ALCALDÍA · X · 2019' }, porPuesto: pp({ P1: 900 }), total: 900 });
+const LF = K.evaluar({ reparto: REP, datos: DT, base: baseU, baseModo: 'propio', familiaUsuario: 'ci', partidoCampana: 'PARTIDO ALIANZA VERDE',
+  usuario: { nombre: 'USTED CANDIDATA DE PRUEBA', slugs: ['u1'] }, meta: 400, otras: [mu('MIGUEL URIBE TURBAY', 'm1'), mu('MIGUEL URIBE LONDOÑO', 'm2')], congresistas: [] });
+ok(!LF.rivales.some(r => r.nombre === 'MIGUEL URIBE TURBAY') && LF.excluidos.some(x => x.nombre === 'MIGUEL URIBE TURBAY' && x.fallecido && /agosto de 2025/.test(x.motivo)) && LF.rivales.some(r => r.nombre === 'MIGUEL URIBE LONDOÑO'),
+  'quien falleció sale de la lista en cualquier territorio, con su motivo; otro Miguel Uribe se queda');
+delete ctx.Candidato360CargosActuales;
 ok(L.plano.every(r => r.enIndice) && L.vitrina.length === Math.min(3, L.resumen.enIndice), 'plano y vitrina solo con los del índice');
 ok(L.escalera.estado === 'abierta' && L.escalera.usted?.puesto === 3 && L.escalera.distancia === 100 && L.escalera.k === 2, 'escalera: usted 3.ª, a 100 votos del último elegido (400)');
 const rc = { ...REP, parties: [{ ...REP.parties[0], cerrada: true }] };

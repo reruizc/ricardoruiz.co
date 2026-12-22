@@ -214,7 +214,7 @@
       if (S.mes) { const h = S.mes.porDelito.homicidios; if (h?.cCambio != null && h.cYtd >= 10) out.push(`Entre ${S.mes.rango} de ${S.mes.anioYtd} hubo ${N(h.cYtd)} homicidios en ${M}, ${fP(h.cCambio)} ${h.cCambio >= 0 ? 'más' : 'menos'} que en el mismo periodo del año anterior.`); }
     }
     if (E?.td != null) {
-      const donde = E.ref ? `${E.nombre}, la capital de su departamento,` : (E.area ? `el área metropolitana de ${E.nombre}` : E.nombre);
+      const donde = E.ref ? `${E.nombre}, la capital de tu departamento,` : (E.area ? `el área metropolitana de ${E.nombre}` : E.nombre);
       const comp = E.tdNac != null ? (E.td > E.tdNac + .3 ? `por encima del promedio nacional (${f1(E.tdNac)} %)` : E.td < E.tdNac - .3 ? `por debajo del promedio nacional (${f1(E.tdNac)} %)` : `cerca del promedio nacional (${f1(E.tdNac)} %)`) : '';
       out.push(`El desempleo en ${donde} está en ${f1(E.td)} %${comp ? `, ${comp}` : ''}${E.tdPrev != null ? `; hace un año era ${f1(E.tdPrev)} %` : ''}.`);
       if (E.inf != null) out.push(`${f1(E.inf)} de cada 100 personas que trabajan en ${E.area ? `el área metropolitana de ${E.nombre}` : E.nombre} lo hacen en la informalidad.`);
@@ -243,7 +243,7 @@
     const sinComuna = I.r.nivel === 'localidad' && !I.com;
     return {
       titulo: `Lo que pasa en ${I.lugar}, mes a mes.`,
-      copy: I.frases[0] || 'Seguridad, empleo y educación de su territorio, con la fuente al lado.',
+      copy: I.frases[0] || 'Seguridad, empleo y educación de tu territorio, con la fuente al lado.',
       dato: I.emp?.td != null ? `${f1(I.emp.td)} %` : (I.seg?.filas?.[0] ? N(I.seg.filas[0].v) : '—'),
       sub: I.emp?.td != null ? `desempleo · ${I.emp.nombre}` : (I.seg?.filas?.[0] ? `${I.seg.filas[0].label.toLowerCase()} · ${I.seg.ult}` : 'sin dato'),
       nota: sinComuna ? 'La Policía no publica mes a mes por comuna en esta ciudad: se lee la ciudad entera.' : '',

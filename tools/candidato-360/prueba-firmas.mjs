@@ -133,7 +133,7 @@ const pruebas = [
   ['a un concejo no se le ofrecen firmas: las listas siempre tienen organización', r.concejo === false],
   ['a la alcaldía sí: con partido o por firmas', r.alcaldia === true],
   ['por firmas se pregunta el espectro, no el partido', r.firmas.espectro && !r.firmas.campoPartido && r.firmas.opciones.join('|') === 'Izquierda|Centro-izquierda|Centro|Centro-derecha|Derecha'],
-  ['y el título de la izquierda deja de hablar de partidos', /Dónde se ubica/i.test(r.firmas.titulo)],
+  ['y el título de la izquierda deja de hablar de partidos', /Dónde te ubicas/i.test(r.firmas.titulo)],
   ['sin espectro no se puede abrir el CRM', r.firmas.bloqueado === true && r.conEspectro.boton === false],
   ['la campaña guarda el aval y el espectro, y se queda sin partido', r.conEspectro.campana.avales === 'firmas' && r.conEspectro.campana.espectro === 'ci' && r.conEspectro.campana.partido === ''],
   ['la tarjeta 08 estima las firmas con el 20 % del censo del territorio', r.tarjeta.visible && /40.000 firmas/.test(r.tarjeta.titulo) && r.tarjeta.dato === '40.000' && r.tarjeta.boton],

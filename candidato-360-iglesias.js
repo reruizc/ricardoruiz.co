@@ -28,12 +28,12 @@
   function veredicto(c) {
     const [lo, hi] = c.ratio_ic95 || [], [rlo, rhi] = c.ic95_reg || [];
     const sube = lo > 1, baja = hi < 1, regSi = rlo > 0, regNeg = rhi < 0;
-    if (sube && regSi) return { tono: 'si', txt: `Sí. En los puestos con más iglesias cristianas cerca su votación es ${dec(c.ratio_cuartil)} veces la de los puestos con menos, y la relación se mantiene con el estrato controlado.` };
-    if (sube) return { tono: 'medio', txt: `En bruto sí (${dec(c.ratio_cuartil)} veces), pero con el estrato controlado la relación se diluye: las iglesias están donde también está su clase social de votantes.` };
+    if (sube && regSi) return { tono: 'si', txt: `Sí. En los puestos con más iglesias cristianas cerca tu votación es ${dec(c.ratio_cuartil)} veces la de los puestos con menos, y la relación se mantiene con el estrato controlado.` };
+    if (sube) return { tono: 'medio', txt: `En bruto sí (${dec(c.ratio_cuartil)} veces), pero con el estrato controlado la relación se diluye: las iglesias están donde también está tu clase social de votantes.` };
     if (baja && regNeg) return { tono: 'no', txt: `Al revés: rinde menos donde hay más iglesias cristianas cerca (${dec(c.ratio_cuartil)} veces), también con el estrato controlado.` };
     if (baja) return { tono: 'no', txt: `En bruto rinde menos donde hay más iglesias cerca (${dec(c.ratio_cuartil)} veces); con el estrato controlado la diferencia no se sostiene.` };
     const matiz = regNeg ? ' Con el estrato controlado incluso rinde un poco menos donde hay más templos.' : regSi ? ' Con el estrato controlado aparece una relación leve a favor.' : '';
-    return { tono: 'neutro', txt: `No: su votación no se concentra donde hay más iglesias cristianas cerca (${dec(c.ratio_cuartil)} veces, sin diferencia clara).${matiz}` };
+    return { tono: 'neutro', txt: `No: tu votación no se concentra donde hay más iglesias cristianas cerca (${dec(c.ratio_cuartil)} veces, sin diferencia clara).${matiz}` };
   }
 
   /* Lo que sale de comparar: quién de los cristianos medidos sí sigue el mapa
@@ -47,7 +47,7 @@
     const yo = sigue(propio);
     const p1 = si.length ? `Entre los otros candidatos cristianos medidos, ${si.length === 1 ? 'solo' : ''} ${esc(si.join(' y '))} ${si.length === 1 ? 'sigue' : 'siguen'} el mapa de templos; los demás no.` : 'Ninguno de los otros candidatos cristianos medidos sigue el mapa de templos.';
     const p2 = ctl.length ? ` Ojo: también lo sigue ${esc(ctl.join(' y '))}, que no es candidatura cristiana, así que una parte de la relación es geografía de barrio, no religión.` : '';
-    const p3 = yo ? ' Para usted, los barrios con más templos son terreno propio: es donde conviene sostener presencia.' : ' Para usted, la conclusión práctica es que su votación no llega por el mapa de templos: recorrer iglesias barrio por barrio no es lo que explica sus votos hoy, y su voto cristiano, si lo tiene, está repartido por la ciudad como su voto de opinión.';
+    const p3 = yo ? ' Para ti, los barrios con más templos son terreno propio: es donde conviene sostener presencia.' : ' Para ti, la conclusión práctica es que tu votación no llega por el mapa de templos: recorrer iglesias barrio por barrio no es lo que explica tus votos hoy, y tu voto cristiano, si lo tienes, está repartido por la ciudad como tu voto de opinión.';
     return `<p class="ig-comp">${(p1 + p2 + p3).replace(/ {2,}/g, ' ')}</p>`;
   }
   function html(D, propio) {
@@ -62,9 +62,9 @@
         <td>${c.coef_reg_rel_pct == null ? '—' : `${c.coef_reg_rel_pct > 0 ? '+' : ''}${dec(c.coef_reg_rel_pct, 1)} %`}${sig ? ' <span class="ig-sig">✓</span>' : ''}</td></tr>`;
     };
     const orden = (D.candidatos || []).slice().sort((a, b) => (a.grupo === b.grupo ? 0 : a.grupo === 'cristiano' ? -1 : 1) || b.ratio_cuartil - a.ratio_cuartil);
-    return `<details class="panel estr-bloque ig-toggle"><summary><span class="panel-num">Estratégico · interno</span><b>¿Su voto sigue a las iglesias cristianas?</b><span class="ig-chip ig-${v.tono}">${dec(propio.ratio_cuartil)}×</span></summary>
+    return `<details class="panel estr-bloque ig-toggle"><summary><span class="panel-num">Estratégico · interno</span><b>¿Tu voto sigue a las iglesias cristianas?</b><span class="ig-chip ig-${v.tono}">${dec(propio.ratio_cuartil)}×</span></summary>
       <p class="ig-veredicto">${esc(v.txt)}</p>${comparada(D, propio)}
-      <p class="helper">Concejo de Bogotá 2023, puesto por puesto. Se miden los templos cristianos no católicos cerca de cada puesto (${pu.con_coordenada_y_votos || ''} puestos; ${pu.no_catolicas_1k?.puestos_con_cero ?? '—'} no tienen ninguno a 1 km) y se compara cuánto de la votación del puesto se llevó cada candidato. La comparación con otros cristianos y con candidatos de control dice si es un rasgo suyo o de la geografía de la ciudad.</p>
+      <p class="helper">Concejo de Bogotá 2023, puesto por puesto. Se miden los templos cristianos no católicos cerca de cada puesto (${pu.con_coordenada_y_votos || ''} puestos; ${pu.no_catolicas_1k?.puestos_con_cero ?? '—'} no tienen ninguno a 1 km) y se compara cuánto de la votación del puesto se llevó cada candidato. La comparación con otros cristianos y con candidatos de control dice si es un rasgo tuyo o de la geografía de la ciudad.</p>
       <div class="ig-tabla"><table><thead><tr><th>Candidatura</th><th>Grupo</th><th>Más iglesias vs menos</th><th>Rangos (ρ)</th><th>Por templo, con estrato</th></tr></thead><tbody>${orden.map(fila).join('')}</tbody></table></div>
       <p class="helper"><b>Más iglesias vs menos:</b> su participación en el 25 % de puestos con más templos cerca dividida por la del 25 % con menos (sin controlar estrato), con el intervalo del 95 %. <b>Por templo:</b> cuánto cambia su participación (en % de su promedio) por cada templo no católico más a 1 km, con católicos y estrato controlados; ✓ = el intervalo no incluye cero.</p>
       <p class="helper">⚠ ${esc(m.regla || 'Describe el territorio de los puestos, nunca a los votantes.')} Templos de OpenStreetMap: contra el catastro de Bogotá aparece ${dec(m.cobertura_osm_vs_catastro?.no_catolica?.pct, 0)} % de los templos no católicos notables, y muchas iglesias evangélicas funcionan en locales que ningún mapa registra, así que la medida se queda corta justo donde más importa; ${dec(pu.pct_validos_cubiertos, 1)} % de los votos válidos quedan en puestos con coordenada.</p>
@@ -117,13 +117,13 @@
     const redes = [...new Set(C.grandes.map(g => g.red))];
     const filas = C.coinc.slice(0, 12).map(x => `<tr><td class="ig-n">${x.n}</td><td>${esc(nomIg(x.nombre))}<small>${esc(x.loc)}</small></td><td><b>${dec(x.ratio)}×</b></td><td>${nf(x.v)}</td></tr>`).join('');
     return `<div class="panel estr-bloque ig-mapa-bloque"><span class="panel-num">Estratégico · iglesias de barrio</span>
-      <h3>¿En qué iglesias pequeñas coincide su voto?</h3>
-      <p class="ig-veredicto">De ${C.pequenas} iglesias cristianas de barrio que tiene el mapa de Bogotá, en <b>${C.coinc.length}</b> su votación al Concejo 2023 en los puestos a ${RADIO} m rinde al menos ${dec(UMBRAL, 1)} veces su promedio de la ciudad, con ${MIN_VOTOS} votos o más. Son las puertas naturales: comunidades pequeñas en barrios donde usted ya tiene votos.</p>
+      <h3>¿En qué iglesias pequeñas coincide tu voto?</h3>
+      <p class="ig-veredicto">De ${C.pequenas} iglesias cristianas de barrio que tiene el mapa de Bogotá, en <b>${C.coinc.length}</b> tu votación al Concejo 2023 en los puestos a ${RADIO} m rinde al menos ${dec(UMBRAL, 1)} veces tu promedio de la ciudad, con ${MIN_VOTOS} votos o más. Son las puertas naturales: comunidades pequeñas en barrios donde ya tienes votos.</p>
       <div class="ig-mapa-cols"><div><div class="ig-mapa" id="igMapa"></div>
-      <div class="ig-ley"><span><i class="pu bajo"></i>puesto donde rinde menos que su promedio</span><span><i class="pu alto"></i>donde rinde más</span><span><i class="ig peq"></i>iglesia de barrio</span><span><i class="ig num">1</i>coincide con su voto</span><span><i class="ig gra"></i>red grande, de otros</span></div></div>
-      <div><table class="ig-coinc"><thead><tr><th>#</th><th>Iglesia</th><th>Rinde</th><th>Sus votos</th></tr></thead><tbody>${filas || '<tr><td colspan="4">Ninguna iglesia pequeña pasa el umbral.</td></tr>'}</tbody></table></div></div>
-      <p class="helper"><b>Rinde:</b> su participación en los puestos a ${RADIO} m de la iglesia dividida por su participación en toda la ciudad (${dec(C.media * 100, 2)} % de los votos válidos). <b>Sus votos:</b> los que sacó en esos puestos. En gris, las redes grandes que tienen estructura electoral propia y no son terreno a disputar: ${esc(redes.join(' · '))}.</p>
-      <p class="helper">⚠ Describe el territorio, no a las personas: que haya una iglesia cerca de un puesto donde usted saca votos no dice que quienes van a esa iglesia votaron por usted. Las iglesias salen de OpenStreetMap, que registra una parte: muchas congregaciones funcionan en locales que ningún mapa tiene.</p></div>`;
+      <div class="ig-ley"><span><i class="pu bajo"></i>puesto donde rindes menos que tu promedio</span><span><i class="pu alto"></i>donde rindes más</span><span><i class="ig peq"></i>iglesia de barrio</span><span><i class="ig num">1</i>coincide con tu voto</span><span><i class="ig gra"></i>red grande, de otros</span></div></div>
+      <div><table class="ig-coinc"><thead><tr><th>#</th><th>Iglesia</th><th>Rinde</th><th>Tus votos</th></tr></thead><tbody>${filas || '<tr><td colspan="4">Ninguna iglesia pequeña pasa el umbral.</td></tr>'}</tbody></table></div></div>
+      <p class="helper"><b>Rinde:</b> tu participación en los puestos a ${RADIO} m de la iglesia dividida por tu participación en toda la ciudad (${dec(C.media * 100, 2)} % de los votos válidos). <b>Tus votos:</b> los que sacaste en esos puestos. En gris, las redes grandes que tienen estructura electoral propia y no son terreno a disputar: ${esc(redes.join(' · '))}.</p>
+      <p class="helper">⚠ Describe el territorio, no a las personas: que haya una iglesia cerca de un puesto donde sacas votos no dice que quienes van a esa iglesia votaron por ti. Las iglesias salen de OpenStreetMap, que registra una parte: muchas congregaciones funcionan en locales que ningún mapa tiene.</p></div>`;
   }
   function pintarMapa(C) {
     const el = document.getElementById('igMapa'); if (!el || !global.L) return;
@@ -140,9 +140,9 @@
     C.igl.filter(x => x.grande).forEach(x => L.circleMarker([x.lat, x.lon], { radius: 5, color: '#fff', weight: 1.5, fillColor: '#8a8f96', fillOpacity: .9 })
       .bindTooltip(`${esc(x.nombre)}<br>Red grande: ${esc(x.red)}`).addTo(m));
     C.igl.filter(x => !x.grande && !x.n).forEach(x => L.circleMarker([x.lat, x.lon], { radius: 4.5, color: '#fff', weight: 1.2, fillColor: '#ef705d', fillOpacity: .85 })
-      .bindTooltip(`${esc(nomIg(x.nombre))}${x.val ? `<br>${nf(x.v)} votos suyos a ${RADIO} m · rinde ${dec(x.ratio)}×` : ''}`).addTo(m));
+      .bindTooltip(`${esc(nomIg(x.nombre))}${x.val ? `<br>${nf(x.v)} votos tuyos a ${RADIO} m · rinde ${dec(x.ratio)}×` : ''}`).addTo(m));
     C.coinc.forEach(x => L.marker([x.lat, x.lon], { icon: L.divIcon({ className: 'ig-pin', html: `<span>${x.n}</span>`, iconSize: [24, 24], iconAnchor: [12, 12] }), zIndexOffset: 1000 })
-      .bindTooltip(`<b>${esc(nomIg(x.nombre))}</b><br>${esc(x.loc)}<br>${nf(x.v)} votos suyos a ${RADIO} m · rinde ${dec(x.ratio)}×`).addTo(m));
+      .bindTooltip(`<b>${esc(nomIg(x.nombre))}</b><br>${esc(x.loc)}<br>${nf(x.v)} votos tuyos a ${RADIO} m · rinde ${dec(x.ratio)}×`).addTo(m));
     /* Leaflet mide su caja al crearse, y la vista de estrategia termina de
        armarse después: se reencuadra a los puestos con votos cada vez que la
        caja cambia de tamaño, y una vez más por si acaso. */

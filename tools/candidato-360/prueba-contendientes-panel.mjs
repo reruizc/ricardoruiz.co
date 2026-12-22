@@ -129,7 +129,7 @@ try {
   ok(!L?.rivales.some(r => r.nombre.startsWith('SAUL')), 'el de ASI (450 < 500) no pasa el umbral');
   ok(L?.esc?.estado === 'abierta' && L.esc.puesto === 3 && L.esc.distancia === 400 && L.esc.k === 1, `escalera: 3.ª de su lista, a 400 votos del último elegido (${JSON.stringify(L?.esc)})`);
   ok(await p.$eval('#kPlano svg', s => s.querySelectorAll('circle.k-punto').length) === enPlano, 'el plano pinta un punto por rival del índice');
-  ok(await p.$eval('#kPlano svg', s => !!s.querySelector('.k-usted') && /usted/.test(s.textContent)), 'la columna de su familia va marcada «usted»');
+  ok(await p.$eval('#kPlano svg', s => !!s.querySelector('.k-usted') && /tú/.test(s.querySelector('.k-usted-t')?.textContent || '')), 'la columna de su familia va marcada «tú»');
   ok(/3\.º, a 400 votos/.test(await p.textContent('#kEscaleraCopy')), 'la escalera lo dice en texto');
   ok(await p.$$eval('#kFilas tr', t => t.length) === L?.rivales.length, 'la tabla trae a todos los rivales');
   await p.click('.k-tabla th[data-orden="nombre"]');
@@ -138,7 +138,7 @@ try {
   await p.click('#kPlano circle[data-key]');
   await p.waitForFunction(() => !document.getElementById('kFichaSec').classList.contains('hidden'));
   const ficha = await p.textContent('#kFicha');
-  ok(/Historial electoral/.test(ficha) && /Frente a usted/.test(ficha), 'la ficha abre con historial y la lectura frente a usted');
+  ok(/Historial electoral/.test(ficha) && /Frente a ti/.test(ficha), 'la ficha abre con historial y la lectura frente a ti');
   await p.click('#kFilas tr[data-key]');   /* orden por nombre: la primera es Ana, fuente A */
   await p.waitForFunction(() => /meta de su lista/i.test(document.getElementById('kFichaMeta').textContent), null, { timeout: 15000 }).catch(() => {});
   ok(/meta de su lista/i.test(await p.textContent('#kFichaMeta')), 'la ficha de una elegida trae la meta de su lista, con la misma cuenta de la meta propia');
@@ -162,7 +162,7 @@ try {
   await p.fill('#kBuscar', 'Camila Torres Díaz');
   await p.click('#kLibre');
   await p.waitForFunction(() => /Camila Torres Díaz/.test(document.getElementById('kFilas').textContent), null, { timeout: 20000 }).catch(() => {});
-  ok(/Camila Torres Díaz/.test(await p.textContent('#kFilas')) && /Lo agregó usted/.test(await p.textContent('#kFilas')), 'agregada solo con el nombre: aparece en la lista, sellada «Lo agregó usted»');
+  ok(/Camila Torres Díaz/.test(await p.textContent('#kFilas')) && /Lo agregaste tú/.test(await p.textContent('#kFilas')), 'agregada solo con el nombre: aparece en la lista, sellada «Lo agregaste tú»');
   ok(await p.evaluate(t => JSON.parse(localStorage.getItem(`c360-cont-agregados:prueba@ejemplo.co:${t}`) || '[]').some(a => a.nombre === 'Camila Torres Díaz' && !a.slug), TERR), 'y vive en el navegador, sin slug');
   ok(conocidosPost.length === 1, 'recalcular el mismo día no vuelve a escribir en el worker');
   /* CAPTURAS=<carpeta> guarda la página para revisarla a ojo. */

@@ -18,10 +18,10 @@ dos dibujados a mano en el mismo estilo (assets/candidato-360/brief/*.svg).
 
 Identidad: la de Candidato 360 (papel, azul noche, verde azulado, coral), no
 el sistema visual v2 oscuro del sitio. Helvetica Neue del repo; Syne solo en
-el nombre. Los precios salen de la escalera de candidato-360-brief.html
-(BASE_LISTA 300.000 × factor por corporación; completo 1.100.000 de lista)
-MÁS el 20 % que Ricardo pidió para el brief el 26-oct-2026 (SUBIDA). La
-página candidato-360-brief.html todavía no lleva esa subida.
+el nombre. Los precios salen de candidato-360-precios.js, la ÚNICA tabla de
+precios del producto (13-dic-2026): cuatro niveles con todo el tablero, la
+escucha de redes como añadido y el acompañamiento por cotización. Este script
+la lee con Node, así que el PDF no puede decir otra cifra que la plataforma.
 
     python3 tools/candidato-360/brief-comercial/build.py
 
@@ -29,6 +29,8 @@ Salida: assets/candidato-360/Candidato-360-brief-comercial.pdf (público, lo
 sirve GitHub Pages).
 """
 import os
+import json
+import subprocess
 import datetime
 from weasyprint import HTML
 
@@ -42,14 +44,15 @@ _MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
 _hoy = datetime.date.today()
 FECHA = f"{_MESES[_hoy.month - 1].capitalize()} de {_hoy.year}"
 
-# ── Precios «desde» por corporación: escalera del brief vigente (tamaño 1,0) ──
-BASE_LISTA, COMPLETO_LISTA = 300_000, 1_050_000   # 1.100.000 con escucha de dos lecturas, que pasó a «Próximamente» (3-nov-2026)
-SUBIDA = 1.2   # +20 % sobre la escalera del brief web (26-oct-2026)
-FACTOR = [("Junta Administradora Local", 1.0), ("Concejo", 1.4), ("Alcaldía", 1.8),
-          ("Asamblea", 2.4), ("Gobernación", 3.0)]
-cop = lambda n: "$" + f"{round(n / 10_000) * 10_000:,}".replace(",", ".")
-PRECIOS = [(c, cop(BASE_LISTA * f * SUBIDA), cop(COMPLETO_LISTA * f * SUBIDA)) for c, f in FACTOR]
-DESDE = cop(BASE_LISTA * SUBIDA)
+# ── Precios: la tabla única del producto, leída de candidato-360-precios.js ──
+_P = json.loads(subprocess.run(
+    ["node", "-e", "const P=require('./candidato-360-precios.js');console.log(JSON.stringify({niveles:P.NIVELES,escucha:P.ESCUCHA,prueba:P.PRUEBA_DIAS}))"],
+    cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+cop = lambda n: "$" + f"{int(n):,}".replace(",", ".")
+NIVELES = _P["niveles"]
+DESDE = cop(NIVELES[0]["mensual"])
+ESCUCHA_A, ESCUCHA_B = cop(_P["escucha"]["1"]), cop(_P["escucha"]["3"])
+PRUEBA_DIAS = _P["prueba"]
 IMG = lambda n: f"file://{ROOT}/assets/candidato-360/{n}"
 
 CSS = f"""
@@ -115,6 +118,8 @@ tbody tr:nth-child(even) td{{background:#fffdf8}}
 .forma em{{display:block;font:700 8pt HN;font-style:normal;color:#ef705d;margin-bottom:2mm}}
 .forma p{{margin:0;font-size:8.2pt;line-height:1.4;color:#3a4a5c}} .forma.star p{{color:#dfe8ea}}
 .tabla-precios td:nth-child(2),.tabla-precios td:nth-child(3){{font-weight:700;color:#102b46;white-space:nowrap}}
+.tabla-precios .quien{{font-size:7.6pt;line-height:1.3;color:#5b6b7b;font-weight:400}}
+.lam6 .tabla-precios td{{padding-top:1.6mm;padding-bottom:1.6mm}} .lam6 .formas{{margin:3mm 0 2mm}} .lam6 .forma{{padding:2.6mm 3mm}} .lam6 .forma p{{font-size:7.8pt;line-height:1.32}} .lam6 .lead{{margin-bottom:0}} .lam6 .pasos-v li{{margin-bottom:1.6mm}} .nota-precios{{font-size:7.8pt;line-height:1.4;color:#5b6b7b;margin:0 0 3mm}}
 .pasos-v{{counter-reset:n;margin:0;padding:0;list-style:none}}
 .pasos-v li{{position:relative;padding:0 0 0 11mm;margin:0 0 3.2mm;font-size:9pt;line-height:1.42;color:#3a4a5c}}
 .pasos-v li b{{color:#102b46}}
@@ -189,7 +194,7 @@ VENTAJAS = [
      "<b>Seguridad, empleo, contratos y normas</b> de su territorio, actualizados cada mes, y la prensa en su correo cada tres días."),
     ("Precio",
      "Cotización por demo; sin cifras públicas.",
-     f"<b>Publicado, por mes y por módulos</b>, desde {DESDE}. Se cancela cuando quiera."),
+     f"<b>Publicado y con un solo precio</b> según tu candidatura, desde {DESDE} al mes. Se cancela cuando quieras."),
 ]
 
 
@@ -204,8 +209,8 @@ def ventajas_html():
 
 
 def precios_html():
-    filas = "".join(f"<tr><td>{c}</td><td>{b}</td><td>{f}</td></tr>" for c, b, f in PRECIOS)
-    return f'<table class="tabla-precios"><thead><tr><th>Corporación</th><th>Base, desde</th><th>Completo, desde</th></tr></thead><tbody>{filas}</tbody></table>'
+    filas = "".join(f"<tr><td><b>{n['id']} · {n['nombre']}</b><br><span class=\"quien\">{n['quien']}</span></td><td>{cop(n['mensual'])}</td><td>{cop(n['campana'])}</td></tr>" for n in NIVELES)
+    return f'<table class="tabla-precios"><thead><tr><th>Nivel y para quién</th><th>Al mes</th><th>Campaña completa</th></tr></thead><tbody>{filas}</tbody></table>'
 
 
 PIE = f'<div class="pie"><span><b>Candidato 360</b> · ricardoruiz.co/candidato-360.html · hola@ricardoruiz.co</span><span>Brief comercial · {FECHA}</span></div>'
@@ -300,30 +305,31 @@ HTML_DOC = f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><style
   {PIE}
 </div>
 
-<div class="lam">
-  <div class="cab"><div class="marca">Candidato <b>360</b></div><div class="ojo">Lámina 6 de 6 · Planes y cómo empezar</div></div>
+<div class="lam lam6">
+  <div class="cab"><div class="marca">Candidato <b>360</b></div><div class="ojo">Lámina 6 de 6 · Precios y cómo empezar</div></div>
   <div class="top"><div>
-    <h2><span>Planes</span>Un precio por mes. Sin contratos largos.</h2>
-    <p class="lead">La base incluye el mapa, la meta, el electorado y las firmas. Cada módulo se suma aparte y se activa o se quita cualquier mes. El precio escala con la corporación y con el tamaño del territorio.</p>
+    <h2><span>Precios</span>Un solo precio, según tu candidatura.</h2>
+    <p class="lead">No hay paquetes que armar: todos los niveles traen el tablero completo. El nivel sale de a qué te lanzas y del tamaño de tu territorio, y la plataforma lo calcula sola con el censo electoral.</p>
   </div><img src="{IMG('fases/dia.webp')}" alt=""></div>
   <div class="planes">
     <div>
-      <div class="formas">
-        <div class="forma"><b>Esencial</b><em>Base + briefing</em><p>Para arrancar con el territorio claro y la meta puesta, con su territorio en el correo cada tres días.</p></div>
-        <div class="forma star"><b>Con escucha</b><em>El más elegido</em><p>La base, el briefing y la escucha social una vez al día en X, Instagram, TikTok y Facebook.</p></div>
-        <div class="forma"><b>Completo</b><em>Todo el tablero</em><p>Briefing, escucha con sentimiento, arquetipos, endoso, estrategia y acciones, en un solo lugar.</p></div>
-      </div>
       {precios_html()}
-      <small>Pesos colombianos por mes, IVA incluido, para el territorio más pequeño de cada corporación; una ciudad o un departamento grande sube hasta 1,6 veces. Precios de lista a {FECHA.lower()}; la cotización exacta se arma en la plataforma.</small>
+      <div class="formas">
+        <div class="forma"><b>Campaña completa</b><em>Pagas ocho meses</em><p>Un solo pago y lo usas hasta el día de la elección, el 31 de octubre de 2027.</p></div>
+        <div class="forma star"><b>Escucha de redes</b><em>Añadido aparte</em><p>Las cuatro redes, una vez al día: + {ESCUCHA_A} al mes (niveles 1 y 2) o + {ESCUCHA_B} (3 y 4).</p></div>
+        <div class="forma"><b>Acompañamiento</b><em>Por cotización</em><p>Ricardo o alguien de su equipo revisa tu tablero contigo. Cupo limitado.</p></div>
+      </div>
+      
     </div>
     <div>
       <div class="h3">Cómo empezar</div>
       <ol class="pasos-v">
-        <li><b>Entre con su nombre.</b> La búsqueda es abierta: vea su historial, el mapa de su votación y su meta antes de pagar.</li>
-        <li><b>Arme su candidatura.</b> Diga a qué se lanza, con qué aval y en qué territorio. Puede hacerlo sin cuenta.</li>
-        <li><b>Active el acceso.</b> Una cuenta se vincula a un solo candidato. La corporación y el territorio sí se ajustan cuando quiera.</li>
-        <li><b>La primera semana.</b> Escriba sus ideas de campaña y conecte sus redes: el primer briefing llega a los tres días.</li>
+        <li><b>Entra con tu nombre.</b> La búsqueda es abierta: mira tu historial, el mapa de tu votación y tu meta antes de pagar.</li>
+        <li><b>Arma tu candidatura.</b> Di a qué te lanzas, con qué aval y en qué territorio. Puedes hacerlo sin cuenta.</li>
+        <li><b>Pruébalo o actívalo.</b> {PRUEBA_DIAS} días gratis, sin tarjeta. Una cuenta se vincula a una sola candidatura; la corporación y el territorio sí los ajustas cuando quieras.</li>
+        <li><b>La primera semana.</b> Recorre tu punto de partida y enciende el briefing: el primero llega a los tres días.</li>
       </ol>
+      <p class="nota-precios">Pesos colombianos, IVA incluido. Mes a mes, sin permanencia. Varias candidaturas: 25% menos desde 10 y 40% menos desde 30. Precios a {FECHA.lower()}.</p>
       <div class="contacto"><b>ricardoruiz.co/candidato-360.html</b><br>hola@ricardoruiz.co · WhatsApp +57 324 303 6767<br><small>Agende 30 minutos: calendar.app.google/PGDbTQfmNmtgPud8A</small></div>
     </div>
   </div>

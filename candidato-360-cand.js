@@ -17,7 +17,7 @@
   const leer = s => { try { return s().getItem(LLAVE); } catch { return null; } };
   const valido = v => /^\d{1,2}$/.test(v || '') && Number(v) >= 1 ? Number(v) : 0;
   let n = valido(new URLSearchParams(location.search).get('cand')) || valido(leer(() => sessionStorage)) || valido(leer(() => localStorage)) || 1;
-  let cupo = 1, lista = [];
+  let cupo = 1, lista = [], siguiente = 0, conPago = false;
   const esc = s => String(s ?? '').replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
 
   function recordar() {
@@ -28,13 +28,15 @@
   function recibir(d) {
     cupo = Number(d?.cupo) || 1; lista = Array.isArray(d?.candidaturas) ? d.candidaturas : [];
     n = Number(d?.cand) || 1;
+    /* La que sigue puede pasar del cupo: es otra candidatura que se paga aparte. */
+    siguiente = Number(d?.siguiente) || 0; conPago = !!d?.sigueConPago;
     recordar();
   }
   const url = path => n > 1 && path.startsWith('/c360/') ? `${path}${path.includes('?') ? '&' : '?'}cand=${n}` : path;
   /* Para las llaves del navegador que van por cuenta y no por candidatura. */
   const sufijo = () => n > 1 ? `#${n}` : '';
-  const varias = () => cupo > 1;
-  function libre() { for (let i = 1; i <= cupo; i++) if (!lista.some(c => c.n === i)) return i; return 0; }
+  const varias = () => cupo > 1 || n > 1 || (siguiente > 0 && lista.length > 0);
+  function libre() { if (siguiente) return siguiente; for (let i = 1; i <= cupo; i++) if (!lista.some(c => c.n === i)) return i; return 0; }
   const CORP = { jal: 'JAL', concejo: 'Concejo', alcaldia: 'Alcaldía', asamblea: 'Asamblea', gobernacion: 'Gobernación' };
   const tit = s => String(s || '').toLowerCase().replace(/(^|[\s(\-.])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y) /g, m => m.toLowerCase());
   const detalle = c => [CORP[c.corp], tit(c.lugar)].filter(Boolean).join(' · ');
@@ -46,7 +48,7 @@
     return `<select class="nav-cand" aria-label="Candidatura abierta" onchange="C360Cand.ir(this.value)">` +
       (aca ? '' : `<option value="${n}" selected>Candidatura nueva</option>`) +
       lista.map(c => `<option value="${c.n}"${c.n === n ? ' selected' : ''}>${esc(etiqueta(c))}</option>`).join('') +
-      (nueva && aca ? `<option value="${nueva}">+ Agregar candidatura</option>` : '') + '</select>';
+      (nueva && aca ? `<option value="${nueva}">+ Agregar candidatura${conPago ? ' (se paga aparte)' : ''}</option>` : '') + '</select>';
   }
   /* Cambiar recarga la página: así no queda en memoria nada de la anterior. */
   function ir(valor) {
@@ -58,5 +60,5 @@
   est.textContent = '.nav-cand{font:600 13px Manrope,sans-serif;max-width:270px;padding:7px 10px;border:1px solid rgba(16,34,56,.28);background:#fffdf8;color:#102238;border-radius:0;cursor:pointer;text-overflow:ellipsis}@media(max-width:700px){.nav-cand{max-width:46vw}}';
   document.head.append(est);
 
-  global.C360Cand = { url, recibir, selector, ir, sufijo, varias, libre, etiqueta, get n() { return n; }, get cupo() { return cupo; }, get lista() { return lista; } };
+  global.C360Cand = { url, recibir, selector, ir, sufijo, varias, libre, etiqueta, get n() { return n; }, get conPago() { return conPago; }, get cupo() { return cupo; }, get lista() { return lista; } };
 })(window);

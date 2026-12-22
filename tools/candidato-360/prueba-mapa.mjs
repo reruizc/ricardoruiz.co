@@ -148,7 +148,7 @@ const pruebas = [
     r.censo.pintados >= 2 && r.censo.filas.length >= 2],
   ['el reparto sigue el tamaño del censo (Chapinero Occidental pesa más que Belalcázar)',
     /Chapinero Occidental/i.test(r.censo.filas[0] || '') && /Belalcazar/i.test(r.censo.filas[1] || '')],
-  ['y la nota avisa que eso es censo, no apoyo', /censo electoral/i.test(r.censo.nota) && /no dónde ya votaron por usted/i.test(r.censo.nota)],
+  ['y la nota avisa que eso es censo, no apoyo', /censo electoral/i.test(r.censo.nota) && /no dónde ya votaron por ti/i.test(r.censo.nota)],
   ['sin errores de JavaScript', errores.length === 0],
 ];
 for (const [t, ok] of pruebas) console.log(`${ok ? '✓' : '✗'} ${t}`);

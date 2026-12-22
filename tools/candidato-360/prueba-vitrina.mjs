@@ -76,7 +76,7 @@ const pruebas = [
   ['la búsqueda muestra los nombres', r.resultados.length >= 1 && /RICARDO ESTEBAN RUIZ/.test(r.resultados[0])],
   ['los resultados están nítidos y son clicables', r.nitidos === true],
   ['ya no hay muro encima de la búsqueda', r.sinMuroEncima === true],
-  ['la vitrina explica qué falta sin tapar nada', /Búsquese/.test(r.avisoVitrina)],
+  ['la vitrina explica qué falta sin tapar nada', /Búscate/.test(r.avisoVitrina)],
   ['seleccionar un candidato entra a su pantalla', JSON.stringify(r.pantalla) === '["candidateRoute"]'],
   ['seleccionar no dispara el muro', r.paywallAbierto === false],
   ['se ve su nombre y su historial', /RICARDO ESTEBAN RUIZ/.test(r.nombreEnPantalla) && /2 candidaturas/.test(r.historialEnPantalla)],

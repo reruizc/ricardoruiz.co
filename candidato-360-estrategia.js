@@ -23,7 +23,7 @@
 
    No toca el DOM. En Node se usa pasándole `banco` y las lecturas a `evaluar`. */
 (function (global) {
-  const BANCO_URL = 'candidato-360-data/estrategia-banco.json?v=20261026-diad';
+  const BANCO_URL = 'candidato-360-data/estrategia-banco.json?v=20261214';
   const ARRAIGO_URL = 'candidato-360-data/arraigo-concejo-bogota-2023.json?v=20261019';
   /* Corporaciones que se leen con arquetipos de ciudad. Una asamblea o una
      gobernación se juegan en todo el departamento y los arquetipos son de una
@@ -205,15 +205,15 @@
     if (corp === 'jal') return { lectura: 'barrio', medida: false, oficio: true, ...TEXTO_FIGURA.barrio,
       texto: 'La JAL se elige en la localidad: el trabajo es de barrio. Es criterio de oficio, porque el arraigo todavía solo está medido para el Concejo de Bogotá 2023.' };
     return { lectura: 'sin-medida', medida: false, principios: [], fichas: [],
-      texto: 'El arraigo —cuánto de su voto es de base propia de barrio— solo está medido para el Concejo de Bogotá 2023. Sin él no inclinamos la estrategia hacia la ciudad ni hacia el barrio.' };
+      texto: 'El arraigo —cuánto de tu voto es de base propia de barrio— solo está medido para el Concejo de Bogotá 2023. Sin él no inclinamos la estrategia hacia la ciudad ni hacia el barrio.' };
   }
   const TEXTO_FIGURA = {
     figura: { nombre: 'Figura de ciudad', principios: ['A1', 'A7'], fichas: ['T1', 'T20', 'T22'],
-      texto: 'Su voto se reparte por toda la ciudad y casi no es de base propia de barrio: la estrategia es reputación de ciudad —publicidad del nombre y toma de posición—, no feudos.' },
+      texto: 'Tu voto se reparte por toda la ciudad y casi no es de base propia de barrio: la estrategia es reputación de ciudad —publicidad del nombre y toma de posición—, no feudos.' },
     barrio: { nombre: 'Trabajo de barrio', principios: ['A7'], fichas: ['T21', 'R3.1', 'R3.2'],
-      texto: 'Una parte grande de su voto es de base propia en sus barrios: el trabajo es presencia, crédito visible y rendición de cuentas donde ya lo conocen.' },
+      texto: 'Una parte grande de tu voto es de base propia en tus barrios: el trabajo es presencia, crédito visible y rendición de cuentas donde ya te conocen.' },
     mixto: { nombre: 'Entre figura y barrio', principios: ['A1', 'A7'], fichas: ['T20', 'T21'],
-      texto: 'Su arraigo está cerca del de la ciudad: tiene base de barrio y voto disperso a la vez. Sirven las dos cosas, reputación de ciudad y presencia donde ya es fuerte.' },
+      texto: 'Tu arraigo está cerca del de la ciudad: tienes base de barrio y voto disperso a la vez. Sirven las dos cosas, reputación de ciudad y presencia donde ya eres fuerte.' },
   };
 
   /* ── 6. La competencia dentro de su lista ────────────────────────────────
@@ -237,13 +237,13 @@
       return { ...base, lista: e.lista, curules: e.k, usted: u ? { puesto: u.puesto, votos: u.votos, elegido: u.elegido } : null, distancia: e.distancia,
         principal: principal ? { nombre: principal.nombre, votos: principal.votos, puesto: principal.puesto, elegido: principal.elegido } : null,
         internos: internos.slice(0, 5).map(f => ({ nombre: f.nombre, votos: f.votos, puesto: f.puesto, elegido: f.elegido })), presion,
-        texto: 'Lista abierta con voto preferente: el rival principal está en su propia lista. La reputación personal decide quién entra.' };
+        texto: 'Lista abierta con voto preferente: el rival principal está en tu propia lista. La reputación personal decide quién entra.' };
     }
     if (e.estado === 'cerrada') return { ...base, lista: e.lista, curules: e.k, texto: 'Lista cerrada: el orden lo fija el partido y el voto personal no decide la curul. Pesan el renglón y la fuerza de la lista.' };
     if (e.estado === 'uninominal') return { ...base, fichas: [], rivales: (plano || []).slice(0, 3).map(r => ({ nombre: r.nombre, nivel: r.nivel, votos: r.votos })), texto: 'Cargo uninominal: no hay lista; el rival está afuera.' };
-    if (e.estado === 'sin-partido') return { ...base, texto: 'Sin partido definido no hay lista contra la cual medirse. Cuando lo defina, aparece aquí.' };
-    if (e.estado === 'sin-lista') return { ...base, lista: e.partido, texto: 'Su partido no tuvo lista en 2023 en este territorio: no hay escalera con la cual compararse.' };
-    return { ...base, estado: 'sin-dato', fichas: [], texto: 'La competencia en su lista sale del panel de contendientes, que todavía no terminó de leer el registro.' };
+    if (e.estado === 'sin-partido') return { ...base, texto: 'Sin partido definido no hay lista contra la cual medirse. Cuando lo definas, aparece aquí.' };
+    if (e.estado === 'sin-lista') return { ...base, lista: e.partido, texto: 'Tu partido no tuvo lista en 2023 en este territorio: no hay escalera con la cual compararse.' };
+    return { ...base, estado: 'sin-dato', fichas: [], texto: 'La competencia en tu lista sale del panel de contendientes, que todavía no terminó de leer el registro.' };
   }
 
   /* ── 7. Las acciones de la fase ──────────────────────────────────────────
@@ -266,9 +266,9 @@
   function lugar(fig, arqs, lente) {
     const afin = arqs.filter(a => a.ratio != null && a.share >= .08).sort((a, b) => b.ratio - a.ratio)[0];
     const quien = { figura: 'Figura de ciudad', barrio: 'Candidatura de barrio', mixto: 'Entre figura de ciudad y candidatura de barrio' }[fig?.lectura] || '';
-    const de = lente === 'partido' ? 'su partido' : 'su votación';
-    if (!afin) return quien ? `${quien}.` : lente === 'ciudad' ? 'Sin votos propios en la ciudad todavía: la lectura es la de la ciudad entera.' : 'Sin un arquetipo donde se despegue: compite en toda la ciudad.';
-    const terreno = afin.ratio >= AFIN_ALTA ? `con su mejor terreno en «${afin.nombre}» (${veces(afin.ratio)} lo que pesa en el territorio)` : `sin un arquetipo donde ${de} se despegue`;
+    const de = lente === 'partido' ? 'tu partido' : 'tu votación';
+    if (!afin) return quien ? `${quien}.` : lente === 'ciudad' ? 'Sin votos propios en la ciudad todavía: la lectura es la de la ciudad entera.' : 'Sin un arquetipo donde se despegue: compites en toda la ciudad.';
+    const terreno = afin.ratio >= AFIN_ALTA ? `con tu mejor terreno en «${afin.nombre}» (${veces(afin.ratio)} lo que pesa en el territorio)` : `sin un arquetipo donde ${de} se despegue`;
     return quien ? `${quien}, ${terreno}.` : `${terreno.charAt(0).toUpperCase()}${terreno.slice(1)}.`;
   }
 
@@ -279,7 +279,7 @@
   function evaluar(e) {
     const banco = e.banco, F = fase(banco, e.fecha);
     const todaviaNo = motivo => ({ estado: 'todavia-no', motivo, fase: F, advertencias: banco.advertencias });
-    if (!e.ciudad) return todaviaNo('Los arquetipos —cómo vota cada barrio— existen por ahora para Bogotá, Medellín y Cartagena. Cuando existan para su ciudad, la estrategia se arma sola.');
+    if (!e.ciudad) return todaviaNo('Los arquetipos —cómo vota cada barrio— existen por ahora para Bogotá, Medellín y Cartagena. Cuando existan para tu ciudad, la estrategia se arma sola.');
     if (!CORP_CIUDAD.includes(e.corp)) return todaviaNo('La estrategia por arquetipos se arma para campañas de ciudad (Concejo, Alcaldía y JAL). Una campaña departamental se juega en todo el departamento y los arquetipos son de una ciudad: todavía no.');
     const L = e.L, LT = e.LT || e.L;
     if (!L?.total || !LT?.total) return todaviaNo('No pudimos cruzar la votación con los barrios de la ciudad.');

@@ -121,7 +121,7 @@
           menos: { alineada: .8, 'cruce-sur': .5, reparte: .3, alternativa: .4, partido: .7, 'poco-voto': .3, opinion: .4, figuras: .3 } },
         senses: 'heuristica',
         introVer: n => `Los ${n} barrios de Bogotá con puesto de votación propio y sus arquetipos de comportamiento electoral: una tipología para el Concejo y otra para la Alcaldía. Cada barrio es una mezcla; el color es el que manda.`,
-        toque: ' Toque un barrio para ver su ficha: qué arquetipo manda y con cuánto, cómo vota en cada corporación y qué significa para una campaña.',
+        toque: ' Toca un barrio para ver su ficha: qué arquetipo manda y con cuánto, cómo vota en cada corporación y qué significa para una campaña.',
         notaMapa: ' Bogotá va girada 90°, como en el resto del producto: el norte queda a la izquierda. En gris, los barrios sin puesto de votación propio.',
         ficha: null,
         campana: id => { const f = F[id] || {}; return { lema: f.lema, perfil: f.quien, decide: f.decide, oficio: f.oficio }; },
@@ -157,7 +157,7 @@
         alcaldia: { mas: { 'pragmatico-servicios': .6, 'guardian-funcional': .5, 'mediador-comunitario': .5, 'productivo-pragmatico': .3 },
           menos: { 'protesta-resolutiva': .9, 'gestor-vigilante': .6, 'defensor-territorial': .3 } },
         introVer: n => `Los ${n} barrios de la cartografía emocional de Cartagena, con sus ocho arquetipos. Cada barrio es una mezcla de los ocho: el color es el que manda.`,
-        notaMapa: ' El mapa abre sobre el casco urbano; las islas siguen ahí si aleja.',
+        notaMapa: ' El mapa abre sobre el casco urbano; las islas siguen ahí si alejas.',
         ficha: null, /* se asigna abajo */
         campana: id => { const f = F[id] || {}; return { lema: f.lema, perfil: f.perfil ? `${f.perfil}${f.edades ? ` (${f.edades} años)` : ''}` : '', decide: f.decide, enciende: f.sube, calma: f.baja, temas: (f.tematicas || []).slice(0, 3).map(([n, v]) => `${n} (${v}/5)`).join(', '), representativos: f.representativos }; },
       };
@@ -249,7 +249,7 @@
     const caja = $('aqModos');
     if (!X) { caja.classList.add('hidden'); return; }
     caja.classList.remove('hidden');
-    const ops = [['lectura', 'Su lectura', 'leer desde sus votos, su lado o la ciudad'], ['ver', 'Ver arquetipos', 'el mapa y la ficha de cada barrio'], ['sim', 'Simulación', 'mueva palancas y vea qué cambia']]
+    const ops = [['lectura', 'Tu lectura', 'leer desde tus votos, tu lado o la ciudad'], ['ver', 'Ver arquetipos', 'el mapa y la ficha de cada barrio'], ['sim', 'Simulación', 'mueve palancas y mira qué cambia']]
       .filter(([k]) => k !== 'sim' || X.sim !== false);
     caja.innerHTML = `<span class="rot">Ver</span>` + ops.map(([k, t, sub]) => `<button type="button" class="aq-lente" data-modo="${k}" aria-pressed="${S.modo === k}">${esc(t)}<small>${esc(sub)}</small></button>`).join('');
     caja.querySelectorAll('[data-modo]').forEach(b => b.addEventListener('click', () => usarModo(b.dataset.modo)));
@@ -292,7 +292,7 @@
   /* ═══ VER ARQUETIPOS ════════════════════════════════════════════════════ */
   function pintarVer() {
     const l = L();
-    $('aqVerIntro').textContent = X.introVer(Object.keys(X.B).length) + (X.toque || ' Toque un barrio para ver su ficha: qué arquetipo manda y con cuánto, cómo ha cambiado desde 2015, cómo ha votado y qué significa ese arquetipo para una campaña.');
+    $('aqVerIntro').textContent = X.introVer(Object.keys(X.B).length) + (X.toque || ' Toca un barrio para ver su ficha: qué arquetipo manda y con cuánto, cómo ha cambiado desde 2015, cómo ha votado y qué significa ese arquetipo para una campaña.');
     if (!l.geo) { $('aqVerMapa').classList.add('hidden'); $('aqVerNota').textContent = 'La cartografía de barrios no respondió.'; return; }
     $('aqVerControles').innerHTML = `<span class="rot">${X.cortes ? 'Corporación' : 'Año'}</span>${cortes().map(a => `<button type="button" class="aq-tog" data-ano="${a}" aria-pressed="${S.verAno === a}">${X.cortes ? esc(txtCorte(a)) : `${a} · ${X.nat[a]}`}</button>`).join('')}`;
     $('aqVerControles').querySelectorAll('[data-ano]').forEach(b => b.addEventListener('click', () => { S.verAno = b.dataset.ano; pintarVer(); }));
@@ -319,7 +319,7 @@
     if (nuevo) encuadrar(M.ver, M.verCapa);
     /* Leyenda: tocar un arquetipo pinta cuánto pesa en cada barrio. */
     const cuenta = domCount(a);
-    $('aqVerLeyenda').innerHTML = `<span class="rot">${pinta ? 'Pinta el peso de' : 'Toque uno para ver dónde pesa'}</span>` + ordenDe(a).map(id => `<button type="button" class="aq-ley" data-arq="${id}" aria-pressed="${pinta === id}"><i style="background:${color(id)}"></i>${esc(nombre(id))} <em>${cuenta[id] || 0}</em></button>`).join('') + (pinta ? '<button type="button" class="aq-ley" data-arq="">← volver al que manda</button>' : '');
+    $('aqVerLeyenda').innerHTML = `<span class="rot">${pinta ? 'Pinta el peso de' : 'Toca uno para ver dónde pesa'}</span>` + ordenDe(a).map(id => `<button type="button" class="aq-ley" data-arq="${id}" aria-pressed="${pinta === id}"><i style="background:${color(id)}"></i>${esc(nombre(id))} <em>${cuenta[id] || 0}</em></button>`).join('') + (pinta ? '<button type="button" class="aq-ley" data-arq="">← volver al que manda</button>' : '');
     $('aqVerLeyenda').querySelectorAll('[data-arq]').forEach(b => b.addEventListener('click', () => { S.verPinta = b.dataset.arq && b.dataset.arq !== S.verPinta ? b.dataset.arq : null; pintarVer(); }));
     $('aqVerNota').innerHTML = (pinta
       ? `Intensidad: cuánto pesa <b>${esc(nombre(pinta))}</b> en el ${X.mezcla} de cada barrio (${esc(txtCorte(a))}). El número junto a cada arquetipo es en cuántos barrios manda.`
@@ -330,7 +330,7 @@
   /* Sin barrio elegido: la ciudad y cómo usar el mapa. */
   function fichaCiudad() {
     const a = S.verAno, sh = share(a), cuenta = domCount(a);
-    return `<h4>${esc(X.nombre)} · ${esc(txtCorte(a))}</h4><p class="aq-v-sub">Toque un barrio en el mapa para ver su ficha completa.</p>
+    return `<h4>${esc(X.nombre)} · ${esc(txtCorte(a))}</h4><p class="aq-v-sub">Toca un barrio en el mapa para ver su ficha completa.</p>
       ${barra(sh)}<ul class="aq-lista">${orden(sh).map(([id, p]) => `<li><span class="pt" style="background:${color(id)}"></span><b>${pct(p)}</b><span>${esc(nombre(id))}</span><em>${cuenta[id] || 0} barrios</em></li>`).join('')}</ul>
       <p class="aq-v-nota">El porcentaje es el peso de cada arquetipo en el voto de la ciudad (ponderado por el volumen de cada barrio). ${X.cortes ? 'Es lectura observada de 2023.' : `${a} es ${X.nat[a]}.`}</p>`;
   }
@@ -548,7 +548,7 @@
     }).addTo(M.sim);
     if (nuevo) encuadrar(M.sim, M.simCapa);
     pintarResumenSim();
-    if (S.simSel && RS[S.simSel]) fichaSim(); else $('aqSimFicha').innerHTML = '<p class="vacio">Toque un barrio para comparar su perfil antes y después del escenario.</p>';
+    if (S.simSel && RS[S.simSel]) fichaSim(); else $('aqSimFicha').innerHTML = '<p class="vacio">Toca un barrio para comparar su perfil antes y después del escenario.</p>';
   }
 
   function pintarResumenSim() {
@@ -571,7 +571,7 @@
       if (Object.keys(v0).length) lente = `<div class="aq-sim-bloque"><h5>${esc(V.Voto)} en este escenario</h5>${tablaDelta(v0, v1)}</div>`;
     }
     $('aqSimResumen').innerHTML = !activo()
-      ? `<p class="aq-v-nota">Todas las palancas en cero: el mapa es ${X.cortes ? `la lectura de ${esc(txtCorte(base))}` : `el ${base} del estudio (${X.nat[base]})`} tal cual. Mueva una palanca o escoja un escenario.</p>`
+      ? `<p class="aq-v-nota">Todas las palancas en cero: el mapa es ${X.cortes ? `la lectura de ${esc(txtCorte(base))}` : `el ${base} del estudio (${X.nat[base]})`} tal cual. Mueve una palanca o escoge un escenario.</p>`
       : `<div class="aq-sim-cifras"><div><b>${cambian.length}</b><span>de ${propios.length} barrios con puesto de votación cambian de arquetipo dominante</span></div><div><b>${pct(votosCiudad / (totCiudad || 1))}</b><span>del voto de la ciudad vive en esos barrios</span></div></div>
         <div class="aq-sim-grid"><div class="aq-sim-bloque"><h5>${esc(X.nombre)}: antes y después</h5>${tablaDelta(c0, c1)}</div>${lente}
         <div class="aq-sim-bloque"><h5>Los movimientos</h5>${Object.entries(flujos).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => { const [x, y] = k.split('>'); return `<div class="fila"><span>${chip(x)} → ${chip(y)}</span><b>${n}</b></div>`; }).join('') || '<p class="aq-v-nota">Ningún barrio cambia de dominante: el escenario mueve los perfiles, pero no alcanza a voltear a nadie.</p>'}

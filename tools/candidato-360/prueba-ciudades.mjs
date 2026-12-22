@@ -149,8 +149,8 @@ await b.close();
 const pruebas = [
   ['el encuadre deja fuera el corregimiento sin votos', r.encuadre.ruralDentro === false && r.encuadre.anchoMapa < r.encuadre.anchoRural],
   ['si el panel se acomoda después, el mapa se vuelve a encuadrar', r.reencuadre.veces < 3],
-  ['en TOTAL el título pregunta dónde estuvo la votación', /¿Dónde estuvo su votación en MEDELLIN\?/.test(r.tituloTotal)],
-  ['en PROYECTADO pregunta dónde debería estar', /¿Dónde debería estar su votación en MEDELLIN\?/.test(r.tituloProyectado)],
+  ['en TOTAL el título pregunta dónde estuvo la votación', /¿Dónde estuvo tu votación en MEDELLIN\?/.test(r.tituloTotal)],
+  ['en PROYECTADO pregunta dónde debería estar', /¿Dónde debería estar tu votación en MEDELLIN\?/.test(r.tituloProyectado)],
   ['Medellín ya tiene barrios de verdad, no puntos de puestos', r.barrios.poligonos === 3 && r.barrios.esPoligono === true],
   ['cada puesto cayó en su barrio por coordenada', /El Triunfo/.test(r.barrios.filas[0] || '') && /400/.test(r.barrios.filas[0] || '') && /Pedregal/.test(r.barrios.filas[1] || '')],
   ['sin votos propios, el censo reparte la meta entre los tres barrios', r.censo.filas.length === 3 && /La Esperanza/.test(r.censo.filas[0] || '')],

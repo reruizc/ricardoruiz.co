@@ -16,7 +16,7 @@
 
    ⚠️ Regla de redacción: las capas 1 y 2 NO llevan cifras ni nombres propios
    de personas. Las cifras envejecen y los nombres exponen; eso lo pone la
-   capa 3 con dato publicado. Tono: usted, como el resto del CRM.
+   capa 3 con dato publicado. Tono: tú (tuteo neutro), como el resto del CRM.
    ═══════════════════════════════════════════════════════════════════════════ */
 (function (global) {
   'use strict';

@@ -35,19 +35,19 @@
     diad: () => $('crmDiaD'), contendientes: () => $('crmContendientes'), territorio: () => $('crmTerritorio'),
   };
   const NOMBRE_MODULO = { estrategia: '11 · Estrategia', mapa: '01 · Mapa de historial', meta: '02 · Objetivo de votos', briefing: '03 · Briefing', escucha: '04 · Escucha social',
-    arquetipos: '05 · Arquetipos', perfil: '06 · Perfil del votante', firmas: '07 · Firmas', endoso: '08 · Endoso de aliados', diad: '09 · El día de la elección', contendientes: '10 · Contendientes', territorio: '12 · Su territorio' };
+    arquetipos: '05 · Arquetipos', perfil: '06 · Perfil del votante', firmas: '07 · Firmas', endoso: '08 · Endoso de aliados', diad: '09 · El día de la elección', contendientes: '10 · Contendientes', territorio: '12 · Tu territorio' };
 
   const FASES = [
     { id: 'planeacion', nombre: 'Planeación', activa: true, cuando: 'Ahora',
-      que: 'De dónde parte: su historial, la meta de votos, el territorio, sus rivales y la estrategia.',
-      parrafo: 'Antes de salir a la calle hay que saber de dónde parte: dónde estuvieron sus votos, cuántos necesita, cómo vota cada barrio y contra quién compite. Con eso se escoge una estrategia, y la estrategia ordena todo lo demás. Esta fase no se cierra: se vuelve a ella cada vez que cambie algo grande, como el aval, la lista o un rival.',
+      que: 'De dónde partes: tu historial, la meta de votos, el territorio, tus rivales y la estrategia.',
+      parrafo: 'Antes de salir a la calle hay que saber de dónde partes: dónde estuvieron tus votos, cuántos necesitas, cómo vota cada barrio y contra quién compites. Con eso se escoge una estrategia, y la estrategia ordena todo lo demás. Esta fase no se cierra: se vuelve a ella cada vez que cambie algo grande, como el aval, la lista o un rival.',
       modulos: ['estrategia', 'partida', 'meta', 'arquetipos', 'perfil', 'contendientes', 'endoso', 'firmas', 'territorio', 'mapa'] },
     { id: 'posicionamiento', nombre: 'Posicionamiento', activa: true, cuando: 'Ahora · hasta el 28 de febrero de 2027',
-      que: 'El lugar que ocupa antes de la campaña: qué dice, a quién le habla y dónde se deja ver. La persuasión se hace temprano.',
-      parrafo: 'Hasta el 28 de febrero de 2027 se construye el lugar que usted ocupa en la cabeza del votante, antes de que empiece el ruido de la campaña. Lo que la gente piense de usted en marzo es, en buena parte, lo que pensará en octubre: en las últimas semanas la persuasión casi no mueve a nadie. Aquí se decide qué dice, a quién le habla primero y en qué barrios se deja ver; la escucha y el briefing le dicen si está funcionando.',
+      que: 'El lugar que ocupas antes de la campaña: qué dices, a quién le hablas y dónde te dejas ver. La persuasión se hace temprano.',
+      parrafo: 'Hasta el 28 de febrero de 2027 se construye el lugar que ocupas en la cabeza del votante, antes de que empiece el ruido de la campaña. Lo que la gente piense de ti en marzo es, en buena parte, lo que pensará en octubre: en las últimas semanas la persuasión casi no mueve a nadie. Aquí se decide qué dices, a quién le hablas primero y en qué barrios te dejas ver; la escucha y el briefing te dicen si está funcionando.',
       modulos: ['estrategia', 'briefing', 'escucha', 'territorio', 'arquetipos', 'contendientes'] },
     { id: 'campana', nombre: 'Campaña', activa: false, abre: '2027-03-01', cuando: '1 de marzo al 24 de septiembre de 2027',
-      que: 'Cerrar el aval y la lista, inscribirse (junio y julio) y movilizar a quien ya lo prefiere.',
+      que: 'Cerrar el aval y la lista, inscribirte (junio y julio) y movilizar a quien ya te prefiere.',
       modulos: ['estrategia', 'briefing', 'escucha', 'territorio', 'endoso', 'contendientes'] },
     { id: 'remate', nombre: 'Remate', activa: false, abre: '2027-09-25', cuando: '25 de septiembre al 23 de octubre de 2027',
       que: 'Concentrar la pauta y la presencia donde rinden: su efecto dura pocos días.',
@@ -185,7 +185,7 @@
     const n = String(FASES.indexOf(f) + 1).padStart(2, '0');
     const trae = f.modulos.filter(m => NOMBRE_MODULO[m]).map(m => NOMBRE_MODULO[m]);
     caja.innerHTML = `<div class="plan-intro"><img src="${IMG(f.id)}" alt="" width="600" height="400" onerror="this.remove()"><div><span class="kicker">Fase ${n} · ${esc(f.cuando)}</span><h2>${esc(f.nombre)}</h2><p>${esc(f.parrafo || f.que)}</p></div></div>`
-      + (f.activa ? '' : `<div class="plan-aviso" role="status"><b>Todavía no se abre.</b><span>Esta fase se abre el ${esc(fecha(f.abre))}. Lo que ve abajo es lo que va a traer${trae.length ? ` (${esc(trae.join(' · '))})` : ''}: por ahora no responde al clic.</span></div>`);
+      + (f.activa ? '' : `<div class="plan-aviso" role="status"><b>Todavía no se abre.</b><span>Esta fase se abre el ${esc(fecha(f.abre))}. Lo que ves abajo es lo que va a traer${trae.length ? ` (${esc(trae.join(' · '))})` : ''}: por ahora no responde al clic.</span></div>`);
     window.scrollTo({ top: 0, behavior: 'instant' });
     /* El mapa de Leaflet mide su caja al crearse: si estuvo oculto, se le avisa. */
     setTimeout(() => { window.dispatchEvent(new Event('resize')); window.reencuadrarMapas?.(); }, 0);

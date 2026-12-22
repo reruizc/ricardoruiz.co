@@ -150,7 +150,7 @@ const pruebas = [
   ['la tarjeta de perfil lleva a la página del electorado', r.enlacePerfil === 'candidato-360-electorado.html'],
   ['la tarjeta de perfil pondera el censo de sus puestos por sus votos', r.perfil.dato === '56,5 %' && r.perfil.boton],
   ['y compara contra el municipio, no contra el aire', /54,7 %|1,8 %|más mujeres que el promedio del municipio/.test(r.perfil.copy)],
-  ['el peso rural sale de la zona 99', /13,3 % de sus votos están en puestos rurales/.test(r.perfil.copy) && /5,2 % del censo del municipio/.test(r.perfil.copy)],
+  ['el peso rural sale de la zona 99', /13,3 % de tus votos están en puestos rurales/.test(r.perfil.copy) && /5,2 % del censo del municipio/.test(r.perfil.copy)],
   ['fuera de Medellín la tarjeta se apaga y dice por qué', /solo Medellín/i.test(r.fuera.titulo) && r.fuera.apagada && !r.fuera.boton],
   ['sin errores de JavaScript', errores.length === 0],
 ];

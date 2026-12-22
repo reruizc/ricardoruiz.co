@@ -64,7 +64,7 @@ ok(!banco.fichas.some(f => f.id.startsWith('N3')) && !banco.principios.some(p =>
 ok(Object.keys(banco.matriz).length === 11 && Object.values(banco.matriz).every(f => Object.keys(f).length === 8 && Object.values(f).every(v => [-1, 0, 1, 2].includes(v))), 'matriz de 11 arquetipos × 8 principios, en 2 · 1 · 0 · −1');
 ok(banco.matriz.CIM.A1 === 2 && banco.matriz.CIM.A5 === -1 && banco.matriz.PVP.A5 === 2 && banco.matriz.PVP.A7 === -1 && banco.matriz.CAS.A4 === -1, 'celdas de control: CIM A1 central y A5 riesgo · PVP A5 central y A7 riesgo · CAS A4 riesgo');
 ok(banco.fichas.every(f => f.refs.every(r => !r.doi || /^https:\/\/doi\.org\/10\./.test(r.doi))), 'cada DOI es un enlace a doi.org');
-ok(banco.fichas.find(f => f.id === 'T13').modula.PVP === 'principio central: ya lo prefiere, no sale.', 'la modulación por arquetipo pasa tal cual (T13 · PVP)');
+ok(banco.fichas.find(f => f.id === 'T13').modula.PVP === 'principio central: ya te prefiere, no sale.', 'la modulación por arquetipo pasa tal cual (T13 · PVP)');
 ok(banco.fichas.find(f => f.id === 'T1').modula.CAS.includes('un titular con muchos años en el cargo'), 'la línea del tronco que hablaba del caso quedó en general (T1 · CAS)');
 
 /* ── 1b. Fase ──────────────────────────────────────────────────────────── */
@@ -167,7 +167,7 @@ if (!process.argv.includes('--sin-red')) {
       ok(R.accion?.lectura === 'figura' && R.accion.principio === 'A7', 'figura · la acción de la semana es la de toma de posición (figura de ciudad, A7)');
       ok(R.competencia.estado === 'abierta' && R.competencia.usted?.puesto === 1 && R.competencia.usted.elegido && R.competencia.principal?.puesto === 2, 'figura · lista abierta, encabezó su lista: el rival principal es el segundo de la misma lista');
       ok(R.figura.lectura === 'figura' && R.figura.valor === .07, `figura · arraigo 7 % contra ${(R.figura.referencia * 100).toFixed(1)} % de la ciudad: figura de ciudad`);
-      ok(/^Figura de ciudad, con su mejor terreno en «Norte de opinión»/.test(R.lugar), 'figura · el lugar dice figura de ciudad y su mejor terreno (el más afín con al menos 8 % de su votación)');
+      ok(/^Figura de ciudad, con tu mejor terreno en «Norte de opinión»/.test(R.lugar), 'figura · el lugar dice figura de ciudad y su mejor terreno (el más afín con al menos 8 % de su votación)');
     }
 
     /* 2b · Una edilesa de barrio: se relanza a la JAL de Barrios Unidos. El

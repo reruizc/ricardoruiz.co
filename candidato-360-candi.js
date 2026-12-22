@@ -19,8 +19,8 @@
    se queda atenta con la cola en un bucle suave (v3 atlética). Abrir o cerrar
    el panel no la hace saludar otra vez: ya está ahí.
 
-   Habla de TÚ. El resto del producto habla de usted a propósito —es la voz
-   seria de la plataforma— y ella es la voz cercana; son dos cosas distintas.
+   Habla de TÚ, como todo el producto desde dic-2026 (antes el resto hablaba
+   de usted). Ella sigue siendo la voz cercana; la plataforma, la seria.
    ═══════════════════════════════════════════════════════════════════════════ */
 (() => {
   'use strict';
@@ -98,7 +98,7 @@
     chips: ['¿Por qué me salen tantos puestos?', '¿Qué hago con un puesto sin señal?', '¿Cómo descargo el plan?']
   };
   VISTAS.territorio = {
-    titulo: 'Su territorio, mes a mes',
+    titulo: 'Tu territorio, mes a mes',
     texto: 'Aquí está lo que pasa donde te lanzas, con datos públicos que se actualizan cada mes: los delitos que denuncia la Policía, el desempleo y la informalidad del DANE, y la cobertura y deserción escolar del Ministerio de Educación. Arriba van frases listas para el discurso, cada una con su fuente.',
     saludo: 'Un dato propio vale más que una opinión: arriba tienes frases armadas con las cifras de tu territorio. Úsalas en un debate o en una visita, y cuando alguien te discuta, la fuente está debajo.',
     chips: ['¿Cada cuánto se actualiza?', '¿Por qué mi localidad parece bajar en 2026?', '¿De dónde sale el desempleo de mi municipio?']

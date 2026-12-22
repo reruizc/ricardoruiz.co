@@ -106,25 +106,25 @@
   const AVISOS = [
     { id: 'mov', mal: p => p.hvp && !p.hvp.mov,
       titulo: 'sin señal móvil permanente',
-      que: 'Su testigo no va a poder reportar en tiempo real desde ahí. Acuerde con él un punto y una hora de salida para llamar, o mándelo con radio.' },
+      que: 'Tu testigo no va a poder reportar en tiempo real desde ahí. Acuerda con él un punto y una hora de salida para llamar, o mándalo con radio.' },
     { id: 'net', mal: p => p.hvp && !p.hvp.net,
       titulo: 'sin internet en el puesto',
       que: 'Nada de formularios en línea ni fotos por WhatsApp desde adentro: el E-14 sale en papel o en foto que se manda al salir.' },
     { id: 'e14', mal: p => p.hvp && !p.hvp.e14,
       titulo: 'sin lugar para publicar el E-14',
-      que: 'El acta se publica en el puesto por ley. Donde no hay dónde fijarla, su testigo tiene que pedir copia y dejar constancia de que la pidió.' },
+      que: 'El acta se publica en el puesto por ley. Donde no hay dónde fijarla, tu testigo tiene que pedir copia y dejar constancia de que la pidió.' },
     { id: 'acc', mal: p => p.hvp && p.hvp.acc >= 2,
       titulo: 'de acceso difícil',
-      que: 'Cuente el viaje en la planeación: no es un puesto al que se llegue el mismo domingo en la mañana.' },
+      que: 'Cuenta el viaje en la planeación: no es un puesto al que se llegue el mismo domingo en la mañana.' },
     { id: 'ord', mal: p => p.hvp && p.hvp.ord,
       titulo: 'con riesgo de orden público declarado',
-      que: 'Lo declaró el registrador del municipio, no nosotros. Vale la pena hablarlo con su testigo antes de mandarlo y avisar a la Registraduría si algo pasa.' },
+      que: 'Lo declaró el registrador del municipio, no nosotros. Vale la pena hablarlo con tu testigo antes de mandarlo y avisar a la Registraduría si algo pasa.' },
     { id: 'dis', mal: p => p.hvp && !p.hvp.dis,
       titulo: 'no accesibles para personas con discapacidad',
-      que: 'Si entre su gente hay votantes con movilidad reducida, ese puesto les cuesta. Es información que sirve para el transporte del día.' },
+      que: 'Si entre tu gente hay votantes con movilidad reducida, ese puesto les cuesta. Es información que sirve para el transporte del día.' },
     { id: 'tx', mal: p => p.hvp && !p.hvp.tx,
       titulo: 'sin lugar para transmisión de datos',
-      que: 'Los resultados de ese puesto van a tardar más en aparecer en el preconteo. No lo lea como que algo pasó.' },
+      que: 'Los resultados de ese puesto van a tardar más en aparecer en el preconteo. No lo leas como que algo pasó.' },
   ];
 
   function alertas(seleccion) {
@@ -140,7 +140,7 @@
      en su archivo, no acá. */
   /* `extra` agrega una columna por código de puesto (el endoso de sus aliados,
      del panel 08). Sin ella el archivo es el de siempre. */
-  function csv(seleccion, etiqueta = 'Votos suyos', extra = null) {
+  function csv(seleccion, etiqueta = 'Votos tuyos', extra = null) {
     const cab = ['#', 'Testigo', 'Codigo', 'Puesto', 'Direccion', 'Barrio', 'Municipio',
       'Mesas', 'Censo', etiqueta, ...(extra ? [extra.titulo] : []), '% del total', '% acumulado',
       'Senal movil', 'Internet', 'Publica E-14', 'Transmision', 'Accesible', 'Bajo techo',
@@ -286,7 +286,7 @@
     const mismas = slugs.filter(sl => corpDeSlug(sl) === corp);
     if (campana.ruta === 'same' || (mismas.length && corp !== 'jal')) {
       const mesas = campana.ruta === 'same' ? suyas : (await E.mesasDe(mismas)).filter(dentro);
-      if (mesas.length) return { modo: 'propio', mesas, etiqueta: 'Votos suyos', suyas: null };
+      if (mesas.length) return { modo: 'propio', mesas, etiqueta: 'Votos tuyos', suyas: null };
     }
 
     const destino = await puestosDestino(campana);
@@ -308,16 +308,16 @@
     const PB = global.PartidosBloques;
     const famTexto = !famSet ? 'todas las listas'
       : ampliada ? [...famSet].map(f => (PB?.BLOQUE_LABEL?.[f] || f).toLowerCase()).join(' + ')
-      : (CON_ARTICULO[familia] || 'su familia política');
+      : (CON_ARTICULO[familia] || 'tu familia política');
     const corpFuente = deAlcaldia ? 'la Alcaldía' : destino.fuente === 'jal' ? 'la JAL' : destino.fuente === 'concejo' ? 'el Concejo' : 'la Asamblea';
     return {
       modo: 'territorio', mesas: r.mesas, suyosPorPuesto, familia, ampliada, famTexto,
-      corp, corpTexto: NOMBRE_CORP[corp] || 'su corporación', fuenteTexto: `${corpFuente} de 2023`,
+      corp, corpTexto: NOMBRE_CORP[corp] || 'tu corporación', fuenteTexto: `${corpFuente} de 2023`,
       proxy: !deAlcaldia && ((corp === 'alcaldia' && destino.fuente === 'concejo') || (destino.fuente === 'asamblea' && !DEPARTAMENTAL.includes(corp))),
       /* Cuándo y con quién se reemplazó el Concejo: el panel lo declara. */
       deAlcaldia: deAlcaldia ? deAlcaldia.candidatos : null,
       lugar: destino.lugar, faltan: destino.faltan,
-      etiqueta: famSet ? 'Votos de su familia 2023' : 'Votos válidos 2023',
+      etiqueta: famSet ? 'Votos de tu familia 2023' : 'Votos válidos 2023',
     };
   }
 

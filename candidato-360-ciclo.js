@@ -239,17 +239,17 @@
     if (a?.N) {
       const t1 = a.temas[0], t2 = a.temas[1];
       const suyos = a.filas.filter(f => f.suyo).length;
-      partes.push(`En los últimos ${VENTANA} días salieron <b>${num(a.N)} titulares</b> sobre ${esc(t.etiqueta)}${t1 ? `; manda <b>${esc(t1.corto)}</b> (${pct(t1.pct)})${t2 ? ` y le sigue ${esc(t2.corto)} (${pct(t2.pct)})` : ''}` : ''}.${suyos ? ` <b>${num(suyos)}</b> ${suyos === 1 ? 'lo nombra' : 'lo nombran'} a usted.` : ''}`);
+      partes.push(`En los últimos ${VENTANA} días salieron <b>${num(a.N)} titulares</b> sobre ${esc(t.etiqueta)}${t1 ? `; manda <b>${esc(t1.corto)}</b> (${pct(t1.pct)})${t2 ? ` y le sigue ${esc(t2.corto)} (${pct(t2.pct)})` : ''}` : ''}.${suyos ? ` <b>${num(suyos)}</b> ${suyos === 1 ? 'te nombra' : 'te nombran'} a ti.` : ''}`);
     } else partes.push(`En los últimos ${VENTANA} días la prensa casi no habló de ${esc(t.etiqueta)}: la agenda la está poniendo la conversación de redes, no los medios.`);
     if (R?.ideas?.length) {
       const [idea, n] = R.ideas.find(([i]) => S.temasDe(S.norm(i)).length) || R.ideas[0];
-      partes.push(`En redes, de sus ideas la que más se mueve es <b>«${esc(idea)}»</b> (${num(n)} publicaciones).`);
+      partes.push(`En redes, de tus ideas la que más se mueve es <b>«${esc(idea)}»</b> (${num(n)} publicaciones).`);
     }
     if (L && rel.length) {
       const top = rel.filter(r => r.act != null).slice(0, 2);
       if (top.length) {
         const conecta = top.filter(r => (r.afin || 0) >= 1).length;
-        partes.push(`Esa agenda le habla sobre todo a ${lista(top.map(r => `<b>«${esc(r.nombre)}»</b>`))}${top[0].tema ? `, que se mueve${top.length > 1 ? 'n' : ''} por ${esc(nombreTema(S, top[0].tema))}` : ''}${conecta === top.length && top[0].afin != null ? ', y con los dos usted rinde por encima de la ciudad' : conecta ? ', y con el primero usted rinde por encima de la ciudad' : ''}.`);
+        partes.push(`Esa agenda le habla sobre todo a ${lista(top.map(r => `<b>«${esc(r.nombre)}»</b>`))}${top[0].tema ? `, que se mueve${top.length > 1 ? 'n' : ''} por ${esc(nombreTema(S, top[0].tema))}` : ''}${conecta === top.length && top[0].afin != null ? ', y con los dos rindes por encima de la ciudad' : conecta ? ', y con el primero rindes por encima de la ciudad' : ''}.`);
       }
     }
     if (unidades?.length) {
@@ -263,7 +263,7 @@
     const p = R.postura, hostil = p.en_contra + p.ataque, total = hostil + p.a_favor + p.neutro;
     const peor = R.porRed.slice().sort((x, y) => (y.hostil / y.n) - (x.hostil / x.n))[0];
     const mejor = R.porRed.slice().sort((x, y) => (y.aFavor / y.n) - (x.aFavor / x.n) || (x.hostil / x.n) - (y.hostil / y.n))[0];
-    return `<p class="ciclo-redes">En lo que le comentan en sus publicaciones (${num(total)} comentarios leídos): <b>${pct(hostil / (total || 1))}</b> en contra o en ataque y <b>${pct(p.a_favor / (total || 1))}</b> a favor.${peor && peor.hostil ? ` La red más dura es <b>${esc(peor.nombre)}</b>` : ''}${mejor && mejor !== peor ? `; la más amable, <b>${esc(mejor.nombre)}</b>.` : '.'} <a href="candidato-360-escucha.html">Ver la escucha →</a></p>`;
+    return `<p class="ciclo-redes">En lo que te comentan en tus publicaciones (${num(total)} comentarios leídos): <b>${pct(hostil / (total || 1))}</b> en contra o en ataque y <b>${pct(p.a_favor / (total || 1))}</b> a favor.${peor && peor.hostil ? ` La red más dura es <b>${esc(peor.nombre)}</b>` : ''}${mejor && mejor !== peor ? `; la más amable, <b>${esc(mejor.nombre)}</b>.` : '.'} <a href="candidato-360-escucha.html">Ver la escucha →</a></p>`;
   }
 
   /* ── El mapa ──────────────────────────────────────────────────────────── */
@@ -305,7 +305,7 @@
         const code = L.codeDe(f.properties || {}), b = pr.barrios[code];
         const nom = b?.nombre || L.nombreGeo(f.properties || {});
         lay.bindTooltip(b
-          ? `<b>${esc(titulo(nom))}</b>${b.unidad ? ` · ${esc(titulo(b.unidad))}` : ''}<br>Prioridad ${b.indice.toFixed(2).replace('.', ',')} × la ciudad<br>Pesa «${esc(L.nombreDe(b.top))}»<br>${b.visita ? `Visitado hace ${diasDesde(b.visita.fecha)} días · toque para quitar` : 'Toque si ya lo visitó'}`
+          ? `<b>${esc(titulo(nom))}</b>${b.unidad ? ` · ${esc(titulo(b.unidad))}` : ''}<br>Prioridad ${b.indice.toFixed(2).replace('.', ',')} × la ciudad<br>Pesa «${esc(L.nombreDe(b.top))}»<br>${b.visita ? `Visitado hace ${diasDesde(b.visita.fecha)} días · toca para quitar` : 'Toca si ya lo visitaste'}`
           : esc(titulo(nom)), { sticky: true, className: 'ciclo-tip' });
         if (b) lay.on('click', () => alTocar(code, nom));
       },
@@ -392,7 +392,7 @@
     const t = P.territorioDe(ctx.vinculo);
     if (!P.consultasTerritorio(t).length) { caja.classList.add('hidden'); return; }
     caja.classList.remove('hidden'); card.classList.add('crm-ciclo-on');
-    caja.innerHTML = `<p class="ciclo-kicker">Qué sugiere este ciclo · ${VENTANA} días</p><p class="ciclo-cargando">Leyendo la prensa de ${esc(t.etiqueta)}, sus redes y sus arquetipos…</p>`;
+    caja.innerHTML = `<p class="ciclo-kicker">Qué sugiere este ciclo · ${VENTANA} días</p><p class="ciclo-cargando">Leyendo la prensa de ${esc(t.etiqueta)}, tus redes y tus arquetipos…</p>`;
     try {
       const lecturaArq = ctx.ciudad
         ? Promise.all([A.leer(ctx.ciudad, [], { corp: ctx.corp }), A.leer(ctx.ciudad, ctx.mesas || [], { corp: ctx.corp })]).catch(() => [null, null])
@@ -407,7 +407,7 @@
       render();
     } catch (e) {
       if (turno !== TURNO) return;
-      caja.innerHTML = `<p class="ciclo-kicker">Qué sugiere este ciclo</p><p class="ciclo-cargando">No pudimos leer la prensa ni las redes de estos días. Vuelva a abrir el CRM en un momento.</p>`;
+      caja.innerHTML = `<p class="ciclo-kicker">Qué sugiere este ciclo</p><p class="ciclo-cargando">No pudimos leer la prensa ni las redes de estos días. Vuelve a abrir el CRM en un momento.</p>`;
     }
   }
   function render() {
@@ -420,7 +420,7 @@
     const top = pr.unidades.slice(0, 3);
     const lis = top.map(u => {
       const libres = u.barrios.filter(b => b.castigo === 1).slice(0, 3).map(b => titulo(b.nombre));
-      return `<li><b>${esc(titulo(u.nombre))}</b> · ${pct(u.share)} de la prioridad<small>${libres.length ? `Barrios por visitar: ${esc(lista(libres))}.` : 'Ya visitó sus barrios clave.'}${u.visitados ? ` ${num(u.visitados)} visitado${u.visitados === 1 ? '' : 's'} hace poco.` : ''}</small></li>`;
+      return `<li><b>${esc(titulo(u.nombre))}</b> · ${pct(u.share)} de la prioridad<small>${libres.length ? `Barrios por visitar: ${esc(lista(libres))}.` : 'Ya visitaste sus barrios clave.'}${u.visitados ? ` ${num(u.visitados)} visitado${u.visitados === 1 ? '' : 's'} hace poco.` : ''}</small></li>`;
     }).join('');
     const arq = rel.find(r => r.act != null) || rel[0];
     const f = arq && L ? L.ficha(arq.id) : null;
@@ -433,8 +433,8 @@
       ${L ? `<ol class="ciclo-top">${lis}</ol>${decir}</div><div>
       <div class="ciclo-mapa" id="crmCicloMapa"></div>
       <div class="ciclo-ley"><span>prioridad</span>${RAMPA.map(c => `<i style="background:${c};margin:0"></i>`).join('')}<span>de menos a más</span><span><i class="vis"></i>visitado (${num(nVis)})</span></div>
-      </div></div>` : `</div></div><p class="ciclo-nota">Cuando su ciudad tenga arquetipos por barrio (hoy Bogotá, Medellín y Cartagena), acá aparece el mapa de zonas a priorizar.</p>`}
-      <p class="ciclo-nota">La prioridad junta tres cosas: dónde viven los arquetipos que la agenda de estos días mueve, cuánto rinde usted con cada uno y si ya visitó el barrio (toque un barrio en el mapa para marcarlo; lo ve todo su equipo y lo usa el briefing por correo). Describe el territorio, no a las personas.${L?.ciudad === 'bogota' ? ' En Bogotá, qué tema mueve a cada arquetipo es criterio del equipo.' : ''}${R?.fecha ? ` Redes leídas el ${esc(new Date(R.fecha).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }))}.` : ''}</p>`;
+      </div></div>` : `</div></div><p class="ciclo-nota">Cuando tu ciudad tenga arquetipos por barrio (hoy Bogotá, Medellín y Cartagena), acá aparece el mapa de zonas a priorizar.</p>`}
+      <p class="ciclo-nota">La prioridad junta tres cosas: dónde viven los arquetipos que la agenda de estos días mueve, cuánto rindes con cada uno y si ya visitaste el barrio (toca un barrio en el mapa para marcarlo; lo ve todo tu equipo y lo usa el briefing por correo). Describe el territorio, no a las personas.${L?.ciudad === 'bogota' ? ' En Bogotá, qué tema mueve a cada arquetipo es criterio del equipo.' : ''}${R?.fecha ? ` Redes leídas el ${esc(new Date(R.fecha).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }))}.` : ''}</p>`;
     if (L) {
       MAPA = null; CAPA = null;
       pintarMapa($('crmCicloMapa'), L, pr, (code, nom) => {

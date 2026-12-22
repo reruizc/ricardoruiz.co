@@ -79,7 +79,7 @@ const revisar = (t, ok) => { console.log((ok ? '✓ ' : '✗ ') + t); if (!ok) f
 
 /* ── Los muros ─────────────────────────────────────────────────────────── */
 for (const [caso, opts, espera, destino] of [
-  ['sin sesión', { sesion: false }, /quién es/, /login\.html/],
+  ['sin sesión', { sesion: false }, /quién eres/, /login\.html/],
   ['sin acceso', { acceso: false }, /no tiene acceso/, /comprar=1/],
   /* El botón tiene que llevar a donde se abre una candidatura —la búsqueda—,
      no a la portada: desde ahí parecía que no hubiera hecho nada. */
@@ -138,7 +138,7 @@ for (const [caso, opts, espera, destino] of [
   revisar('lo institucional del municipio sí entra y va de primero', /Concejo de Tunja/.test(delTerritorio[0] || ''));
   const bloques = await p.$$eval('#territorioLectura .tema h3', n => n.map(x => x.textContent));
   revisar('un titular que lo nombra va en su propio bloque, antes del territorio',
-    /nombra a usted/.test(bloques[0] || '') && /Tunja/.test(bloques[1] || ''));
+    /nombra a ti/.test(bloques[0] || '') && /Tunja/.test(bloques[1] || ''));
   revisar('territorio sin errores de JavaScript', errores.length === 0);
   await p.screenshot({ path: (process.env.SALIDA_PRUEBA || '/tmp') + '/panel-escucha-territorio.png', fullPage: true });
   await b.close();
@@ -239,7 +239,7 @@ for (const [caso, opts, espera, destino] of [
 {
   const { b, p } = await abrir('candidato-360-escucha.html', { verRedes: true });
   revisar('sin cuentas, la captura dice que no hay de dónde escuchar',
-    /Sin cuentas/.test(await p.textContent('#captura')) && /empieza por saber cuáles son sus cuentas/.test(await p.textContent('#captura')));
+    /Sin cuentas/.test(await p.textContent('#captura')) && /empieza por saber cuáles son tus cuentas/.test(await p.textContent('#captura')));
   await b.close();
 }
 

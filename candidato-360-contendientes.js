@@ -140,12 +140,19 @@
     const c = CARGOS().cargos.find(x => nombreCabe(x.nombre, nombre));
     return c ? c.cargo : null;
   }
+  /* Quien falleció no compite en NINGÚN territorio (los cargos solo se
+     excluyen en las ciudades revisadas). Misma regla de nombre: con tres
+     palabras, «Miguel Uribe Turbay» no casa con Miguel Uribe Londoño. */
+  function fallecidoDe(nombre) {
+    const f = (CARGOS().fallecidos || []).find(x => nombreCabe(x.nombre, nombre));
+    return f ? f.motivo || 'Falleció' : null;
+  }
   /* Por ahora se excluye solo donde la lista ya se revisó a mano. */
   function excluyeCargos(alcance) {
     if (!alcance?.municipio) return false;
     return Boolean(CARGOS().revisadas[pad(alcance.departamento, 2) + pad(alcance.municipio, 3)]);
   }
-  const NO_COMPITE = new Set(['cargo-actual', 'congresista-2026', 'en-ejercicio', 'titular-no-reelegible']);
+  const NO_COMPITE = new Set(['fallecido', 'cargo-actual', 'congresista-2026', 'en-ejercicio', 'titular-no-reelegible']);
 
   /* ── Los datos por puesto ──────────────────────────────────────────────
      Forma común, venga de la matriz por comuna/municipio o de los archivos de
@@ -466,6 +473,8 @@
       if (enEjercicio.has(e.slug)) marcas.push('en-ejercicio');
       const cargo = cargoDe(e.nombre);
       if (cargo) marcas.push('cargo-actual');
+      const fallecido = fallecidoDe(e.nombre);
+      if (fallecido) marcas.push('fallecido');
       const enIndice = !marcas.some(m => FUERA_DEL_INDICE.has(m));
       return {
         key: r.key, nombre: e.nombre, partido: e.partido || '', slug: e.slug, corp: e.corp || '', anio: anio(e),
@@ -473,7 +482,7 @@
         fuentes: ['A', 'B', 'C', 'E'].filter(f => r.fuentes.has(f)), votos: r.votos,
         afinidad: af, franja: franja(af), correlacion: r.porPuesto ? correlacion(ctx.base, r.porPuesto, datos) : null,
         presion: presion({ cercania: cer, afinidad: af, votos: r.votos, meta: ctx.meta }),
-        marcas, enIndice, porPuesto: r.porPuesto, cargo,
+        marcas, enIndice, porPuesto: r.porPuesto, cargo, fallecido,
         entradas: r.entradas.map(x => ({ slug: x.slug, nombre: x.nombre, corp: x.corp, partido: x.partido, votos: x.votos })),
       };
     });
@@ -485,15 +494,14 @@
       yaEstan.add(norm(n)); rivales.push(sinDatos({ key: `mano:${norm(n)}`, nombre: n, partido: a.partido || '', fuentes: ['E'], familiaUsuario: fu }));
     });
     /* Quien hoy ocupa un cargo no puede competir: sale de la lista y del plano,
-       y se dice quién salió y por qué (`excluidos`). */
-    let excluidos = [];
-    if (ctx.excluirCargos) {
-      excluidos = rivales.filter(r => r.marcas.some(m => NO_COMPITE.has(m)))
-        .map(r => ({ nombre: r.nombre, votos: r.votos, motivo: r.cargo || MARCA_TXT[r.marcas.find(m => NO_COMPITE.has(m))] || '' }))
-        .sort((a, b) => b.votos - a.votos);
-      const fuera = new Set(excluidos.map(x => x.nombre));
-      for (let i = rivales.length - 1; i >= 0; i--) if (fuera.has(rivales[i].nombre)) rivales.splice(i, 1);
-    }
+       y se dice quién salió y por qué (`excluidos`). Los cargos solo en las
+       ciudades revisadas; quien falleció, en todo el país. */
+    const sale = r => r.marcas.includes('fallecido') || (ctx.excluirCargos && r.marcas.some(m => NO_COMPITE.has(m)));
+    const excluidos = rivales.filter(sale)
+      .map(r => ({ nombre: r.nombre, votos: r.votos, fallecido: Boolean(r.fallecido), motivo: r.fallecido || r.cargo || MARCA_TXT[r.marcas.find(m => NO_COMPITE.has(m))] || '' }))
+      .sort((a, b) => b.votos - a.votos);
+    const fuera = new Set(excluidos.map(x => x.nombre));
+    for (let i = rivales.length - 1; i >= 0; i--) if (fuera.has(rivales[i].nombre)) rivales.splice(i, 1);
     niveles(rivales);
     rivales.sort((a, b) => (b.enIndice - a.enIndice) || (b.presion - a.presion) || (b.votos - a.votos));
 
@@ -780,7 +788,7 @@
     L.alcance = alcance; L.corp = campana.corp || '';
     /* Sin un solo puesto leído no hay lectura: que quien llama lo diga, en vez
        de pintar «cero rivales» como si fuera un dato. */
-    if (!cargado.datos.validos.size) throw new Error('No se pudieron leer los resultados de su territorio');
+    if (!cargado.datos.validos.size) throw new Error('No se pudieron leer los resultados de tu territorio');
     L.datos = cargado.datos; L.baseDatos = cargado.base; L.campana = campana; L.repartoCompleto = cargado.reparto;
     return L;
   }
@@ -933,7 +941,7 @@
   }
 
   /* ── Textos compartidos ────────────────────────────────────────────── */
-  const FUENTE_TXT = { A: 'Ganó la curul en 2023', B: 'Compitió aquí en 2023', C: 'Tiene votos aquí de otra elección', D: 'Dicho en prensa como aspirante', E: 'Lo agregó usted' };
+  const FUENTE_TXT = { A: 'Ganó la curul en 2023', B: 'Compitió aquí en 2023', C: 'Tiene votos aquí de otra elección', D: 'Dicho en prensa como aspirante', E: 'Lo agregaste tú' };
   const FUENTE_TITULAR = 'Ganó en 2023 · no puede reelegirse';
   function sello(r) {
     if (r.marcas.includes('titular-no-reelegible')) return FUENTE_TITULAR;
@@ -941,14 +949,14 @@
     if (f === 'D') return `Dicho en prensa · ${r.prensaRevision?.medios || 0} medio${r.prensaRevision?.medios === 1 ? '' : 's'}`;
     return FUENTE_TXT[f] ? `${FUENTE_TXT[f]}${f === 'C' && r.anio ? ` (${r.corp.split('·')[0].trim().toLowerCase()} ${r.anio})` : ''}` : '';
   }
-  const FRANJA_TXT = { alta: 'rinde más en su base', 'mismo-terreno': 'mismo terreno', baja: 'rinde menos en su base', 'sin-dato': 'sin votos por puesto' };
+  const FRANJA_TXT = { alta: 'rinde más en tu base', 'mismo-terreno': 'mismo terreno', baja: 'rinde menos en tu base', 'sin-dato': 'sin votos por puesto' };
   const NIVEL_TXT = { alta: 'Presión alta', media: 'Presión media', baja: 'Presión baja' };
-  const MARCA_TXT = { 'cargo-actual': 'Hoy ocupa un cargo y no puede competir en 2027', 'congresista-2026': 'Hoy es congresista (2026-2030)', 'titular-no-reelegible': 'No puede reelegirse (C.P. arts. 303 y 314)', 'cambio-de-partido': 'Compitió por otro partido antes', 'voto-uninominal': 'Sus votos son de alcaldía o gobernación: no se comparan con los de una lista', 'en-ejercicio': 'Hoy ocupa ese cargo (elegido en 2023)', 'sin-datos-electorales': 'Sin candidaturas en el registro: no se puede medir' };
+  const MARCA_TXT = { 'fallecido': 'Falleció', 'cargo-actual': 'Hoy ocupa un cargo y no puede competir en 2027', 'congresista-2026': 'Hoy es congresista (2026-2030)', 'titular-no-reelegible': 'No puede reelegirse (C.P. arts. 303 y 314)', 'cambio-de-partido': 'Compitió por otro partido antes', 'voto-uninominal': 'Sus votos son de alcaldía o gobernación: no se comparan con los de una lista', 'en-ejercicio': 'Hoy ocupa ese cargo (elegido en 2023)', 'sin-datos-electorales': 'Sin candidaturas en el registro: no se puede medir' };
   const AVISO_TXT = {
-    'territorio-parejo': 'En este territorio todos compiten por los mismos puestos: casi ningún rival rinde en su base distinto de como rinde en el resto. Lo que los separa es la lista y la familia política, no el territorio.',
-    'base-familia': 'Todavía no tiene votos propios en este territorio, así que la afinidad se mide contra los votos de su familia política en 2023.',
+    'territorio-parejo': 'En este territorio todos compiten por los mismos puestos: casi ningún rival rinde en tu base distinto de como rinde en el resto. Lo que los separa es la lista y la familia política, no el territorio.',
+    'base-familia': 'Todavía no tienes votos propios en este territorio, así que la afinidad se mide contra los votos de tu familia política en 2023.',
     'sin-familia': 'Sin partido ni espectro definidos no hay eje ideológico: la cercanía de todos cuenta como «no sabemos».',
-    'matriz-incompleta': 'No pudimos leer una parte de los resultados de su territorio: faltan puestos en esta lectura. Vuelva a cargar la página.',
+    'matriz-incompleta': 'No pudimos leer una parte de los resultados de tu territorio: faltan puestos en esta lectura. Vuelve a cargar la página.',
     'sin-voto-de-lista': 'Aquí no tenemos la matriz de 2023 por puesto: los votos de cada rival salen de su propio archivo y no incluyen el voto solo por la lista.',
   };
   const corto = n => { const w = String(n || '').split(/\s+/).filter(Boolean); const bonito = x => x.charAt(0) + x.slice(1).toLowerCase(); return w.length >= 3 ? `${bonito(w[0])} ${bonito(w[w.length >= 4 ? 2 : 1])}` : w.map(bonito).join(' '); };
@@ -976,7 +984,7 @@
     partes.push(`<svg class="k-plano" viewBox="0 0 ${ancho} ${alto}" role="img" aria-label="Plano de contendientes: familia política contra afinidad territorial">`);
     orden.forEach((b, k) => {
       const x = m.i + k * cw;
-      if (b === L.familiaUsuario) partes.push(`<rect x="${x}" y="${m.a}" width="${cw}" height="${H}" class="k-usted"/><text x="${x + cw / 2}" y="${m.a + 12}" class="k-usted-t" text-anchor="middle">usted</text>`);
+      if (b === L.familiaUsuario) partes.push(`<rect x="${x}" y="${m.a}" width="${cw}" height="${H}" class="k-usted"/><text x="${x + cw / 2}" y="${m.a + 12}" class="k-usted-t" text-anchor="middle">tú</text>`);
       /* Dos rótulos: el largo y el corto, que el CSS alterna en pantallas angostas. */
       partes.push(`<text x="${x + cw / 2}" y="${m.a + H + 16}" text-anchor="middle" class="k-eje k-largo">${escSvg(PB?.BLOQUE_LABEL?.[b] || b)}</text><text x="${x + cw / 2}" y="${m.a + H + 16}" text-anchor="middle" class="k-eje k-corto">${ROTULO_CORTO[b]}</text>`);
     });

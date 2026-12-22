@@ -146,7 +146,7 @@ const pruebas = [
   ['nombra la referencia de 2023 con su número', r.ficha.texto.includes('2023') && num(r.ficha.texto).includes(d.referencia.votos)],
   ['explica el censo, la participación y el margen competitivo', /censo electoral/i.test(r.ficha.texto) && /participación/i.test(r.ficha.texto) && /margen competitivo/i.test(r.ficha.texto)],
   ['dice que redondea hacia arriba y por qué', /redondeamos hacia arriba/i.test(r.ficha.texto)],
-  ['explica por qué la meta cae donde cae en el mapa', /misma proporción en que ya votaron por usted/i.test(r.ficha.texto)],
+  ['explica por qué la meta cae donde cae en el mapa', /misma proporción en que ya votaron por ti/i.test(r.ficha.texto)],
   ['con partido, la meta es la de SU lista: entrar de 1 en la lista A cuesta 9.000, no el piso',
     r.porPartido['PARTIDO A'].tipo === 'lista-con-curul' && r.porPartido['PARTIDO A'].k === 1 && r.porPartido['PARTIDO A'].ref.votos === 9000 && r.porPartido['PARTIDO A'].ref.piso === 6000],
   ['y la ficha lo cuenta: entrar de 1 en la lista, y el piso de la corporación aparte',

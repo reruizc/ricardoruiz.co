@@ -57,7 +57,7 @@ const pruebas = [
   ['y se ve como hasta hoy: «Captura no conectada», con lo que traerá', /Captura no conectada/.test(r.apagada.texto) && /Lo que se siente/.test(r.apagada.texto)],
   ['forzada con ?captura=1, pide la lectura y la pinta', r.viva.pedidas.length === 1 && r.viva.viva && /Escucha encendida/.test(r.viva.texto)],
   ['las cuatro redes, en orden', r.viva.redes.join('|') === 'X|Instagram|TikTok|Facebook'],
-  ['X trae cifras: 1 publicó, 3 lo mencionan, 2 amplifican', /1publicó/.test(r.viva.texto.replace(/\s/g, '')) && /3lomencionan/.test(r.viva.texto.replace(/\s/g, '')) && /@vecinatunjuelito ×3/.test(r.viva.texto)],
+  ['X trae cifras: 1 publicó, 3 lo mencionan, 2 amplifican', /1publicaste/.test(r.viva.texto.replace(/\s/g, '')) && /3temencionan/.test(r.viva.texto.replace(/\s/g, '')) && /@vecinatunjuelito ×3/.test(r.viva.texto)],
   ['la postura sale como barra con porcentajes', r.viva.barras === 3 && /en contra 44 %/.test(r.viva.texto) && /a favor 26 %/.test(r.viva.texto)],
   ['y nunca sin sus citas', r.viva.citas >= 5 && /diez años con el mismo cuento/.test(r.viva.texto)],
   ['TikTok sin datos lo dice con su motivo, no con un cero', r.viva.motivos.some(m => /Sin lectura esta vez/.test(m) && /no significa que no haya conversación/.test(m))],

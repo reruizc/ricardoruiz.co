@@ -33,6 +33,13 @@ SALIDA = os.path.join(RAIZ, 'candidato-360-data', 'cargos-actuales.js')
 # Municipios (código electoral) donde la lista ya se revisó a mano y se excluye.
 REVISADAS = {'16001': 'Bogotá', '01001': 'Medellín', '31001': 'Cali', '05001': 'Cartagena'}
 NO_CANDIDATOS = re.compile(r'VOTO|BLANCO|NULO|NO MARCAD', re.I)
+# Quien falleció no compite en ningún territorio (a diferencia de los cargos,
+# que solo se excluyen en REVISADAS). Nombre con al menos tres palabras: el
+# frontend lo casa con la misma regla de los cargos (nombreCabe), y así
+# «Miguel Uribe Turbay» no se lleva por delante a Miguel Uribe Londoño.
+FALLECIDOS = [
+    {'nombre': 'Miguel Uribe Turbay', 'motivo': 'Falleció el 11 de agosto de 2025'},
+]
 
 
 def bajar(url):
@@ -89,13 +96,14 @@ def gobierno():
 
 def main():
     c, e, g = congreso(), ejecutivos_2023(), gobierno()
-    datos = {'v': __import__('datetime').date.today().isoformat(), 'revisadas': REVISADAS, 'cargos': c + e + g}
+    datos = {'v': __import__('datetime').date.today().isoformat(), 'revisadas': REVISADAS, 'cargos': c + e + g, 'fallecidos': FALLECIDOS}
     js = ('/* Generado por tools/candidato-360/contendientes/build_cargos.py · no editar a mano.\n'
           '   Quién ocupa hoy un cargo y no puede ser contendiente en 2027 (Congreso 2026-2030,\n'
-          '   alcaldías y gobernaciones 2024-2027, gobierno nacional desde el 7-ago-2026). */\n'
+          '   alcaldías y gobernaciones 2024-2027, gobierno nacional desde el 7-ago-2026)\n'
+          '   y quién falleció (sale en todo el país). */\n'
           f'window.Candidato360CargosActuales = {json.dumps(datos, ensure_ascii=False, separators=(",", ":"))};\n')
     open(SALIDA, 'w', encoding='utf-8').write(js)
-    print(f'→ {os.path.relpath(SALIDA, RAIZ)} · congreso {len(c)} · alcaldías y gobernaciones {len(e)} · gobierno {len(g)} · {len(js) // 1024} KB')
+    print(f'→ {os.path.relpath(SALIDA, RAIZ)} · congreso {len(c)} · alcaldías y gobernaciones {len(e)} · gobierno {len(g)} · fallecidos {len(FALLECIDOS)} · {len(js) // 1024} KB')
 
 
 if __name__ == '__main__':

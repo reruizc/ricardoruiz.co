@@ -55,7 +55,7 @@ const pruebas = [
   ['el Senado del año pasado', /al Senado el año pasado/.test(r.senado) && /Gobernación de Antioquia/.test(r.senado)],
   ['de Bogotá a Leticia no habla de «la ciudad entera»', /De una localidad a todo Leticia/.test(r.mudanza) && !/ciudad entera/.test(r.mudanza)],
   ['y dice a dónde va, que es otro municipio', /Ahora vamos por el Concejo de Leticia/.test(r.mudanza)],
-  ['repetir corporación en otra ciudad se cuenta como mudanza', /se muda: de Medellin a Cali/.test(r.mismaCorpOtroLugar) && !/forma más barata/.test(r.mismaCorpOtroLugar)],
+  ['repetir corporación en otra ciudad se cuenta como mudanza', /te mudas: de Medellin a Cali/.test(r.mismaCorpOtroLugar) && !/forma más barata/.test(r.mismaCorpOtroLugar)],
   ['la frase no cambia entre recargas', r.estable === true],
   ['sin errores de JavaScript', errores.length === 0],
 ];

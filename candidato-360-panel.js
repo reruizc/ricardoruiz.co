@@ -44,7 +44,7 @@
     const headers = { 'Content-Type': 'application/json' };
     if (SESION.token) headers.Authorization = `Bearer ${SESION.token}`;
     const r = await fetch(CAUDAL_API, { method: 'POST', headers, body: JSON.stringify(payload) });
-    if (r.status === 429) throw new Error('Demasiadas consultas seguidas. Espere un minuto.');
+    if (r.status === 429) throw new Error('Demasiadas consultas seguidas. Espera un minuto.');
     const d = await r.json();
     if (d?.error) throw new Error(String(d.error));
     return d;
@@ -78,7 +78,7 @@
   }
   function nombreCandidatura(v = SESION.vinculo) {
     if (!v) return '';
-    return v.tipo === 'nuevo' ? (v.nuevo?.nombre || 'su candidatura') : (v.candidato?.nombre || 'su candidatura');
+    return v.tipo === 'nuevo' ? (v.nuevo?.nombre || 'tu candidatura') : (v.candidato?.nombre || 'tu candidatura');
   }
   function nombrePublico(v = SESION.vinculo) { return v?.tipo === 'nuevo' ? (v.nuevo?.nombrePublico || '') : ''; }
 
@@ -274,7 +274,7 @@
       return;
     }
     /* El «← CRM» ya está a la izquierda de la barra: acá solo el plan y el perfil. */
-    nav.innerHTML = `<span class="nav-plan${SESION.acceso ? ' ok' : ''}">${SESION.acceso ? 'Candidato 360' : esc(SESION.user.plan || 'free')}</span>${SESION.acceso && window.C360Cand ? C360Cand.selector() : ''}<a class="nav-login" href="dashboard.html">Mi perfil</a>`;
+    nav.innerHTML = `<span class="nav-plan${SESION.acceso ? ' ok' : ''}">${SESION.acceso ? 'Candidato 360' : esc(SESION.user.plan || 'free')}</span>${window.C360Cand && (SESION.acceso || C360Cand.lista.length) ? C360Cand.selector() : ''}<a class="nav-login" href="dashboard.html">Mi perfil</a>`;
   }
 
   /* Un panel sin vínculo no tiene de quién hablar. En vez de una página vacía,
@@ -362,13 +362,13 @@
     if (SESION.token && esAdmin()) { const local = leerVinculoLocal(); if (local) SESION.vinculo = local; }
     pintarNav(pagina);
     const next = encodeURIComponent(pagina);
-    if (!SESION.token) return muro('Este panel trabaja sobre <b>su</b> candidatura, así que primero hay que saber quién es.', `<a class="wall-btn primary" href="login.html?next=${next}">Iniciar sesión</a><a class="wall-btn" href="register.html?next=${next}">Crear cuenta</a>`), false;
+    if (!SESION.token) return muro('Este panel trabaja sobre <b>tu</b> candidatura, así que primero hay que saber quién eres.', `<a class="wall-btn primary" href="login.html?next=${next}">Iniciar sesión</a><a class="wall-btn" href="register.html?next=${next}">Crear cuenta</a>`), false;
     /* Prueba o cortesía vencida: su propio mensaje, con la fecha. */
     const vence = SESION.fuente === 'vencido' && SESION.expiraEn ? new Date(SESION.expiraEn) : null;
-    if (!SESION.acceso && vence && !isNaN(vence)) return muro(`Su acceso de prueba a Candidato 360 terminó el ${vence.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}. Su candidatura y lo que configuró se conservan.`, `<a class="wall-btn primary" href="candidato-360.html?comprar=1">Ver los planes</a>`), false;
-    if (!SESION.acceso) return muro('Su cuenta todavía no tiene acceso a Candidato 360.', `<a class="wall-btn primary" href="candidato-360.html?comprar=1">Ver qué incluye</a>`), false;
+    if (!SESION.acceso && vence && !isNaN(vence)) return muro(`Tu acceso de prueba a Candidato 360 terminó el ${vence.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}. Tu candidatura y lo que configuraste se conservan.`, `<a class="wall-btn primary" href="candidato-360.html?comprar=1">Ver los planes</a>`), false;
+    if (!SESION.acceso) return muro('Tu cuenta todavía no tiene acceso a Candidato 360.', `<a class="wall-btn primary" href="candidato-360.html?comprar=1">Ver qué incluye</a>`), false;
     completarCampana(SESION.vinculo);
-    if (!SESION.vinculo) return muro('Su cuenta todavía no tiene una candidatura abierta: los paneles se arman sobre su territorio y su nombre.', `<a class="wall-btn primary" href="candidato-360.html?abrir=1">Abrir mi candidatura</a>`), false;
+    if (!SESION.vinculo) return muro('Tu cuenta todavía no tiene una candidatura abierta: los paneles se arman sobre tu territorio y tu nombre.', `<a class="wall-btn primary" href="candidato-360.html?abrir=1">Abrir mi candidatura</a>`), false;
     const cab = $('panelCandidatura');
     if (cab) {
       const t = territorio();
@@ -377,7 +377,7 @@
          atada a una candidatura vieja, es la que se ve acá. Por eso el botón
          para soltarla vive también en esta cabecera. */
       cab.innerHTML = `<b>${esc(nombreCandidatura())}</b>${t.texto ? ` · ${esc(t.texto)}` : ''}` +
-        (SESION.vinculo.local ? ' · modo pruebas: lo que configure queda en esta pestaña' : '') +
+        (SESION.vinculo.local ? ' · modo pruebas: lo que configures queda en esta pestaña' : '') +
         (esAdmin() && !SESION.vinculo.local ? ` <button type="button" class="soltar-vinculo" onclick="C360Panel.soltarVinculo()">soltar</button>` : '');
     }
     return true;

@@ -142,7 +142,7 @@
     // plataforma y no al dashboard electoral, que no es lo que compró.
     if (wantedPlan === 'caudal') { const b = el('btn-dashboard'); if (b) { b.textContent = 'Entrar a Caudal →'; b.href = 'caudal.html'; } }
     // Candidato 360 también es SKU aparte (plan 'c360'): al activarse se vuelve a la plataforma a vincular el candidato.
-    if (wantedPlan === 'c360') { const b = el('btn-dashboard'); if (b) { b.textContent = 'Entrar a Candidato 360 →'; b.href = 'candidato-360.html'; } }
+    if (wantedPlan === 'c360') { const b = el('btn-dashboard'); if (b) { b.textContent = 'Entrar a Candidato 360 →'; b.href = 'candidato-360.html?abrir=1'; } }
     function show(...ids){ ids.forEach(i => { const e = el(i); if (e) e.style.display = i.startsWith('btn') ? 'block' : (i==='tx-details' ? 'block' : 'block'); }); }
     function hide(...ids){ ids.forEach(i => { const e = el(i); if (e) e.style.display = 'none'; }); }
 
@@ -264,6 +264,27 @@
 
       const token = localStorage.getItem('rr-token');
       if (!token) { setState(tx ? 'aprobado-sin-cuenta' : 'sin-datos', tx); return; }
+
+      // Candidato 360 es un producto aparte (dic-2026): su pago no cambia el plan
+      // de la cuenta, queda en su propio acceso. Se confirma contra /c360/me:
+      // el acceso pagado o, si lo comprado fue la escucha, el módulo activo.
+      if (wantedPlan === 'c360') {
+        const esEscucha = String(pending.planId).includes('escucha');
+        for (let i = 0; i < 36; i++) {
+          try {
+            const r = await fetch(`${API_AUTH}/c360/me`, { headers: { 'Authorization': `Bearer ${token}` } });
+            const j = r.ok ? await r.json() : null;
+            if (j && (esEscucha ? (j.modulos || []).includes('escucha') : (j.acceso && j.fuente === 'pago'))) {
+              localStorage.removeItem('rr-pending-plan');
+              setState('listo', tx);
+              return;
+            }
+          } catch {}
+          await new Promise(r => setTimeout(r, 5000));
+        }
+        setState('demorado', tx);
+        return;
+      }
 
       for (let i = 0; i < 36; i++) {             // ~3 minutos
         const user = await fetchMe();

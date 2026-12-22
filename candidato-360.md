@@ -13,7 +13,7 @@
 > vivía en `CLAUDE.md` está ahora en §11 (bitácora técnica). Los planes por
 > módulo siguen en `tools/candidato-360/<tema>/`.
 >
-> Última revisión: 22 de octubre de 2026.
+> Última revisión: 13 de diciembre de 2026 (catálogo y precios; el resto, 22 de octubre).
 
 ---
 
@@ -2077,7 +2077,97 @@ PDF para leer, Word para editar y el correo con la estructura del brief de Cauce
   briefing-AAAA-MM-DD/build_pdf.py` y `build_correo.py`), porque lleva etiquetas a mano.
 - Para autorizar otra candidatura: agregar su correo a `C360_CORREO_DESTINATARIOS` y desplegar.
 
-### Precios y paquetes (decisión de Ricardo, sep-6-2026)
+### Catálogo y precios · una sola tabla (decisión de Ricardo, 13-dic-2026)
+
+> **Esto reemplaza a «Precios y paquetes» de sep-6 (abajo, se deja como historia)
+> y a la escalera del brief de oct-26.** Había cuatro precios distintos para lo
+> mismo (199.000 en esta documentación, 360.000 en el brief, 480.000 en el modal
+> del CRM y `null` en el worker) y tres planes que el worker no distinguía.
+
+**Tres cosas para vender:**
+
+| Producto | Qué es | Cómo se cobra |
+|---|---|---|
+| **Candidato 360** | Todo el tablero (todos los módulos menos la escucha) | Por nivel, mensual o campaña completa |
+| **Escucha de redes** | Añadido por cuenta | Mensual, aparte |
+| **Acompañamiento** | Ricardo o alguien de su equipo | Por cotización: se pide con un botón, no se cobra en línea |
+
+| Nivel | Quién | Mensual | Campaña completa |
+|---|---|---|---|
+| 1 · Local | JAL · concejo de municipio con menos de 100.000 votantes · alcaldía de menos de 25.000 | 220.000 | 1.760.000 |
+| 2 · Ciudad | Concejo de ciudad con 100.000 o más · asamblea · alcaldía de 25.000 a 100.000 | 880.000 | 7.040.000 |
+| 3 · Alcaldía y gobernación | Alcaldía de 100.000 a 500.000 · gobernación de departamento con menos de un millón | 2.200.000 | 17.600.000 |
+| 4 · Mayor | Alcaldía de las 7 ciudades con más de 500.000 · gobernación de departamento con un millón o más | 4.400.000 | 35.200.000 |
+
+Escucha: 330.000 (niveles 1 y 2) · 660.000 (3 y 4). Campaña completa = ocho
+mensualidades, cubre hasta el 31-oct-2027 y se ofrece hasta el 28-feb-2027.
+Varias candidaturas: 25% menos desde 10 y 40% menos desde 30 (se cotiza por
+WhatsApp). Prueba gratis de 3 días, una por cuenta y sin escucha. Precios en
+pesos, IVA incluido; se revisan cada enero.
+
+- **`candidato-360-precios.js` es la ÚNICA tabla** (`window.C360Precios`). La
+  leen el muro del CRM, el brief (`candidato-360-brief.html`) y el worker, que
+  guarda una copia exacta en `rr-auth/src/c360-precios.cjs`
+  (`bash tools/candidato-360/precios/sincronizar_worker.sh`; la prueba falla si
+  difieren). `pricing.html` trae el «desde $220.000» escrito a mano en sus
+  cuatro idiomas: si cambia el nivel 1, cambiarlo ahí.
+- **El nivel no se escoge, se calcula**: `C360Precios.nivelDe({corp, dep, mun,
+  munCod, slugs})` con la corporación y el censo electoral 2026 del territorio.
+  `TRAMOS` (generado por `tools/candidato-360/precios/build_tramos.py` desde
+  `censos-puesto-2026.json`) trae los 238 municipios con 25.000 votantes o más
+  y los 13 departamentos con un millón o más. ⚠️ Lo que no está en la tabla es
+  pequeño por construcción: un nombre que no casa nunca sube el precio. ⚠️ 17
+  nombres se repiten con un municipio pequeño de otro departamento (Armenia,
+  Florencia, Granada…): sin departamento que confirme, se cobra el nivel bajo.
+  Quien repite corporación no guarda territorio en la campaña: el nivel sale
+  del slug de su historial (`CONC2023-16-001-…`).
+- **El muro** (`abrirPaywall` en `candidato-360.js`): con la candidatura elegida
+  muestra UN precio (mes a mes y campaña completa); sin candidatura, la tabla de
+  los cuatro niveles. Tres salidas además de pagar: «Probar 3 días gratis»
+  (`POST /c360/prueba`), «Quiero acompañamiento de Ricardo o de su equipo»
+  (`POST /c360/acompanamiento`, guarda la solicitud y avisa a soporte) y
+  WhatsApp con la candidatura en el mensaje (`C360Precios.whatsapp`). Si el
+  worker no tiene esas rutas o no hay links de pago, todo cae a WhatsApp: el
+  frontend se puede publicar antes que el worker.
+- **Quien paga Pro o Premium en ricardoruiz.co** ve en el muro un aviso de que
+  ese plan es el de los datos electorales y Candidato 360 va aparte; el brief y
+  `pricing.html` (pregunta frecuente) dicen lo mismo.
+- **El pago ya no toca `user.plan`** (worker, `src/c360-cobro.mjs`): antes
+  escribía `plan:"c360"` y quien pagaba Premium lo perdía al comprar Candidato
+  360. Ahora el pago se suma al registro de acceso (`c360:acceso:<correo>`, el
+  mismo de las cortesías) con `pago: {nivel, ciclo}`; la escucha pagada va en
+  `escuchaHasta`. `/c360/me` devuelve `fuente: "pago" | "prueba" | "otorgado"`
+  y `nivel: {cubre, pagado, necesario}` (si pagó un nivel menor al de su
+  candidatura, la portada se lo dice; no bloquea). `pago-confirmado.html`
+  confirma contra `/c360/me`.
+- **Links de Wompi**: un secreto del worker, `WOMPI_LINKS_C360`, con un JSON
+  `{"n1_mensual":"…","n1_campana":"…", … "n4_campana":"…","escucha_a":"…","escucha_b":"…"}`
+  (id pelado o URL del checkout). Diez Links de Pago: redirección a
+  `https://ricardoruiz.co/pago-confirmado.html`. La referencia que arma el
+  frontend es `rr-{correo}-c360n{nivel}-{ciclo}-{ts}`.
+- **Avisos a soporte** (`_c360Avisar`, Resend → hola@): pago, prueba pedida y
+  solicitud de acompañamiento.
+- Pruebas: `node tools/candidato-360/prueba-precios.mjs` (sitio) y
+  `node test/c360-cobro.test.mjs` (worker).
+- ⚠️ **Pendiente**: el PDF del brief comercial
+  (`assets/candidato-360/Candidato-360-brief-comercial.pdf`,
+  `tools/candidato-360/brief-comercial/build.py`) sigue con la escalera vieja.
+  El panel de escucha todavía no tiene el botón para pagar el añadido
+  (`C360Precios.llaveEscucha` + `iniciarPago(link, 'c360escucha', 'mensual')`).
+  Falta la página de términos, tratamiento de datos y retracto.
+  `proyecto-dc/contendientes.html` y `proyecto-dc/endoso.html` siguen en «usted»
+  pero leen textos de `candidato-360-contendientes.js` y `-endoso.js`, que ya
+  están en «tú»: esas dos páginas mezclan tratamientos. La modulación T13 · PVP
+  del banco de estrategia («ya te prefiere») sale del anexo fuera del repo:
+  corregirla allá o la próxima regeneración la devuelve a «lo». La métrica
+  «le pega» del electorado se dejó así a propósito (es un nombre, no un trato).
+- **Tratamiento: todo el producto habla de «tú»** (13-dic-2026). Antes la
+  portada y el muro iban de «usted» y Candi, la hoja de ruta y la estrategia de
+  «tú». Texto nuevo: siempre «tú», tuteo neutro.
+- Las tarjetas del CRM ya no llevan número («01 · Mapa…»): con las fases se
+  veían 01, 02, 05, 06, 08, 10, 12, 11 y parecía que faltaban piezas.
+
+### Precios y paquetes (decisión de Ricardo, sep-6-2026) · REEMPLAZADO el 13-dic-2026
 Base por corporación + LEGO. **Cada módulo cuesta un 30% del plan base de su
 corporación**; el full lleva descuento. Anclaje: topes CNE 2023 (Alcaldía de
 Bogotá 5.257 millones · gobernaciones 1.392-5.414 millones · JAL 10% del tope
@@ -2437,6 +2527,14 @@ revisar los cruces y agregarla a `REVISADAS` en el builder.
   `esCongresista` de antes tenía el mismo error y ya está corregido.
 - ⚠ Pendiente: las atípicas 2025-2026 (Bucaramanga, Tunja, Cartago, Girón…)
   cambiaron al alcalde de 2023 y aquí sigue el de 2023.
+- **Fallecidos (nov-23-2026):** `FALLECIDOS` en `build_cargos.py` → campo
+  `fallecidos` de `cargos-actuales.js`. A diferencia de los cargos, **salen en
+  todo el país**, no solo en las ciudades revisadas (marca `fallecido`, motivo
+  con la fecha). Primero en la lista: Miguel Uribe Turbay (murió el
+  11-ago-2025; aparecía por Concejo 2011, Alcaldía 2019 y Senado 2022). Misma
+  regla de nombre de tres palabras: no toca a Miguel Uribe Londoño. Para sumar a
+  alguien: agregarlo a `FALLECIDOS`, correr el builder y bumpear el `?v=` de
+  `cargos-actuales.js` en `candidato-360.html` y `candidato-360-contendientes.html`.
 - La prueba `prueba-contendientes.mjs` falla en «Concejo · H9» (72 sin familia
   política contra 37 esperados) **desde antes de este cambio**.
 
@@ -2551,3 +2649,41 @@ un candidato» solo para las cuentas con cupo; el resto sigue igual.
   `DELETE /c360/admin/vinculo?email=<correo>%23N`.
 - El precio de cada candidatura adicional no está decidido ni se cobra solo.
 - Prueba (rr-auth): `wrangler deploy --dry-run --outdir X` + `node test/c360-varias.test.mjs X/index.js`.
+
+### Acceso desde el panel personal y la portada (dic-21-2026)
+
+- `dashboard.html` consulta `/c360/me` (`cargarC360`): con acceso (pago, cortesía o
+  prueba) la tarjeta va de primera, dice «Activo», nombra la candidatura vinculada y
+  abre con `?abrir=1`. Sin acceso dice «Vista previa» y también abre. Antes solo
+  miraba `user.plan`, así que a quien tenía Premium y acceso otorgado le salía candado.
+- `index.html`: el cuadro «Módulo Electoral» se partió en «Módulo Historial Electoral»
+  y «Candidato 360» (`imagenes-index/candidato-360.jpg`, generada en Canva con Candi v3
+  de referencia y un político ficticio). La rejilla pasó a 12 columnas.
+
+### Pago por candidatura con renovación automática (dic-21-2026)
+
+Decisión de Ricardo: cada candidatura es otra mensualidad en la misma cuenta. El
+precio sale de `candidato-360-precios.js` (cargo + censo) y una cuenta puede tener
+un **precio acordado** que vale para cualquier cargo.
+
+- **Worker** · `src/c360-suscripcion.mjs` (lógica, sin red) + rutas `POST /c360/pago/orden`
+  (cotiza), `POST /c360/pago` (guarda el medio y cobra), `GET` (estado) y `DELETE`
+  (cancela), todas con `?cand=N`; `POST|DELETE /c360/admin/precio` para el acordado
+  `{email, valor, conPremium}`. `conPremium`: mientras el Premium esté al día, la
+  primera candidatura va incluida.
+- **No usa Links de Pago.** La ventana de Wompi (`widgetOperation:'tokenize'`) guarda
+  tarjeta o Nequi y devuelve un token; el worker crea la fuente de pago y cobra por
+  API. PSE no se puede renovar solo.
+- **Se enciende con el secreto `WOMPI_INTEGRITY_KEY`** (Wompi → Desarrolladores →
+  Secretos para integración técnica). `WOMPI_PRIVATE_KEY` ya existe. Sin él,
+  `/c360/planes` responde `cobro:null` y la página cierra la activación por WhatsApp.
+- **Renovación**: cron horario, de 8 a. m. a 8 p. m. Avisa 3 días antes. Si falla,
+  reintenta a los 1, 3 y 5 días con el acceso abierto y luego lo pone en pausa.
+  Cancelar conserva el acceso hasta el final de lo pagado.
+- **Nunca cobra dos veces**: la referencia sale del periodo y del intento, se guarda
+  antes de llamar a Wompi, y Wompi rechaza referencias repetidas.
+- **Frontend** · `candidato-360-pago.js` (activar, cambiar medio, cancelar), usado por
+  el CRM y por «Tu cuenta» del panel. La candidatura que sigue sale de `/c360/me`
+  (`siguiente`, `sigueConPago`).
+- Pruebas (worker): `node test/c360-suscripcion.test.mjs` y
+  `node test/c360-pago-worker.test.mjs <paquete>`. ⚠️ Falta un cobro real de punta a punta.
