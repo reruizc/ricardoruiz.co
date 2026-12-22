@@ -2709,8 +2709,15 @@ Pedidos de Ricardo mientras el primer cliente con candidatura nueva usaba el CRM
   funden en una persona (salían dos veces, 2019 y 2023).
 - **Redes por cuenta**: sin el módulo `escucha` en `modulos` de `/c360/me`, el panel de escucha no
   pregunta por redes y deja la prensa completa.
+- **La prensa se pesa con la votación de la candidatura** (`C360ArqLectura.deCandidato`, en
+  `candidato-360-arq-lectura.js`): misma lente del panel de arquetipos (sus votos; si no tiene en la
+  ciudad, su lista, su partido a Cámara 2026 o su familia) más lo que agregó, con `mezclarMeta`. El
+  panel de escucha ordena los arquetipos por peso × sintonía, muestra al lado cuánto pesan en la ciudad
+  y escoge el «espacio abierto» sumando a todos. JAL: se recorta a la localidad. Devuelve `null`
+  (y la página se queda con el promedio de la ciudad) sin partido ni espectro, en Asamblea y
+  Gobernación, y fuera de Cartagena, Medellín y Bogotá. El panel de arquetipos NO suma lo agregado.
 - **Datos de Cartagena por UCG y barrio** en el panel de territorio: `territorio/build_cartagena.py` →
   S3 `candidato-360/territorio/13001.json`. Seguridad por barrio solo 2025: en 2026 la Policía dejó
   la mayoría de los hechos sin barrio.
-- Pruebas: `prueba-apoyos.mjs` (crm · electorado · endoso · contendientes),
+- Pruebas: `prueba-apoyos.mjs` (crm · electorado · endoso · contendientes · escucha),
   `prueba-territorio-barrios.mjs`, `prueba-arquetipos-excel.mjs`.

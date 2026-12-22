@@ -144,6 +144,7 @@
 .sal-arq-fila p{margin:4px 0 0;font-size:12.5px;line-height:1.5;color:var(--muted)}.sal-arq-fila p b{color:var(--ink)}
 .sal-arq-bar{height:8px;background:#e6e9e4;margin-top:6px}.sal-arq-bar i{display:block;height:100%;background:var(--c)}
 .sal-arq-cifra{text-align:right;font:800 20px var(--sans);color:var(--ink);line-height:1}.sal-arq-cifra small{display:block;font:500 9.5px var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.sal-arq-ciudad{display:block;margin-top:4px;font:500 11px var(--sans);color:var(--muted)}
 .sal-arq-aviso{margin:0 0 12px;padding:10px 12px;background:var(--cream);border:1px dashed var(--line);font-size:12.5px;line-height:1.5;color:var(--muted)}
 .sal-jugada{margin-top:12px;padding:12px 14px;background:var(--forest);color:#fff;font-size:13.5px;line-height:1.55}.sal-jugada b{color:var(--mint)}
 .sal-filtro{margin-top:14px}
@@ -263,7 +264,7 @@
         <article class="sal-card ancha" id="salGeoCard"><h4 id="salGeoTitulo">Dónde pasa lo que se publica</h4><p class="sal-sub" id="salGeoSub">Los lugares de tu territorio que nombran los titulares. Parpadea todo lugar con al menos un titular; tócalo para ver cuáles.</p>
           <div class="sal-geo"><div class="sal-mapa" id="salMapa"></div><div><div id="salLugares"><p class="sal-vacio">Buscando los lugares de tu territorio en los titulares…</p></div></div></div>
           <p class="sal-sub" id="salGeoNota" style="margin:10px 0 0"></p></article>
-        <article class="sal-card ancha"><h4>A qué votante le habla esta agenda</h4><p class="sal-sub">Las cinco familias de arquetipos y cuánto las mueve cada tema. La sintonía (de 1 a 5) sube cuando se publica mucho sobre lo que a esa familia le importa.</p><div id="salArquetipos"></div>
+        <article class="sal-card ancha"><h4>A qué votante le habla esta agenda</h4><p class="sal-sub">Los arquetipos de votante y cuánto los mueve cada tema. La sintonía (de 1 a 5) sube cuando se publica mucho sobre lo que a ese votante le importa.</p><div id="salArquetipos"></div>
           <div class="sal-ia" id="salIA"><h5>Qué hacer, según el votante</h5><p class="sal-sub">Una lectura táctica escrita por un modelo de lenguaje a partir de estos mismos titulares, con los ojos de una familia de arquetipos. Solo puede apoyarse en titulares que existan: los que usa quedan citados abajo.</p><div class="sal-ia-pills" id="salIAPills"></div><div id="salIAOut"></div></div></article>
       </div>
       <div class="sal-filtro" id="salFiltro"></div>
@@ -289,7 +290,10 @@
 <script src="data-client.js"></script>
 <script src="candidato-360-cand.js?v=20261223"></script><script src="candidato-360-panel.js?v=20261225"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="partidos-bloques.js?v=20261102"></script>
 <script src="candidato-360-electorado.js?v=20261222"></script>
+<script src="candidato-360-endoso.js?v=20261223"></script>
+<script src="candidato-360-arq-lectura.js?v=20261224"></script>
 <script src="candidato-360-geoprensa.js?v=20260927"></script>
 <script src="candidato-360-arquetipos.js?v=20261027"></script>
 <script src="candidato-360-saliencia.js?v=20261019"></script>
@@ -879,34 +883,70 @@
       const yo = CORPUS.usted.length;
       partes.push(yo ? `Apareces en <b>${num(yo)}</b> ${yo === 1 ? 'titular' : 'titulares'}.` : 'Todavía no apareces en ningún titular: la conversación existe sin ti adentro.');
     }
-    if (sint[0]?.indice) partes.push(`Por su vocabulario, esta agenda le habla sobre todo al votante de <b>${esc(sint[0].familia.nombre.toLowerCase())}</b>${arqT?.pesos?.[sint[0].familia.slug] ? `, que es el ${pct(arqT.pesos[sint[0].familia.slug])} del electorado proyectado de ${esc(arqT.territorio.nombre)}` : ''}.`);
+    if (arqT?.hu && sint[0]?.indice) {
+      const f = sint[0].familia, w = arqT.pesos[f.slug] || 0, c = arqT.hu.ciudadPesos[f.slug] || 0;
+      partes.push(`En ${deQuien(arqT.hu)}, el votante que más pesa para esta agenda es el de <b>${esc(nomArq(f))}</b>: ${pct(w)} de esos votos, contra ${pct(c)} en ${esc(dondeHu(arqT.hu))}.`);
+    } else if (sint[0]?.indice) partes.push(`Por su vocabulario, esta agenda le habla sobre todo al votante de <b>${esc(sint[0].familia.nombre.toLowerCase())}</b>${arqT?.pesos?.[sint[0].familia.slug] ? `, que es el ${pct(arqT.pesos[sint[0].familia.slug])} del electorado proyectado de ${esc(arqT.territorio.nombre)}` : ''}.`);
     return partes.join(' ');
   }
+  /* ── La votación de la candidatura, arquetipo por arquetipo ──────────────
+     Llega después de los titulares (baja los puestos del Concejo 2023): la
+     tarjeta se pinta con la ciudad y se vuelve a pintar cuando aterriza. */
+  let HU = null, huPedida = false;
+  function pedirHuella() {
+    if (huPedida || !window.C360ArqLectura) return; huPedida = true;
+    window.C360ArqLectura.deCandidato(P.SESION.vinculo, P.SESION.user?.email).then(h => {
+      if (!h) return; HU = h; pintarSaliencia();
+    }).catch(e => console.warn('[escucha] sin huella por arquetipo', e));
+  }
+  const nomArq = f => salFams === A.FAMILIAS ? f.nombre.toLowerCase() : `«${f.nombre}»`;
+  const dondeHu = h => h.recorte ? P.lugar(h.recorte) : h.nombreCiudad;
+  const LADO = h => h.lente === 'familia' ? `tu familia política (${(window.PartidosBloques?.BLOQUE_LABEL?.[h.familia] || '').toLowerCase()}${h.vecinas ? ' y sus vecinas' : ''})` : P.lugar(h.partido);
+  /* De quién son los votos con que se pesa: se dice siempre. */
+  const deQuien = h => h.lente === 'propio' ? (h.apoyos ? 'tu votación con lo que agregaste' : 'tu votación') : !h.lente ? 'los votos que agregaste' : `la votación de ${esc(LADO(h))}${h.apoyos ? ' con lo que agregaste' : ''}`;
+  function avisoHuella(h) {
+    const base = h.lente === 'propio' ? 'Tus votos, ubicados en su barrio por el puesto de votación'
+      : h.lente === 'lista' ? `Los votos de la lista de ${LADO(h)} al Concejo de 2023, porque todavía no tienes votos propios en ${h.nombreCiudad}`
+      : h.lente === 'camara' ? `Los votos de ${LADO(h)} a la Cámara de 2026, porque no tuvo lista al Concejo en 2023 y todavía no tienes votos propios en ${h.nombreCiudad}`
+      : h.lente === 'familia' ? `Los votos de ${LADO(h)} al Concejo de 2023, porque todavía no tienes votos propios en ${h.nombreCiudad}`
+      : `Todavía no tienes votos propios ni un partido o espectro con votos en ${h.nombreCiudad}`;
+    const suma = h.apoyos ? (h.lente ? ` <b>Ya cuenta lo que agregaste:</b> ${num(Math.round(h.apoyos))} votos de tu base y tus aliados, ${pct(Math.min(1, h.apoyos / h.meta))} de tu meta de ${num(h.meta)}; pesan donde están.` : ` Se lee con los ${num(Math.round(h.apoyos))} votos que agregaste.`)
+      : h.sinMeta ? ' Abre el CRM una vez para calcular tu meta: con ella se suma lo que agregaste.' : '';
+    const sb = h.sinBarrio >= 1 ? ` ${num(Math.round(h.sinBarrio))} votos que agregaste no tienen barrio y no entran.` : '';
+    return `<p class="sal-arq-aviso" id="salHuella"><b>Pesado con dónde están tus votos, no con el promedio de la ciudad.</b> ${esc(base)}.${suma}${sb} Van primero los arquetipos que más pesan para ti: su parte de esa votación por su sintonía con la prensa. El arquetipo es del barrio, no de cada persona.</p>`;
+  }
   function pintarArquetipos(a, t, sint, arqT, arqT0) {
-    const pesos = arqT?.pesos || null;
+    const pesos = arqT?.pesos || null, hu = arqT?.hu || null;
     const propia = arqT0?.familias ? (arqT0.territorio.heuristica
       ? `<p class="sal-arq-aviso">Son los <b>${arqT0.familias.length} arquetipos de ${esc(arqT0.territorio.nombre)}</b> ${esc(t.corp === 'alcaldia' ? 'de la Alcaldía' : 'del Concejo')}, no las cinco familias de referencia: salen de cómo vota cada barrio, no de un estudio de emociones. Qué tema mueve a cada uno es <b>criterio del equipo</b>, leído de lo que se midió de cada arquetipo.</p>`
       : `<p class="sal-arq-aviso">Son los <b>${arqT0.familias.length} arquetipos de ${esc(arqT0.territorio.nombre)}</b>, no las cinco familias de referencia. Qué tema mueve a cada uno sale de las palancas temáticas de la cartografía; donde no las calificó, se completó leyendo su ficha, y así lo marca cada fila.</p>`) : '';
     const aviso = propia + (salVista === 'pais'
       ? `<p class="sal-arq-aviso">En la agenda nacional la sintonía va sin ponderar: el reparto de arquetipos es de un electorado territorial, y aquí se lee al país entero.</p>`
+      : hu ? avisoHuella(hu)
       : pesos
       ? `<p class="sal-arq-aviso">Con el reparto de arquetipos de <b>${esc(arqT.territorio.nombre)}</b> (${esc(arqT.territorio.fuente)}). Es un modelo ecológico sobre voto barrial, no una encuesta.</p>`
       : `<p class="sal-arq-aviso">Los arquetipos de <b>${esc(t.etiqueta || 'tu territorio')}</b> todavía no están construidos. La sintonía usa el perfil de cada familia —el modelo de referencia, construido en Medellín— sin saber cuánto pesa cada una en tu electorado. Cuando construyamos los de tu territorio, esta tarjeta los toma sola y pondera por tu electorado.</p>`);
     if (!a.temas.length) return aviso + '<p class="sal-vacio">Sin temas clasificados en esta vista.</p>';
     const filas = sint.map(x => {
-      const f = x.familia, w = pesos?.[f.slug];
+      const f = x.familia, w = hu ? (pesos[f.slug] || 0) : pesos?.[f.slug];
       return `<div class="sal-arq-fila" style="--c:${f.color}"><div><b class="nom">${esc(f.nombre)}</b>
         <p>${x.activa ? `En esta agenda lo activa <b>${esc(x.activa.corto)}</b>.` : ''} ${x.hueco.length ? `La prensa casi no habla de <b>${esc(x.hueco.join(' ni de '))}</b>, que es lo que más lo mueve.` : ''}</p>
         <p>${f.tono ? `Se le habla en tono ${esc(f.tono.toLowerCase())}. Lo desmoviliza: ${esc(f.desmoviliza.toLowerCase())}.` : f.oficio ? `${esc(f.decide)} <b>Cómo ganárselo:</b> ${esc(f.oficio)}` : `${esc(f.decide)} Se enciende con ${esc(String(f.sube || '').replace(/\.$/, '').toLowerCase())}.`}</p>
         ${x.activa && f.sensNury && !f.sensNury.includes(x.activa.id) ? `<p class="sal-sub" style="margin:4px 0 0">El peso de ${esc(x.activa.corto)} para este arquetipo es inferido de su ficha, no calificado en la cartografía.</p>` : ''}
         <div class="sal-arq-bar"><i style="width:${Math.max(0, (x.indice - 1) / 4 * 100).toFixed(1)}%"></i></div></div>
-        <div class="sal-arq-cifra">${x.indice.toFixed(1)}<small>sintonía · de 5</small>${w != null ? `<span style="display:block;margin-top:10px">${pct(w)}<small>de tu electorado</small></span>` : ''}</div></div>`;
+        <div class="sal-arq-cifra">${x.indice.toFixed(1).replace(".", ",")}<small>sintonía · de 5</small>${w != null ? `<span style="display:block;margin-top:10px">${pct(w)}<small>${hu ? (hu.lente === 'propio' ? 'de tu votación' : 'de tus votos posibles') : 'del electorado'}</small></span>${hu ? `<span class="sal-arq-ciudad">${pct(hu.ciudadPesos[f.slug] || 0)} en ${esc(dondeHu(hu))}</span>` : ''}` : ''}</div></div>`;
     }).join('');
     /* La jugada: el hueco de la familia que más pesa (o, sin pesos, de la que
        menos sintonía tiene con lo que se publica). Es aritmética sobre lo
        publicado, no una recomendación de estrategia. */
     const base = pesos ? sint.slice().sort((p, q) => (pesos[q.familia.slug] || 0) - (pesos[p.familia.slug] || 0)).find(x => x.hueco.length) : sint.slice().reverse().find(x => x.hueco.length);
-    const jugada = base ? `<div class="sal-jugada">Espacio abierto: <b>${esc(base.hueco[0])}</b> mueve mucho al votante de ${esc(base.familia.nombre.toLowerCase())}${pesos?.[base.familia.slug] ? ` (${pct(pesos[base.familia.slug])} del electorado)` : ''} y hoy casi nadie lo está publicando. Es un tema que puedes ocupar sin competir con la agenda que ya existe.</div>` : '';
+    /* Con la votación de la candidatura el tema se escoge sumando a TODOS sus
+       arquetipos: lo que más mueve a sus votantes entre lo que casi no se publica. */
+    const callados = hu ? S.TEMAS.filter(x => salFams.some(f => f.sens[x.id] != null) && (a.temas.find(y => y.id === x.id)?.pct || 0) < .06)
+      .map(x => { const m = p => salFams.reduce((s, f) => s + (p[f.slug] || 0) * (f.sens[x.id] || 0), 0); return { x, tu: m(pesos), ciudad: m(hu.ciudadPesos), de: salFams.slice().sort((p, q) => (pesos[q.slug] || 0) * (q.sens[x.id] || 0) - (pesos[p.slug] || 0) * (p.sens[x.id] || 0))[0] }; }).sort((p, q) => q.tu - p.tu) : [];
+    const n1 = v => v.toFixed(1).replace('.', ',');
+    const jugada = hu ? (callados[0] ? `<div class="sal-jugada">Espacio abierto: <b>${esc(callados[0].x.corto || callados[0].x.nombre.toLowerCase())}</b> es lo que más mueve a ${deQuien(hu)} entre los temas que hoy casi nadie publica (<b>${n1(callados[0].tu)} de 5</b>${Math.abs(callados[0].tu - callados[0].ciudad) >= .05 ? `; en ${esc(dondeHu(hu))}, ${n1(callados[0].ciudad)}` : `, igual que en ${esc(dondeHu(hu))}`}). Pesa sobre todo por el votante de ${esc(nomArq(callados[0].de))}. Es un tema que puedes ocupar sin competir con la agenda que ya existe.</div>` : '')
+      : base ? `<div class="sal-jugada">Espacio abierto: <b>${esc(base.hueco[0])}</b> mueve mucho al votante de ${esc(base.familia.nombre.toLowerCase())}${pesos?.[base.familia.slug] ? ` (${pct(pesos[base.familia.slug])} del electorado)` : ''} y hoy casi nadie lo está publicando. Es un tema que puedes ocupar sin competir con la agenda que ya existe.</div>` : '';
     return aviso + `<div class="sal-arq">${filas}</div>` + jugada;
   }
   function pintarFiltro(a) {
@@ -940,7 +980,12 @@
     if (salUltimo !== a) return; /* llegó otra lectura mientras cargaban los arquetipos */
     salFams = arqT0?.familias || A.FAMILIAS;
     const sint = S.sintonia(a, salFams);
-    const arqT = salVista === 'pais' ? null : arqT0;
+    if (arqT0) pedirHuella();
+    /* Fuera de «El país» se pesa con la votación de la candidatura; mientras
+       llega (o si no hay con qué armarla), con la ciudad. */
+    const conHu = arqT0 && HU && salFams.some(f => HU.pesos[f.slug] > 0);
+    const arqT = salVista === 'pais' ? null : conHu ? { ...arqT0, pesos: HU.pesos, hu: HU } : arqT0;
+    if (arqT?.hu) sint.sort((x, y) => y.indice * (arqT.pesos[y.familia.slug] || 0) - x.indice * (arqT.pesos[x.familia.slug] || 0));
     $('salSintesis').innerHTML = sintesis(a, t, sint, arqT) + (a.N < 10 ? '<small>Pocos titulares: léelo como indicio, no como tendencia.</small>' : '');
 
     const maxT = a.temas[0]?.n || 1;

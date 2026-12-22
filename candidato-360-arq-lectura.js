@@ -381,5 +381,43 @@
     return top ? { id: top[0], votos: top[1], share: L.total ? top[1] / L.total : 0 } : null;
   }
 
-  global.C360ArqLectura = { MEDELLIN, CARTAGENA, BOGOTA, ciudadDe, municipioDeCampana, leer, principal, huella, afinidad, recortar, emocion, normBarrio };
+  /* ── De qué arquetipos vive la votación de ESTA candidatura (dic-2026) ───
+     Para pesar la prensa con sus votantes y no con el promedio de la ciudad.
+     La misma lente de la página de arquetipos —sus votos; si no tiene en la
+     ciudad, los de su partido o su familia— y encima lo que agregó (base,
+     líderes, aliados), puesto por puesto, con la mezcla del mapa de la meta:
+     lo agregado va donde está y el resto de la meta sigue la lente.
+     `null` = no hay con qué: quien llama se queda con la ciudad.            */
+  async function deCandidato(v, correo) {
+    const c = v?.campana || {}, EN = global.C360Endoso, slugs = v?.tipo === 'historial' ? (v.candidato?.slugs || []) : [];
+    const [mesas, municipio] = await Promise.all([E().mesasDe(slugs).catch(() => []), municipioDeCampana(c)]);
+    const ciudad = ciudadDe(municipio, mesas); if (!ciudad) return null;
+    /* Asamblea y Gobernación se leen en todo el departamento: la ciudad no es su electorado. */
+    if (['asamblea', 'gobernacion'].includes(c.corp)) return null;
+    const opts = { corp: c.corp }, cod = Object.keys(CIUDAD_DE).find(k => CIUDAD_DE[k] === ciudad);
+    const [LC, Lp, ap] = await Promise.all([leer(ciudad, [], opts), leer(ciudad, mesas, opts),
+      EN ? EN.apoyosDesdeVinculo(v, correo, E()).catch(() => null) : null]);
+    let base = [], lente = '', h = null;
+    if (Lp.conVotos) { base = mesas.filter(m => codigoMunicipio(m) === cod); lente = 'propio'; }
+    else { h = await huella(ciudad, c).catch(() => null); if (h?.fuente) { base = h.mesas; lente = h.fuente; } }
+    const porPuesto = {}, apoyos = {};
+    base.forEach(m => { const k = E().codigoPuesto(m); porPuesto[k] = (porPuesto[k] || 0) + Number(m.v || 0); });
+    (ap?.lista || []).forEach(x => { if (x.code.startsWith(cod)) apoyos[x.code] = (apoyos[x.code] || 0) + x.v; });
+    const A = Object.values(apoyos).reduce((t, x) => t + x, 0), cuenta = A >= 1 && (ap.meta > 0 || !base.length);
+    const final = cuenta ? (base.length ? EN.mezclarMeta(porPuesto, apoyos, ap.meta) : apoyos) : porPuesto;
+    const filas = Object.entries(final).filter(([, x]) => x > 0); if (!filas.length) return null;
+    let L = await leer(ciudad, filas.map(([k, x]) => ({ dep: k.slice(0, 2), mun: k.slice(2, 5), zon: k.slice(5, 7), pue: k.slice(7), v: x })), opts), LT = LC;
+    if (!L.conVotos) return null;
+    if (c.corp === 'jal' && c.localidad) {
+      const a = recortar(LC, c.localidad), b = recortar(L, c.localidad);
+      if (a.total && b.total) { LT = a; L = b; }
+    }
+    const corte = L.cortes ? L.cortes[0] : '2027';
+    const shares = X => { const r = X.reparto[corte] || {}, t = Object.values(r).reduce((s, x) => s + x, 0); return t ? Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x / t])) : null; };
+    const pesos = shares(L), ciudadPesos = shares(LT); if (!pesos || !ciudadPesos) return null;
+    return { ciudad, nombreCiudad: L.nombreCiudad, pesos, ciudadPesos, corte, lente, familia: h?.familia || '', partido: h?.partido || '', vecinas: Boolean(h?.vecinas),
+      apoyos: cuenta ? A : 0, sinMeta: A >= 1 && !cuenta, meta: ap?.meta || 0, sinBarrio: ap?.sinBarrio || 0, recorte: L.recorte || '', L, LT };
+  }
+
+  global.C360ArqLectura = { MEDELLIN, CARTAGENA, BOGOTA, ciudadDe, municipioDeCampana, leer, principal, huella, deCandidato, afinidad, recortar, emocion, normBarrio };
 })(window);

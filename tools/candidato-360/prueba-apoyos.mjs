@@ -17,10 +17,10 @@ const ALIADOS = [{ tipo: 'base', id: 'base', nombre: 'Tu base propia', zona, apo
   { tipo: 'lider', id: 'l1', nombre: 'Persona Sin Barrio', zona: todos, sinBarrio: true, apoyo: null, declarado: 50, manual: null }];
 const v = { tipo: 'nuevo', nuevo: { nombre: 'Persona De Prueba' }, campana: { corp: 'concejo', departamento: '05', departamentoNombre: 'Bolívar', municipio: 'CARTAGENA DE INDIAS', espectro: 'c', avales: 'indeciso' } };
 const b = await chromium.launch(), CACHE = {};
-async function abrir(url, aliados) {
+async function abrir(url, aliados, vin = v) {
   const p = await (await b.newContext({ viewport: { width: 1280, height: 1000 } })).newPage(), err = []; p.on('pageerror', e => err.push(e.message)); p.on('dialog', d => d.accept());
   await p.addInitScript(a => { localStorage.setItem('rr-token', 'x'); if (!sessionStorage.visto) { sessionStorage.visto = 1; localStorage.setItem('c360-aliados:a@b.co:nuevo-PERSONADEPRUEBA', JSON.stringify(a)); localStorage.setItem('c360-meta-escalones:a@b.co:nuevo-PERSONADEPRUEBA', JSON.stringify({ elegido: 'probable', probable: 8590 })); } }, aliados);
-  await p.route(/workers\.dev/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(r.request().url().includes('/c360/me') ? { ok: true, acceso: true, fuente: 'plan', vinculo: v, email: 'a@b.co', plan: 'c360' } : { ok: true, user: { email: 'a@b.co', plan: 'c360' } }) }));
+  await p.route(/workers\.dev/, r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(r.request().url().includes('/c360/me') ? { ok: true, acceso: true, fuente: 'plan', vinculo: vin, email: 'a@b.co', plan: 'c360' } : { ok: true, user: { email: 'a@b.co', plan: 'c360' } }) }));
   await p.route(/amazonaws\.com/, async r => { const u = r.request().url(); CACHE[u] ||= fetch(u).then(async x => ({ status: x.status, contentType: x.headers.get('content-type') || 'application/json', body: Buffer.from(await x.arrayBuffer()) })); return r.fulfill({ ...(await CACHE[u]), headers: { 'access-control-allow-origin': '*' } }); });
   await p.goto(`http://localhost:${srv.address().port}/${url}`); return { p, err };
 }
@@ -90,6 +90,24 @@ async function contendientes() {
   if (FOTOS) await p.locator('#kMapaSec').screenshot({ path: `${FOTOS}/ap-cont.png`, timeout: 9000 }).catch(() => {});
   ok(!err.length, 'contendientes sin errores ' + err);
 }
-const cual = { crm, electorado, endoso, contendientes }, solo = process.argv.find(x => cual[x]);
+/* La prensa se pesa con la votación de la candidatura (su familia, sus votos o su partido) más lo que agregó. */
+const TITULARES = ['Homicidio en el barrio de Cartagena alerta a la Policía', 'Denuncian robo en Bocagrande, Cartagena', 'Acueducto de Cartagena suspende el agua en tres barrios', 'Alcaldía de Cartagena anuncia obras de vivienda', 'Desempleo en Cartagena sube este trimestre', 'Contraloría investiga corrupción en Cartagena', 'Hospital de Cartagena declara emergencia en salud', 'Policía captura banda de hurto en Cartagena', 'Lluvias en Cartagena dejan inundaciones', 'Transcaribe cambia rutas en Cartagena', 'Concejo de Cartagena debate la seguridad', 'Comerciantes de Cartagena piden seguridad'];
+async function escucha() {
+  const esc = { escucha: { preferencias: { redes: [], medios: ['territorio', 'nacional'] } } }, hoy = new Date().toISOString();
+  const ver = async (aliados, vin) => {
+    const { p, err } = await abrir('candidato-360-escucha.html', aliados, { ...vin, ...esc });
+    await p.route(/caudal/, r => /\/caudal\//.test(new URL(r.request().url()).pathname) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ n: 12, resultados: TITULARES.map((titulo, i) => ({ titulo, medio: 'El Universal', url: 'https://e.co/' + i, fecha: hoy })) }) }) : r.fallback());
+    await p.reload(); await p.waitForFunction(() => document.getElementById('salHuella'), null, { timeout: 60000 });
+    const r = await p.evaluate(() => ({ aviso: document.getElementById('salHuella').innerText, filas: [...document.querySelectorAll('.sal-arq-fila')].map(f => [f.querySelector('.nom').innerText, f.querySelector('.sal-arq-cifra').innerText.replace(/\s+/g, ' ')]), jug: document.querySelector('.sal-jugada')?.innerText || '', sin: document.getElementById('salSintesis').innerText }));
+    r.pct = r.filas.map(f => Number(f[1].match(/(\d+)%\s*DE/i)?.[1] || 0)); ok(!err.length, 'escucha sin errores ' + err); return { p, r };
+  };
+  const { p, r } = await ver(ALIADOS, v), { r: s } = await ver([], v);
+  console.log('   ' + r.aviso + '\n   ' + r.filas.map(f => f.join(' ')).join('\n   ') + '\n   sin agregar: ' + s.filas.map(f => f.join(' ')).join(' | ') + '\n   ' + r.jug + '\n   ' + r.sin);
+  ok(/Ya cuenta lo que agregaste: 1\.\d{3} votos/.test(r.aviso) && /familia política/.test(r.aviso) && !/agregaste:/.test(s.aviso), 'escucha: dice con qué votos pesa la prensa, con y sin lo agregado');
+  ok(Math.abs(r.pct.reduce((t, x) => t + x, 0) - 100) <= 4 && JSON.stringify(r.filas) !== JSON.stringify(s.filas), 'escucha: los ocho arquetipos suman 100% y lo agregado los mueve');
+  ok(/Espacio abierto/.test(r.jug) && /contra \d+% en Cartagena/.test(r.sin), 'escucha: la lectura y el espacio abierto salen de su votación');
+  if (FOTOS) await p.locator('#salArquetipos').screenshot({ path: `${FOTOS}/ap-escucha.png`, timeout: 9000 }).catch(() => {});
+}
+const cual = { crm, electorado, endoso, contendientes, escucha }, solo = process.argv.find(x => cual[x]);
 await Promise.all((solo ? [cual[solo]] : Object.values(cual)).map(f => f().catch(e => ok(false, `${f.name}: ${e.message.split('\n')[0]}`))));
 await b.close(); srv.close(); console.log(mal ? `${mal} fallas` : 'Todo en orden'); process.exit(mal ? 1 : 0);
