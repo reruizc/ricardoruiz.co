@@ -165,6 +165,16 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
 .mapa-toggle.capa{border-color:var(--line);color:var(--ink)}
 .mapa-toggle.capa.active{background:var(--forest);border-color:var(--forest);color:#fff}
 
+.mb-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}
+.mb-pick label{font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mb-pick select{display:block;width:100%;margin-top:6px;padding:11px;border:1px solid var(--line);background:#fff;font:500 14px var(--sans);color:var(--ink);text-transform:none;letter-spacing:0}
+.mb-chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px;padding:0}
+.mb-chips li{border:1px solid var(--line);background:#fffdf8;padding:6px 4px 6px 11px;font-size:13.5px}
+.mb-chips small{color:var(--muted)}
+.mb-chips button{border:0;background:none;font-size:18px;line-height:1;padding:4px 8px;cursor:pointer;color:#b4543f}
+.mb-tabla{width:100%;border-collapse:collapse;font-size:14px}.mb-tabla th,.mb-tabla td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}.mb-tabla th:first-child,.mb-tabla td:first-child{text-align:left}
+.mb-tabla th{font:600 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#elecBase h4{margin:22px 0 8px;font:700 16px var(--display)}
 .fondo>summary{cursor:pointer;font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--green);padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:16px;list-style:none}
 .fondo>summary::-webkit-details-marker{display:none}
 .fondo>summary:before{content:'+ ';}
@@ -220,7 +230,8 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
 <script src="platform-config.js"></script>
 <script src="data-client.js"></script>
 <script src="partidos-bloques.js?v=20261102"></script>
-<script src="candidato-360-franjas.js?v=20261014"></script><script src="candidato-360-electorado.js?v=20260929"></script>
+<script src="candidato-360-franjas.js?v=20261014"></script><script src="candidato-360-electorado.js?v=20261222"></script>
+<script src="candidato-360-endoso.js?v=20261214"></script><script src="candidato-360-mi-base.js?v=20261222"></script>
 <script src="candidato-360-cand.js?v=20261223"></script><script src="candidato-360-panel.js?v=20261223"></script>
 <!-- Candi: la guía de la página. Lee la vista de <body data-candi-vista>. -->
 <script src="assets/candidato-360/candi/candi-atletica.js?v=4"></script>
@@ -272,11 +283,11 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
 
   /* La edad se muestra en TRES grupos —jóvenes, adultos y adultos mayores— y
      se desglosa en los diez rangos del censo solo si la persona lo pide. */
-  function filasEdad(etiquetas, suyo, terr, figuras) {
+  function filasEdad(etiquetas, suyo, terr, figuras, quien = 'Tus puestos') {
     const max = Math.max(...suyo, ...(terr || [0]));
     return etiquetas.map((et, i) => `<div class="banda"><span class="ico">${figuras ? ico(figuras[i], 42) : ''}</span>
         <span><b>${esc(et[0])}</b><small>${esc(et[1])}</small></span>
-        <span class="barras"><i style="width:${Math.max(2, suyo[i] / max * 100)}%" title="Tus puestos: ${pct(suyo[i])}"></i>${terr ? `<i class="municipio" style="width:${Math.max(2, terr[i] / max * 100)}%" title="El territorio: ${pct(terr[i])}"></i>` : ''}<em>${pct(suyo[i])}${terr ? ` · ${pct(terr[i])}` : ''}</em></span></div>`).join('');
+        <span class="barras"><i style="width:${Math.max(2, suyo[i] / max * 100)}%" title="${esc(quien)}: ${pct(suyo[i])}"></i>${terr ? `<i class="municipio" style="width:${Math.max(2, terr[i] / max * 100)}%" title="El territorio: ${pct(terr[i])}"></i>` : ''}<em>${pct(suyo[i])}${terr ? ` · ${pct(terr[i])}` : ''}</em></span></div>`).join('');
   }
   /* «Bloque de edad»: puestos donde un solo rango pesa 2,5 veces o más lo que
      pesa en su municipio. Pasa sobre todo en las ciudades grandes (Bogotá y
@@ -477,7 +488,7 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
     $('perfilLista').innerHTML = orden.map(({ p, idx, peso }, k) => `<label class="perfil-card ${p.sexo === 'M' ? 'mujer' : ''} ${p.i === ST.perfil ? 'sel' : ''} ${k === 0 ? 'ganador' : ''}">
       <input type="radio" name="perfil" value="${p.i}" ${p.i === ST.perfil ? 'checked' : ''}>
       <span class="figs">${ico(p.sexo === 'M' ? 'mujer' : 'hombre', 40)}${ico(p.figura, 30)}</span>
-      <span><b>${esc(p.nombre)}</b><small>${pct0(peso)} de quienes pueden votar en ${esc(ST.lugar)}</small></span>
+      <span><b>${esc(p.nombre)}</b><small>${pct0(peso)} de quienes pueden votar en ${esc(ST.lugar)}</small>${ST.base ? `<small><b style="display:inline;font-size:inherit">${pct0(ST.base.base.perfiles[p.i])}</b> donde has trabajado</small>` : ''}</span>
       <span class="idx">${veces(idx)}<small>rinde</small></span>
       ${viables.has(p.i) ? `<span class="viable">${k === 0 ? 'el más viable' : 'viable'}</span>` : ''}
     </label>`).join('');
@@ -946,19 +957,31 @@ ol.crecen{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.5}ol.cre
     if (!p.votos || p.mujeres === null) {
       analisis.innerHTML = `<section class="panel elec-seccion"><span class="panel-num">Perfil del votante</span>
         <h3>Todavía no hay perfil para esta candidatura.</h3>
-        <p>${slugs.length ? 'Los puestos de tu votación no tienen censo publicado, así que preferimos no estimar un perfil que no podemos sostener.' : 'Esta es una candidatura nueva: sin votos propios no hay puestos que describir. Cuando tengas una elección detrás, esta página se llena sola.'}</p></section>`
-        + tab('familias', seccionFamilias(ideo, familia, familiaPrevia, lugar)) + tab('crecimiento', seccionCambio(cambio, lugar));
+        <p>${slugs.length ? 'Los puestos de tu votación no tienen censo publicado, así que preferimos no estimar un perfil que no podemos sostener.' : 'Esta es una candidatura nueva: sin votos propios no hay puestos que describir. Pero sí puedes marcar dónde has trabajado o apoyado a alguien, y el sexo y la edad se calculan con esos puestos.'}</p>${slugs.length ? '' : '<button type="button" class="btn primary" id="irABase">Marcar dónde he trabajado</button>'}</section>`
+        + tab('base', '<div id="elecBase"></div>') + tab('familias', seccionFamilias(ideo, familia, familiaPrevia, lugar)) + tab('crecimiento', seccionCambio(cambio, lugar));
     } else {
-      analisis.innerHTML = tab('sexo', seccionSexo(p)) + tab('edad', seccionEdad(p, obj)) + tab('campo', seccionTerritorio(p, ideo, lugar))
+      analisis.innerHTML = tab('base', '<div id="elecBase"></div>') + tab('sexo', seccionSexo(p)) + tab('edad', seccionEdad(p, obj)) + tab('campo', seccionTerritorio(p, ideo, lugar))
         + tab('familias', seccionFamilias(ideo, familia, familiaPrevia, lugar)) + tab('objetivo', seccionObjetivo(p, obj, ideo, familia, lugar)) + tab('crecimiento', seccionCambio(cambio, lugar));
     }
     pintarKpis(prefijo, cambio, lugar);
+    montarBase(v, prefijo, lugar);
     pintarTabs();
+    if ($('irABase')) $('irABase').onclick = () => { irA('base'); $('elecControl').scrollIntoView({ block: 'start' }); };
     $('elecNota').innerHTML = `Fuente: censo electoral por puesto del Congreso 2026 (Registraduría), con sexo y diez rangos de edad; el cruce sexo × edad de los perfiles se estima con la forma de los sufragantes de 2022 ajustada a los totales de 2026; el censo de 2023 para ver dónde creció; la zona electoral de cada mesa y los resultados de Concejo y Asamblea 2023. Cubre el ${pct(p.cobertura)} de tu votación${p.sinCoordenada ? `: ${num(p.sinCoordenada)} votos están en puestos sin censo publicado` : ''}. <a class="enlace-boton" href="candidato-360-perfil.html">Cómo se lee esto sin violar el secreto del voto →</a>`;
+  }
+  /* Donde ha trabajado (candidato-360-mi-base.js). En Cartagena el barrio y la
+     UCG salen del diccionario puesto→barrio, no del georef (ver armarPerfiles). */
+  function montarBase(v, prefijo, lugar) {
+    const caja = $('elecBase'), C = ST.C?.puestos; if (!caja || !C || !ST.lugares || !window.C360MiBase || !window.C360Endoso) return;
+    const dic = prefijo === '05001' ? window.Candidato360CartagenaPuestoBarrio : null, EN = window.C360Endoso;
+    const unidad = ST.cfg?.rotuloUnidad || (ST.modo === 'puesto' || !ST.modo ? '' : unidadSingular());
+    const alCambiar = r => { ST.base = r; if (ST.ref && !$('elecTres').classList.contains('hidden')) pintarPerfiles(); };
+    alCambiar(C360MiBase.montar(caja, { P, E, EN, C, lugares: ST.lugares, prefijo, lugar, unidad, unidades: unidad ? ST.unidades : [], clave: EN.clave(P.SESION.user?.email, EN.candidaturaId(v)),
+      barrioDe: k => dic?.[k]?.barrio || ST.lugares[k]?.barrio || '', filasEdad, barraComparada, alCambiar }));
   }
   /* ── Las pestañas: cada lectura a la vista sin enterrarla en un desplegable. ── */
   const tab = (id, html) => html ? `<div data-tab="${id}">${html}</div>` : '';
-  const TABS = [['mapa', 'Mapa y perfiles'], ['sexo', 'Sexo'], ['edad', 'Edad'], ['campo', 'Campo y ciudad'], ['familias', 'Familias políticas'], ['objetivo', 'Votación objetivo'], ['crecimiento', 'Crecimiento del censo'], ['todo', 'Todo']];
+  const TABS = [['mapa', 'Mapa y perfiles'], ['base', 'Donde has trabajado'], ['sexo', 'Sexo'], ['edad', 'Edad'], ['campo', 'Campo y ciudad'], ['familias', 'Familias políticas'], ['objetivo', 'Votación objetivo'], ['crecimiento', 'Crecimiento del censo'], ['todo', 'Todo']];
   function pintarTabs() {
     const hay = new Set([...document.querySelectorAll('#panelCuerpo [data-tab]')].map(x => x.dataset.tab));
     const lista = TABS.filter(([id]) => id === 'todo' || hay.has(id));

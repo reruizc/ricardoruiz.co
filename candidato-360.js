@@ -5160,6 +5160,7 @@ async function pintarEstrategia() {
     const entrada = { banco, ciudad, corp, escalera: CONT_LECTURA?.escalera, plano: CONT_LECTURA?.plano };
     const slugs = crmCandidate ? (crmCandidate.history?.length ? crmCandidate.history : [crmCandidate]).map(c => c.slug).filter(Boolean) : [];
     entrada.arraigo = S.arraigoDe(arraigos, slugs);
+    entrada.arraigoCiudad = S.arraigoCiudad(arraigos, ciudad);
     let huella = null;
     if (ciudad) {
       const opts = { corp };
@@ -5245,7 +5246,7 @@ function estrategiaEnDosParrafos() {
   const grande = arqs.slice().sort((a, b) => b.share - a.share)[0];
   const afin = arqs.filter(a => a.ratio != null && a.share >= .08).sort((a, b) => b.ratio - a.ratio)[0];
   const de = { propio: 'Tus votos', partido: 'Los votos de tu partido', ciudad: 'El voto de la ciudad' }[R.lente] || 'Tus votos';
-  const quien = fig.nombre ? `Tu lugar: ${fig.nombre.toLowerCase()}. ${fig.texto || ''}` : (R.lugar || '');
+  const quien = fig.lectura === 'ciudad' ? fig.texto : fig.nombre ? `Tu lugar: ${fig.nombre.toLowerCase()}. ${fig.texto || ''}` : (R.lugar || '');
   const dondeVotos = grande ? ` ${de} pesan más en «${grande.nombre}» (${pctCorto(grande.share)})${afin && afin.nombre !== grande.nombre && R.lente !== 'ciudad' ? ` y rinden por encima de la ciudad en «${afin.nombre}» (${vecesE(afin.ratio)})` : afin && R.lente !== 'ciudad' ? `, donde rinden ${vecesE(afin.ratio)} lo que pesa en el territorio` : ''}: ahí está tu base y desde ahí se crece.` : '';
   const p1 = `${quien}${dondeVotos}`.replace(/\s+/g, ' ').trim();
   const aviso = R.matrizSinValidar ? ' (El orden de los principios en esta ciudad sale de una matriz del equipo que todavía no está validada.)' : '';
@@ -5334,7 +5335,7 @@ function tesisFijaEstr() {
   const fam = k.partido ? `Con el aval de ${NOMBRE_BONITO(k.partido)}` : `Desde ${(FAMILIA_CON_ARTICULO[k.bloque] || FAMILIA_CON_ARTICULO.sc).replace(/^su /, 'tu ')}`;
   const edad = PERFIL_ESTR?.edad ? ', con un electorado de más edad en tus puestos' : '';
   const donde = k.lugar ? ` y en ${k.lugar}` : '';
-  const forma = { figura: 'ser la de una voz de ciudad con posiciones claras', barrio: 'ser la de quien está y resuelve en el barrio', mixto: 'ser la de una voz de ciudad que también se ve en el barrio' }[R.figura?.lectura] || 'girar sobre una idea clara que te haga conocer';
+  const forma = { figura: 'ser la de una voz de ciudad con posiciones claras', barrio: 'ser la de quien está y resuelve en el barrio', mixto: 'ser la de una voz de ciudad que también se ve en el barrio' }[R.figura?.manda || R.figura?.lectura] || 'girar sobre una idea clara que te haga conocer';
   const causa = causaActual(), temas = a ? temasArquetipo(a.id) : [];
   const sobre = causa ? `alrededor de tu causa: ${causa.replace(/\.$/, '')}` : temas.length ? `sobre ${listaY(temas)}` : '';
   return `${fam}${edad}${donde}, tu campaña tiene que ${forma}${sobre ? `, ${sobre}` : ''}${a ? `, empezando por los barrios «${a.nombre}»` : ''}.`;
@@ -5759,7 +5760,7 @@ function htmlPosicionamiento() {
   const { R } = ESTR, fig = R.figura, nombreArq = Object.fromEntries(R.arquetipos.map(a => [a.codigo, a.nombre]));
   const lenteTxt = { propio: 'tus votos', partido: `los votos de ${ESTR.huella?.partido ? NOMBRE_BONITO(ESTR.huella.partido) : 'tu partido o tu familia política'} (no tienes votos propios en la ciudad)`, ciudad: 'la ciudad entera (sin votos propios ni de tu partido en la ciudad, la afinidad no se puede medir)' }[R.lente];
   const barra = fig.medida ? `<div class="estr-arraigo"><div><span>Tu arraigo</span><i style="width:${Math.min(100, fig.valor / .3 * 100)}%"></i><b>${pctE(fig.valor)}</b></div><div><span>La ciudad</span><i class="ref" style="width:${Math.min(100, fig.referencia / .3 * 100)}%"></i><b>${pctE(fig.referencia)}</b></div></div>
-    <p class="helper">Arraigo: la parte de tu votación del Concejo 2023 que se aparta de la geografía de tu propia lista, descontado lo que se apartaría por azar (estudio de arquetipos de Bogotá). La ciudad, con la misma regla y ponderada por votos.</p>` : '';
+    <p class="helper">Arraigo: la parte de tu votación del Concejo 2023 que se aparta de la geografía de tu propia lista, descontado lo que se apartaría por azar (la misma medida en Bogotá y en Cartagena). La ciudad, con la misma regla y ponderada por votos.</p>` : '';
   const lugar = `<article class="panel estr-bloque"><span class="panel-num">01 · El lugar que ocupas</span><h3>${escHtml(fig.nombre || 'Sin arraigo medido')}</h3>
     <p>${escHtml(fig.texto)} ${fig.oficio ? '<span class="estr-oficio">criterio de oficio</span>' : ''} ${fig.fichas?.length ? fichasHtml(fig.fichas) : ''}</p>${barra}
     <p class="helper">Leído con ${escHtml(lenteTxt)}${R.recorte ? `, contra tu localidad (${escHtml(NOMBRE_BONITO(R.recorte))})` : ''}. El personaje, el tono y los temas propios llegan con un cuestionario corto en la siguiente versión: lo de aquí sale solo de los datos.</p></article>`;

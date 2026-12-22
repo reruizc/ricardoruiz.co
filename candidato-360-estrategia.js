@@ -25,6 +25,9 @@
 (function (global) {
   const BANCO_URL = 'candidato-360-data/estrategia-banco.json?v=20261214';
   const ARRAIGO_URL = 'candidato-360-data/arraigo-concejo-bogota-2023.json?v=20261019';
+  /* Una ciudad medida es una entrada aquí. La de Cartagena trae además `ciudad`:
+     cómo se ganó el Concejo, para quien todavía no tiene votos propios. */
+  const ARRAIGOS = { bogota: ARRAIGO_URL, cartagena: 'candidato-360-data/arraigo-concejo-cartagena-2023.json?v=20261222' };
   /* Corporaciones que se leen con arquetipos de ciudad. Una asamblea o una
      gobernación se juegan en todo el departamento y los arquetipos son de una
      ciudad: ahí la estrategia dice «todavía no». */
@@ -41,7 +44,7 @@
     return cache.get(url);
   };
   const cargarBanco = () => json(BANCO_URL);
-  const cargarArraigo = () => json(ARRAIGO_URL).catch(() => null);
+  const cargarArraigo = () => Promise.all(Object.entries(ARRAIGOS).map(([k, u]) => json(u).then(d => ({ ...d, clave: k })).catch(() => null))).then(l => l.filter(Boolean));
 
   const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
   const r3 = x => Math.round(x * 1000) / 1000;
@@ -188,24 +191,42 @@
 
   /* ── 5. Figura de ciudad o trabajo de barrio ─────────────────────────────
      El arraigo es la parte de su votación que se aparta de la geografía de su
-     propia lista, descontado el azar (medido para el Concejo de Bogotá 2023).
-     Se compara con el de la ciudad, con la misma regla. */
+     propia lista, descontado el azar (medido para los concejos de Bogotá y
+     Cartagena 2023). Se compara con el de su ciudad, con la misma regla. */
   function arraigoDe(datos, slugs) {
-    if (!datos?.slugs) return null;
-    const slug = (slugs || []).find(s => datos.slugs[s]); if (!slug) return null;
-    const [loc, bar] = datos.slugs[slug];
-    return { valor: Math.max(loc, bar), localidad: loc, barrio: bar, referencia: datos.referencia, slug };
+    for (const d of [].concat(datos || [])) {
+      const slug = d?.slugs && (slugs || []).find(s => d.slugs[s]); if (!slug) continue;
+      const [loc, bar] = d.slugs[slug];
+      return { valor: Math.max(loc, bar), localidad: loc, barrio: bar, referencia: d.referencia, slug };
+    }
+    return null;
   }
-  function figura({ arraigo, corp }) {
+  /* Cómo se ganó el Concejo en su ciudad. No es el arraigo de la persona. */
+  function arraigoCiudad(datos, ciudad) {
+    const d = [].concat(datos || []).find(x => x?.clave === ciudad && x.ciudad); if (!d) return null;
+    return { ...d.ciudad, nombre: d.ciudad_nombre, referencia: d.referencia };
+  }
+  function figura({ arraigo, corp, ciudad }) {
     if (arraigo?.valor != null && arraigo.referencia) {
       const r = arraigo.valor / arraigo.referencia;
       const lectura = r < ARRAIGO_FIGURA ? 'figura' : r > ARRAIGO_BARRIO ? 'barrio' : 'mixto';
       return { lectura, medida: true, valor: arraigo.valor, referencia: arraigo.referencia, ratio: r3(r), ...TEXTO_FIGURA[lectura] };
     }
     if (corp === 'jal') return { lectura: 'barrio', medida: false, oficio: true, ...TEXTO_FIGURA.barrio,
-      texto: 'La JAL se elige en la localidad: el trabajo es de barrio. Es criterio de oficio, porque el arraigo todavía solo está medido para el Concejo de Bogotá 2023.' };
+      texto: 'La JAL se elige en la localidad: el trabajo es de barrio. Es criterio de oficio, porque el arraigo todavía solo está medido para los concejos de Bogotá y Cartagena 2023.' };
+    if (ciudad?.electos) return figuraCiudad(ciudad, corp);
     return { lectura: 'sin-medida', medida: false, principios: [], fichas: [],
-      texto: 'El arraigo —cuánto de tu voto es de base propia de barrio— solo está medido para el Concejo de Bogotá 2023. Sin él no inclinamos la estrategia hacia la ciudad ni hacia el barrio.' };
+      texto: 'El arraigo —cuánto de tu voto es de base propia de barrio— solo está medido para los concejos de Bogotá y Cartagena 2023. Sin él no inclinamos la estrategia hacia la ciudad ni hacia el barrio.' };
+  }
+  /* Sin votos propios: lo que hicieron quienes ganaron, dicho como referencia. */
+  function figuraCiudad(c, corp) {
+    const manda = ['mixto', 'barrio', 'figura'].sort((a, b) => (c[b] || 0) - (c[a] || 0))[0];
+    const T = { mixto: ['se gana con barrio y con ciudad', 'Empieza por las dos cosas: dos o tres barrios donde te conozcan de verdad, y un tema por el que te reconozcan en toda la ciudad.'],
+      barrio: ['se gana desde el barrio', 'Empieza por construir base en pocos barrios antes de salir a toda la ciudad.'],
+      figura: ['se gana con nombre de ciudad', 'Empieza por un tema y un nombre que se reconozcan en toda la ciudad.'] }[manda];
+    const n = (x, uno, varios) => `${x} ${x === 1 ? uno : varios}`;
+    return { lectura: 'ciudad', manda, medida: false, ciudad: c, ...TEXTO_FIGURA[manda], nombre: `En ${c.nombre} ${T[0]}`,
+      texto: `Todavía no tienes votos propios en ${c.nombre}, así que no hay un arraigo tuyo que medir. Lo que sí medimos es cómo se ganó el Concejo en 2023: de los ${c.electos} elegidos por votación, ${n(c.mixto || 0, 'combinó', 'combinaron')} base de barrio con voto en toda la ciudad, ${n(c.barrio || 0, 'ganó', 'ganaron')} sobre todo desde sus barrios y ${n(c.figura || 0, 'tuvo', 'tuvieron')} el voto disperso. ${T[1]}${corp === 'alcaldia' ? ' Es una referencia: la Alcaldía se decide en toda la ciudad a la vez.' : ''}` };
   }
   const TEXTO_FIGURA = {
     figura: { nombre: 'Figura de ciudad', principios: ['A1', 'A7'], fichas: ['T1', 'T20', 'T22'],
@@ -293,7 +314,7 @@
     }
     const arqs = arquetiposDe({ banco, ciudad: e.ciudad, L, LT, lente: e.lente });
     const orden = principios(banco, arqs);
-    const fig = figura({ arraigo: e.arraigo, corp: e.corp });
+    const fig = figura({ arraigo: e.arraigo, corp: e.corp, ciudad: e.arraigoCiudad });
     const comp = competencia(e.escalera, e.plano);
     const acc = acciones(banco, F.id, orden, fig, comp);
     return {
@@ -312,5 +333,5 @@
   function ficha(banco, id) { return banco.fichas.find(f => f.id === id) || null; }
   function enlaceDe(f) { const r = f?.refs?.[0]; return r?.doi || r?.url || null; }
 
-  global.C360Estrategia = { BANCO_URL, ARRAIGO_URL, cargarBanco, cargarArraigo, fase, codigos, arquetiposDe, pesos, principios, cuadrante, barrios, territorio, arraigoDe, figura, competencia, acciones, lugar, evaluar, ficha, enlaceDe, hoyISO };
+  global.C360Estrategia = { BANCO_URL, ARRAIGO_URL, cargarBanco, cargarArraigo, fase, codigos, arquetiposDe, pesos, principios, cuadrante, barrios, territorio, arraigoDe, arraigoCiudad, figura, competencia, acciones, lugar, evaluar, ficha, enlaceDe, hoyISO };
 })(typeof window !== 'undefined' ? window : globalThis);

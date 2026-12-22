@@ -86,6 +86,13 @@ ok(E.figura({ arraigo: { valor: .07, referencia: .142 } }).lectura === 'figura' 
 ok(E.figura({ arraigo: null, corp: 'jal' }).lectura === 'barrio' && E.figura({ arraigo: null, corp: 'jal' }).oficio, 'JAL sin arraigo medido: barrio, rotulado como criterio de oficio');
 ok(E.figura({ arraigo: null, corp: 'alcaldia' }).lectura === 'sin-medida', 'sin arraigo medido y fuera de JAL: no se inclina');
 ok(E.arraigoDe(arraigos, ['X', 'CONC2023-16-1-5443-2']).valor === .07, 'el arraigo se busca por slug en todo el historial');
+const arrCtg = { ...JSON.parse(await readFile(new URL('candidato-360-data/arraigo-concejo-cartagena-2023.json', RAIZ), 'utf8')), clave: 'cartagena' }, dos = [{ ...arraigos, clave: 'bogota' }, arrCtg];
+ok(Object.keys(arrCtg.slugs).length === 261 && !JSON.stringify(arrCtg.slugs).match(/[A-Z]{5,}/), 'Cartagena: 261 candidaturas, solo slugs');
+ok(E.arraigoDe(dos, ['CONC2023-5-1-1-1', 'CONC2023-16-1-5443-2']).valor > 0 && E.arraigoDe(dos, [Object.keys(arrCtg.slugs)[0]]).referencia === arrCtg.referencia, 'cada candidatura se compara con la referencia de su propia ciudad');
+{ const f = E.figura({ arraigo: null, corp: 'concejo', ciudad: E.arraigoCiudad(dos, 'cartagena') });
+  ok(f.lectura === 'ciudad' && !f.medida && /no tienes votos propios/.test(f.texto) && /de los 18 elegidos/.test(f.texto) && /Cartagena/.test(f.nombre), 'sin votos propios en Cartagena: ' + f.nombre);
+  ok(E.arraigoCiudad(dos, 'medellin') === null && E.figura({ arraigo: null, corp: 'jal', ciudad: E.arraigoCiudad(dos, 'cartagena') }).oficio, 'Medellín sigue sin medida y la JAL sigue por criterio de oficio');
+  console.log('   ' + f.texto); }
 ok(!JSON.stringify(arraigos).match(/[A-Z]{3,} [A-Z]{3,}/), 'el archivo de arraigo no trae nombres, solo slugs');
 
 /* ── 1e. Competencia en la lista ───────────────────────────────────────── */

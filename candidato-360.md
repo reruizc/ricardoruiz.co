@@ -173,6 +173,8 @@ Base pública: `https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.c
 | `concejo-2023/resultados-concejo-2023.json` | Concejo por **comuna**, solo en once ciudades. |
 | `hvp/dep/<dep>.json` · `hvp/curules-jal.json` | La hoja de vida de cada puesto (el Día D) y las curules oficiales de cada JAL (la meta). |
 | `candidato-360-data/estrategia-banco.json` | El banco de estrategia (capa A): 8 principios, 39 fichas (25 de tronco, 14 de rama) con referencia y DOI, la modulación por arquetipo, 5 ramas, la matriz arquetipo × principio en números (2 · 1 · 0 · −1) para los 6 arquetipos de Concejo de Bogotá y los 5 emocionales de Medellín, más el calendario 2027, los cuadrantes y las acciones por fase. Literatura pública: **ningún candidato real**. Lo genera `tools/candidato-360/estrategia/build_banco.py` desde el anexo A (interno, fuera del repo; ruta en `C360_ESTRATEGIA_ANEXO`) y aborta si queda algo del caso. |
+| `candidato-360-data/arraigo-concejo-cartagena-2023.json` | El arraigo de las 261 candidaturas al Concejo de Cartagena 2023, por **slug**: `[UCG, barrio]`, la referencia de la ciudad (15,7%) y `ciudad`, cómo se ganó: de los 18 elegidos por votación, 15 mixtos, 2 de barrio y 1 figura. `tools/candidato-360/estrategia/build_arraigo_cartagena.py` importa las funciones del estudio de Bogotá, no las copia. ⚠️ La primera extracción con `awk` perdió la mitad de las filas sin dar error: el script aborta si no suma 331.201 votos. |
+| `candidato-360-mi-base.js` | «Donde has trabajado», pestaña del panel del votante (22-dic-2026): la persona marca UCG, barrios o puestos y el sexo, la edad y los seis perfiles se calculan con el censo de 2026 de esos puestos contra el territorio. Sirve para quien nunca ha sido candidato. Es **quién puede votar ahí, no quién votaría por la persona**. Usa la MISMA base del panel de endoso (`tipo: 'base'` en `c360-aliados:…`), vive solo en el navegador y quitar los lugares no borra a quién apoyó. Prueba: `node tools/candidato-360/prueba-mi-base.mjs`. |
 | `candidato-360-data/arraigo-concejo-bogota-2023.json` | El arraigo de las 435 candidaturas al Concejo de Bogotá 2023 por **slug** (sin nombres): `[localidad, barrio]` y la referencia de la ciudad (14,2 %, la mayor de las dos escalas ponderada por votos). Sale del CSV del estudio de arquetipos de Bogotá con `tools/candidato-360/estrategia/build_arraigo.py`. |
 | `candidato-360-data/` (en el repo) | Logos de partido, barrios por ciudad (`bogota-` · `cali-` · `cartagena-barrios/`), diccionarios puesto → barrio, catálogos por departamento y los Excel de homónimos. |
 
@@ -2217,7 +2219,8 @@ primera consultoría hecha a mano.
   (×0,8 o menos) por arquetipo dominante, solo en barrios con 0,06 % o más del
   territorio (≈1.500 votantes en Bogotá).
 - **Figura o barrio**: arraigo ÷ el de la ciudad < 0,75 → figura; > 1,25 →
-  barrio. El arraigo solo está medido para el Concejo de Bogotá 2023; una JAL
+  barrio. El arraigo está medido para los concejos de Bogotá y Cartagena 2023 (sin votos
+  propios en Cartagena se lee cómo se ganó el Concejo, sin presentarlo como suyo); una JAL
   sin medida sale «barrio» rotulado como criterio de oficio, y el resto no se
   inclina.
 - **Competencia en la lista**: lee la escalera y el plano del panel 10

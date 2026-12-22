@@ -402,7 +402,11 @@
     if (!/^\d{2}$/.test(dep) || !nombre) return '';
     const norm = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     const geo = await json(`${S3}/mapas-2026/Departamentos-mps/${dep}.json`).catch(() => null);
-    const f = geo?.features?.find(x => norm(x.properties?.mpio_cnmbr) === norm(nombre));
+    const todos = geo?.features || [], n = norm(nombre);
+    /* «CARTAGENA» (Registraduría) es «CARTAGENA DE INDIAS» en la capa: sin esto
+       el territorio quedaba siendo el departamento entero. Solo si hay una. */
+    const largos = todos.filter(x => norm(x.properties?.mpio_cnmbr).startsWith(`${n}DE`));
+    const f = todos.find(x => norm(x.properties?.mpio_cnmbr) === n) || (largos.length === 1 ? largos[0] : null);
     const codigo = f?.properties?.mun_elec ?? f?.properties?.mun_electoral;
     return codigo === undefined ? '' : String(codigo);
   }
