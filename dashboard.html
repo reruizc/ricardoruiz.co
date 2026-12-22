@@ -1424,6 +1424,7 @@ const I18N = {
     tools:'Herramientas',
     toolsMetaAll:'todas disponibles', toolsMetaLocked:c=>`${c} bloqueada${c!==1?'s':''}`,
     toolsMeta:(n,c)=>`${n} secciones · ${c}`,
+    c360On:'Activo', c360Off:'Vista previa', c360Cand:'Tu candidatura', c360Until:'hasta',
     locked:'Bloqueado', included:'Incluido',
     proUp:'Pro ↑', premiumUp:'Premium ↑',
     foldH2:'Tu mesa de trabajo', foldMeta:'Accesos · novedades',
@@ -1475,6 +1476,7 @@ const I18N = {
     tools:'Tools',
     toolsMetaAll:'all available', toolsMetaLocked:c=>`${c} locked`,
     toolsMeta:(n,c)=>`${n} sections · ${c}`,
+    c360On:'Active', c360Off:'Preview', c360Cand:'Your candidate', c360Until:'until',
     locked:'Locked', included:'Included', proUp:'Pro ↑', premiumUp:'Premium ↑',
     foldH2:'Your desk', foldMeta:'Access · updates',
     latestKicker:'Latest', accessEmpty:'No private access assigned.',
@@ -1525,6 +1527,7 @@ const I18N = {
     tools:'工具',
     toolsMetaAll:'全部可用', toolsMetaLocked:c=>`${c} 个已锁`,
     toolsMeta:(n,c)=>`${n} 个版块 · ${c}`,
+    c360On:'已开通', c360Off:'预览', c360Cand:'您的候选人', c360Until:'至',
     locked:'已锁定', included:'已包含', proUp:'Pro ↑', premiumUp:'Premium ↑',
     foldH2:'你的工作台', foldMeta:'访问 · 更新',
     latestKicker:'最新', accessEmpty:'暂无分配的私有访问。',
@@ -1690,6 +1693,19 @@ async function pintarCaudalHoy(heroEl) {
   } catch (e) { /* el hero se queda con las novedades del sitio */ }
 }
 
+/* CANDIDATO 360 · el acceso NO viaja en user.plan: es un producto aparte y el
+   worker lo guarda por cuenta (pago, cortesía o prueba). Sin esta consulta, a
+   quien tiene Premium + Candidato 360 la tarjeta le salía con candado.
+   Best-effort: si no responde, la tarjeta queda en vista previa, que sí abre. */
+let C360 = null;
+async function cargarC360() {
+  if (!token) return;
+  try {
+    const d = await fetch('https://rr-auth.reruizc.workers.dev/c360/me', { headers: { 'Authorization': `Bearer ${token}` } }).then(r => r.json());
+    if (d && d.ok) { C360 = d; render(); bindCursorHover(); }
+  } catch {}
+}
+
 function render() {
   if (!user) return;
   const t = getT();
@@ -1756,7 +1772,7 @@ function render() {
       <span class="l">${t.qsDownloads}</span>
     </div>
     <div class="qs">
-      <span class="v">${plan.tools.length}</span>
+      <span class="v">${plan.tools.length + (C360 && C360.acceso && !plan.tools.includes('c360') ? 1 : 0)}</span>
       <span class="l">${t.qsTools}</span>
     </div>
     <div class="qs">
@@ -1770,17 +1786,25 @@ function render() {
   /* Quien administra el sitio entra a todo: su cuenta no tiene por qué comprar
      un SKU (Candidato 360 es uno aparte) para abrir la herramienta que mantiene.
      El worker decide igual por su cuenta; esto solo quita el candado visual. */
-  const unlockedIds = isAdmin ? ALL_TOOLS.map(x => x.id) : plan.tools;
+  const c360Acceso = isAdmin || !!(C360 && C360.acceso) || plan.tools.includes('c360');
+  // Candidato 360 siempre abre: sin acceso, la propia página muestra la vista previa.
+  const unlockedIds = isAdmin ? ALL_TOOLS.map(x => x.id) : [...new Set([...plan.tools, 'c360'])];
+  // Con acceso propio va de primera: es lo que esa persona viene a abrir.
+  const tools = (C360 && C360.acceso && !isAdmin)
+    ? [...ALL_TOOLS].sort((a, b) => (b.id === 'c360') - (a.id === 'c360')) : ALL_TOOLS;
   const lockedCount = ALL_TOOLS.filter(x => !unlockedIds.includes(x.id)).length;
   document.getElementById('tools-meta').textContent = t.toolsMeta(ALL_TOOLS.length,
     lockedCount === 0 ? t.toolsMetaAll : t.toolsMetaLocked(lockedCount));
 
-  document.getElementById('tools-grid').innerHTML = ALL_TOOLS.map((tool, i) => {
+  document.getElementById('tools-grid').innerHTML = tools.map((tool, i) => {
     const isOpen = unlockedIds.includes(tool.id);
     const folio = String(i+1).padStart(2,'0');
-    const statusText = isOpen ? t.included : (tool.id === 'descargas' ? t.premiumUp : t.proUp);
-    const statusClass = isOpen ? 'included' : 'locked';
-    const href = isOpen ? tool.href : '#';
+    const es360 = tool.id === 'c360';
+    const vinc = es360 && C360 && C360.vinculo;
+    const cand = vinc ? ((vinc.candidato && vinc.candidato.nombre) || (vinc.nuevo && vinc.nuevo.nombre) || '') : '';
+    const statusText = es360 ? (c360Acceso ? t.c360On : t.c360Off) : isOpen ? t.included : (tool.id === 'descargas' ? t.premiumUp : t.proUp);
+    const statusClass = (es360 ? c360Acceso : isOpen) ? 'included' : 'locked';
+    const href = isOpen ? tool.href + (vinc && c360Acceso ? '?abrir=1' : '') : '#';
     const onclick = isOpen ? '' : 'onclick="event.preventDefault();return false"';
     return `
       <a href="${href}" class="tool ${isOpen ? '' : 'locked'}" data-folio="${folio}" ${onclick}>
@@ -1789,7 +1813,7 @@ function render() {
           <span class="tool-status ${statusClass}"><span class="d"></span>${statusText}</span>
         </div>
         <h3 class="tool-name">${tool.name}</h3>
-        <p class="tool-dek">${tool.desc}</p>
+        <p class="tool-dek">${cand ? `<strong>${t.c360Cand}: ${escapeHtml(cand)}</strong><br>` : ''}${tool.desc}</p>
         <div class="tool-foot">
           <span>${tool.tag}</span>
           <span class="tool-cta">${isOpen ? t.openCenter : t.locked} <span>${isOpen ? '↗' : '⌧'}</span></span>
@@ -1867,6 +1891,9 @@ function render() {
   }
   if (planKey !== 'free' && user.planExpiresAt) {
     kvParts.push(`<div class="kv"><span class="k">${isCancelled ? t.kAccessUntil : t.kRenews}</span><span class="v">${formatExpiry(user.planExpiresAt)}</span></div>`);
+  }
+  if (C360 && C360.acceso && !isAdmin) {
+    kvParts.push(`<div class="kv"><span class="k">Candidato 360</span><span class="v">${t.c360On}${C360.expiraEn ? ` ${t.c360Until} ${formatExpiry(Date.parse(C360.expiraEn))}` : ''}</span></div>`);
   }
   kvParts.push(`<div class="kv"><span class="k">${t.kMember}</span><span class="v">${t.memberDefault}</span></div>`);
   if (planKey === 'free') {
@@ -2232,6 +2259,7 @@ function closePlanBanner() {
 render();
 bindCursorHover();
 refreshUser();
+cargarC360();
 loadNews();
 checkPaymentSuccess();
 setInterval(() => {
