@@ -188,12 +188,12 @@
   // porque el realineamiento de 2022 mueve pares hasta 62 pp — promediar las dos
   // eras fabrica un bloque que nunca existió.
   let COA_DATA=null, COA_PER='petro', _coaInited=false;
-  // escala: rojo (discrepan) → gris (mitad y mitad) → azul (votan juntas)
+  // escala: rojo (discrepan) → gris (mitad y mitad) → verde Caudal (votan juntas)
   function coaColor(p){
     if(p==null) return null;
     const t=Math.max(0,Math.min(1,(p-10)/80));
     return t<.5 ? `rgba(239,68,68,${(.20+(.5-t)*1.5).toFixed(2)})`
-                : `rgba(152,192,248,${(.20+(t-.5)*1.5).toFixed(2)})`;
+                : `rgba(0,168,150,${(.20+(t-.5)*1.5).toFixed(2)})`;
   }
   function coaCell(m,a,b){
     const v=m[`${a}|${b}`]||m[`${b}|${a}`];

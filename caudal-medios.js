@@ -399,7 +399,7 @@ async function pintarMapa(porMedio){
     _capa=L.geoJSON(geo,{style:f=>{
       const n=f.properties&&f.properties.name, v=datos[n]||0;
       if(v>0){ const t=Math.min(1,v/max);
-        return {color:'#fff',weight:1,fillOpacity:.28+.62*t,fillColor:'#3d6eb8'}; }
+        return {color:'#fff',weight:1,fillOpacity:.28+.62*t,fillColor:'#008074'}; }
       if(DEPTOS_OBSERVABLES.has(n)) return {color:'#fff',weight:1,fillOpacity:.55,fillColor:'#b4322a'};
       return {color:'#fff',weight:1,fillOpacity:.13,fillColor:'#6b7b87'};
     },onEachFeature:(f,l)=>{

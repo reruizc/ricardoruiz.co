@@ -127,12 +127,12 @@
   const MAR_CSS = `
   .cau-mar{display:flex;flex-direction:column;align-items:center;gap:.55rem;padding:1.1rem 0 .6rem;color:var(--ink2,#4d5462)}
   .cau-mar svg{width:min(320px,100%);height:auto;overflow:hidden;border-radius:0 0 10px 10px}
-  .cau-mar .cm-ola{fill:var(--teal-soft,rgba(152,192,248,.22));animation:cmOla 3.2s linear infinite}
-  .cau-mar .cm-cresta{fill:none;stroke:var(--teal,#3d6eb8);stroke-width:1.4;stroke-linecap:round;animation:cmOla 3.2s linear infinite}
-  .cau-mar .cm-ola.o2{fill:var(--teal-dim,rgba(152,192,248,.4));stroke:none;opacity:.55;animation-duration:5.4s;animation-direction:reverse}
+  .cau-mar .cm-ola{fill:var(--teal-soft,rgba(0,168,150,.13));animation:cmOla 3.2s linear infinite}
+  .cau-mar .cm-cresta{fill:none;stroke:var(--teal,#008074);stroke-width:1.4;stroke-linecap:round;animation:cmOla 3.2s linear infinite}
+  .cau-mar .cm-ola.o2{fill:var(--teal-dim,rgba(0,168,150,.38));stroke:none;opacity:.55;animation-duration:5.4s;animation-direction:reverse}
   .cau-mar .cm-barco{animation:cmCruza 6.5s linear infinite}
   .cau-mar .cm-bob{animation:cmBob 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-  .cau-mar .cm-casco{fill:var(--ink,#14161c)} .cau-mar .cm-vela{fill:var(--teal,#3d6eb8)}
+  .cau-mar .cm-casco{fill:var(--ink,#14161c)} .cau-mar .cm-vela{fill:var(--teal,#008074)}
   .cau-mar .cm-msgs{position:relative;height:1.3em;width:100%;font-size:.78rem;text-align:center}
   .cau-mar .cm-msgs span{position:absolute;left:0;right:0;opacity:0;animation:cmMsg 6.6s linear infinite}
   .cau-mar .cm-msgs span:nth-child(2){animation-delay:2.2s} .cau-mar .cm-msgs span:nth-child(3){animation-delay:4.4s}

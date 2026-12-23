@@ -8,8 +8,12 @@ a,button,summary,[role="button"],.chip,.pcard.live{cursor:pointer!important}
 input,textarea{cursor:text!important}
 select{cursor:pointer!important}
 button,input,select,textarea{font-family:inherit}
-:focus-visible{outline:3px solid #6a9ae0!important;outline-offset:4px}
-.skip-link{position:fixed;top:10px;left:16px;z-index:100001;padding:12px 18px;background:#98c0f8;color:#111;transform:translateY(-180%)}
+:focus-visible{outline:3px solid var(--foco,#008074)!important;outline-offset:4px}
+.sec-paper :focus-visible,.sec-blue :focus-visible,.acc-card :focus-visible{outline-color:#008074!important}
+/* Al cambiar de vista el foco pasa por código al título (lectores de pantalla): eso no
+   es alguien navegando con teclado y no debe pintar un marco alrededor del h1. */
+:is(h1,h2,main,[tabindex="-1"]):focus-visible{outline:none!important}
+.skip-link{position:fixed;top:10px;left:16px;z-index:100001;padding:12px 18px;background:#78ffe8;color:#111;transform:translateY(-180%)}
 .skip-link:focus{transform:none}
 .pcard,.radar-cta{text-decoration:none}
 .pcard,.cta,.radar-cta,.uni-card{transition:transform .45s var(--caudal-ease),background-color .3s,border-color .3s,box-shadow .45s!important}
@@ -19,13 +23,13 @@ button,input,select,textarea{font-family:inherit}
 .search input{min-width:0}
 .motion-paused *,.motion-paused *::before,.motion-paused *::after{animation-play-state:paused!important}
 
-/* Portada editorial: negro, papel y azul polvo; el mapa sigue siendo la marca. */
+/* Portada editorial: grafito, papel y turquesa eléctrico; el mapa sigue siendo la marca. */
 .caudal-landing .electoral-nav{grid-template-columns:1fr auto 1fr;min-height:56px;padding:.4rem clamp(1.25rem,3vw,3rem);gap:1.5rem}
 .caudal-landing .cobrand-cluster{grid-column:1;justify-self:start}
 .caudal-landing .electoral-nav>.e-nav-left{grid-column:2;gap:1.8rem;flex-wrap:nowrap}
 .caudal-landing .electoral-nav>.e-nav-right{grid-column:3}
 .caudal-landing .electoral-nav .poweredby{display:none}
-.caudal-landing .cobrand{height:32px;max-width:100%}
+.caudal-landing .cobrand{height:34px;max-width:100%}
 .nav-section{font-size:.8rem;text-decoration:none;color:var(--ink2);padding:.65rem 0;white-space:nowrap;position:relative}
 .nav-section::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--blue);transform:scaleX(0);transform-origin:left;transition:transform .4s var(--caudal-ease)}
 .nav-section:hover::after,.nav-section:focus-visible::after{transform:scaleX(1)}
@@ -37,7 +41,11 @@ button,input,select,textarea{font-family:inherit}
 .caudal-landing .hero h1 em{font-weight:500}
 .caudal-landing .hero .brand-mark{font-weight:400;font-size:.72rem;line-height:1.5;max-width:45ch;letter-spacing:.025em}
 .caudal-landing .hero p.lead{max-width:43ch;font-size:clamp(1rem,1.45vw,1.15rem);line-height:1.65}
-.caudal-landing .hero-bg{background:linear-gradient(100deg,rgba(10,10,10,.94),rgba(10,10,10,.62)),url('caudalxcauce/img/mapa-rio-azul.webp') center/cover;filter:none}
+/* El mapa va en ::before para poder moverlo con transform; el velo, quieto, en ::after. */
+.caudal-landing .hero-bg{background:none;filter:none;overflow:hidden}
+.caudal-landing .hero-bg::before{content:'';position:absolute;inset:-7%;background:url('caudalxcauce/img/mapa-rio-menta.webp') center/cover;animation:mapa-deriva 46s ease-in-out infinite alternate;will-change:transform}
+.caudal-landing .hero-bg::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,rgba(66,66,66,.96),rgba(66,66,66,.82))}
+@keyframes mapa-deriva{from{transform:translate3d(-2.5%,-1.5%,0) scale(1)}to{transform:translate3d(2.5%,2%,0) scale(1.08)}}
 .caudal-landing .hero-visual{display:flex;flex-direction:column;min-height:0;gap:1.25rem;width:100%}
 .caudal-landing .sextante{margin:auto;max-width:460px}
 .caudal-landing .cta-row{align-items:center;gap:1.2rem}
@@ -48,11 +56,11 @@ button,input,select,textarea{font-family:inherit}
 #motion-toggle{border:0;border-bottom:1px solid var(--border2);background:none;color:var(--blue);padding:.7rem .15rem;font-size:.7rem;min-height:44px}
 /* Área táctil real de 44px, punto visual de 10px sin invadir señales vecinas. */
 .caudal-landing button.blip{width:44px;height:44px;background:transparent;box-shadow:none;animation:none;color:var(--blue)}
-.caudal-landing button.blip::before{content:'';position:absolute;left:17px;top:17px;width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 0 5px rgba(152,192,248,.1);transition:box-shadow .3s}
+.caudal-landing button.blip::before{content:'';position:absolute;left:17px;top:17px;width:10px;height:10px;border-radius:50%;background:currentColor;box-shadow:0 0 0 5px rgba(31,252,227,.1);transition:box-shadow .3s}
 .caudal-landing button.blip[data-dir="e"]{color:#7ee2a6}
 .caudal-landing button.blip[data-dir="s"]{color:var(--amber)}
-.caudal-landing button.blip[data-dir="n"]{color:#c4d8f8}
-.caudal-landing button.blip:is(.on,:hover,:focus-visible)::before{box-shadow:0 0 0 8px rgba(152,192,248,.25)}
+.caudal-landing button.blip[data-dir="n"]{color:#c9fff6}
+.caudal-landing button.blip:is(.on,:hover,:focus-visible)::before{box-shadow:0 0 0 8px rgba(31,252,227,.25)}
 .caudal-landing .ping{max-width:75%;white-space:normal;text-align:center}
 .caudal-landing .ticker{margin-top:2.2rem;background:transparent;border-width:1px 0;padding-inline:0;backdrop-filter:none}
 .caudal-landing .ticker .tk-tag{color:var(--blue)}
@@ -71,9 +79,9 @@ button,input,select,textarea{font-family:inherit}
 .caudal-landing .pc-body{flex:1;padding:1.3rem}
 .caudal-landing .pc-name{font-size:1rem;color:var(--pin);line-height:1.3}
 .caudal-landing .pc-top{flex-direction:column;align-items:flex-start;gap:.6rem}
-.caudal-landing .pc-n{color:#345f9f}
+.caudal-landing .pc-n{color:#008074}
 .caudal-landing .pc-desc{line-height:1.6}
-.caudal-landing .pc-open{color:#345f9f;margin-top:auto;padding-top:1.2rem}
+.caudal-landing .pc-open{color:#008074;margin-top:auto;padding-top:1.2rem}
 .caudal-landing .acc-card{padding:clamp(1.25rem,3vw,2.2rem)}
 .caudal-landing .acc-precio{display:flex;align-items:baseline;flex-wrap:wrap;gap:.5rem;font-size:clamp(1.9rem,4vw,2.6rem)}
 .caudal-landing .acc-precio small{margin:0;white-space:nowrap}
@@ -93,7 +101,7 @@ button,input,select,textarea{font-family:inherit}
 .caudal-app .e-btn-back:hover{background:var(--teal);border-color:var(--teal);color:#fff}
 .caudal-app .e-btn-logout{min-height:36px;display:inline-flex;align-items:center;justify-content:center;text-transform:none;letter-spacing:0}
 .caudal-app .wrap{max-width:1200px;padding:2rem clamp(1rem,4vw,3rem) 4rem}
-.caudal-app .home-hero{text-align:left;padding:clamp(1.5rem,4vw,3.5rem);background:linear-gradient(105deg,rgba(255,255,255,.96),rgba(255,255,255,.67)),url('caudalxcauce/img/topo-claro.webp') right center/cover;border:1px solid var(--border);border-radius:4px;position:relative;display:flex;flex-direction:column}
+.caudal-app .home-hero{text-align:left;padding:clamp(1.5rem,4vw,3.5rem);background:linear-gradient(105deg,rgba(255,255,255,.96),rgba(255,255,255,.67)),url('caudalxcauce/img/topo-claro-menta.webp') right center/cover;border:1px solid var(--border);border-radius:4px;position:relative;display:flex;flex-direction:column}
 .caudal-app .home-hero h1{font-weight:400;font-size:clamp(2.1rem,4.8vw,3.8rem);max-width:none;letter-spacing:-.05em;line-height:1.04}
 .caudal-app .home-hero h1 em{font-weight:500}
 .home-eyebrow{color:var(--ink3);font-size:.65rem;letter-spacing:.12em;text-transform:uppercase;line-height:1.6}
@@ -123,7 +131,7 @@ button,input,select,textarea{font-family:inherit}
 .caudal-app .pcard::before{background:linear-gradient(180deg,rgba(10,10,10,.15),rgba(10,10,10,.86) 50%,#101010)}
 .caudal-app .pc-label{padding:3rem 1.2rem 1.2rem}
 .caudal-app .pc-desc{line-height:1.55}
-.caudal-app .pc-open{color:#b9d4fa}
+.caudal-app .pc-open{color:#9ff5e8}
 /* La cabecera mantiene el único regreso, con el destino escrito. */
 .caudal-app #app>[id^="view-"]>.pill-back{display:none}
 .caudal-app .tb-kpis b,.caudal-app .tb-ref{color:var(--ink)}
@@ -137,7 +145,7 @@ button,input,select,textarea{font-family:inherit}
 @media(max-width:1050px){
   .caudal-landing .electoral-nav{gap:1rem;grid-template-columns:auto 1fr auto}
   .caudal-landing .electoral-nav>.e-nav-left{justify-self:center;gap:1rem}
-  .caudal-landing .cobrand{height:26px}
+  .caudal-landing .cobrand{height:30px}
   .caudal-landing .hero-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr)}
   .caudal-landing .hero h1{font-size:clamp(2.8rem,5.5vw,4rem)}
 }
@@ -164,7 +172,7 @@ button,input,select,textarea{font-family:inherit}
 }
 @media(max-width:560px){
   html{scroll-padding-top:125px}
-  .caudal-landing .electoral-nav .cobrand{height:auto;width:145px}
+  .caudal-landing .electoral-nav .cobrand{height:auto;width:132px}
   .caudal-landing .electoral-nav .e-btn-login{font-size:.75rem;padding:.5rem .6rem}
   .caudal-landing .nav-section{font-size:.78rem}
   .caudal-landing .hero{padding-top:2rem}
@@ -178,7 +186,7 @@ button,input,select,textarea{font-family:inherit}
   .caudal-landing .final{padding:2.5rem 1.1rem}
   .caudal-app #topNav{display:flex;flex-direction:column;gap:.25rem;padding:.6rem 1rem;align-items:stretch}
   .caudal-app .cobrand-cluster{order:-1;margin:0 auto;flex-wrap:nowrap}
-  .caudal-app .cobrand{height:25px;max-width:65vw}
+  .caudal-app .cobrand{height:28px;max-width:65vw}
   .caudal-app .e-nav-left{justify-content:space-between;width:100%;gap:.5rem}
   .caudal-app .wrap{padding-top:1rem}
   .caudal-app .home-hero{padding:1.35rem 1.1rem}
@@ -245,7 +253,7 @@ html,body{overflow-x:clip}
 .caudal-landing .electoral-nav>.e-nav-left{justify-self:center}
 .caudal-landing .electoral-nav .cobrand-cluster,.caudal-app #topNav .cobrand-cluster{flex-direction:row;gap:.6rem}
 .caudal-landing .electoral-nav .poweredby .logo-text,.caudal-app #topNav .poweredby .logo-text{font-size:.98rem}
-.caudal-landing .electoral-nav .poweredby .logo-bars,.caudal-app #topNav .poweredby .logo-bars{display:flex}
+.caudal-landing .electoral-nav .poweredby .logo-bars,.caudal-app #topNav .poweredby .logo-bars{display:block}
 .caudal-landing .electoral-nav .poweredby .pb-txt,.caudal-app #topNav .poweredby .pb-txt{font-size:.56rem;letter-spacing:.1em}
 .caudal-pricing .pricing-back{display:block;width:fit-content;margin:2rem auto 0;color:var(--ink2);font-size:.9rem;padding:.5rem 1rem}
 /* pricing: «Volver a Caudal» e «Iniciar sesión» son dos botones iguales, lado a lado en la nav (sep-2026) */
@@ -265,8 +273,7 @@ html,body{overflow-x:clip}
 @media(max-width:560px){
   .caudal-landing .electoral-nav .poweredby .logo-text,.caudal-app #topNav .poweredby .logo-text{font-size:.66rem}
   .caudal-landing .electoral-nav .poweredby .pb-txt,.caudal-app #topNav .poweredby .pb-txt{font-size:.44rem;letter-spacing:.04em}
-  .caudal-landing .electoral-nav .poweredby .logo-bars,.caudal-app #topNav .poweredby .logo-bars{gap:2px;height:12px}
-  .caudal-landing .electoral-nav .poweredby .logo-bar,.caudal-app #topNav .poweredby .logo-bar{width:3px}
+  .caudal-landing .electoral-nav .poweredby .logo-bars,.caudal-app #topNav .poweredby .logo-bars{height:16px}
   .caudal-landing .electoral-nav .poweredby .logo-link,.caudal-app #topNav .poweredby .logo-link{gap:.3rem}
   .caudal-landing .category-dialog .signal-dialog-inner{padding:1.2rem}
   .category-image{height:130px}
@@ -312,3 +319,55 @@ html,body{overflow-x:clip}
 .category-sources .fs-e.parcial{background:rgba(196,160,106,.22);color:#e7cb98}
 .category-sources .fs-e.sin_fuente{background:rgba(255,255,255,.08);color:rgba(244,243,239,.6)}
 .category-sources .fs-corte{font-size:.7rem;color:var(--ink3,rgba(244,243,239,.5));margin-top:.6rem}
+
+/* Celular: la fila «powered by» es más ancha que el logo y se metía debajo de «Iniciar
+   sesión». En la portada se quedan el logo y la marca Ricardo.Ruiz, sin las dos palabras. */
+@media(max-width:560px){
+  .caudal-landing .electoral-nav>.cobrand-cluster{min-width:0;align-items:flex-start}
+  .caudal-landing .electoral-nav .cobrand{width:112px}
+  .caudal-landing .electoral-nav .poweredby .pb-txt{display:none}
+  .caudal-landing .electoral-nav .poweredby .logo-text{font-size:.78rem}
+}
+
+/* ── Movimiento de la portada · va con caudal-motion.js, que pone body.mov ──────────
+   Sin el script nada de esto esconde contenido: los estados de partida cuelgan de .mov. */
+.caudal-landing .stat .n{font-variant-numeric:tabular-nums}
+/* títulos: cada palabra sube desde su propia línea */
+.mov .pal{display:inline-block;overflow:hidden;vertical-align:bottom;padding:.14em .07em .16em;margin:-.14em -.07em -.16em}
+.mov .pal>span{display:inline-block;transform:translateY(118%);transition:transform .85s var(--caudal-ease);transition-delay:calc(var(--i,0)*42ms)}
+.mov .visto .pal>span{transform:none}
+/* la cursiva se inclina fuera de su caja: más aire a la derecha para no cortar la última letra */
+.mov em .pal{padding-right:.22em;margin-right:-.22em}
+/* la palabra que cambia */
+.caudal-landing .rota{display:inline-block;white-space:nowrap;color:var(--blue);vertical-align:baseline}
+.mov .rota{opacity:0;transition:opacity .7s ease calc(var(--i,0)*42ms),width .55s var(--caudal-ease)}
+.mov .visto .rota{opacity:1}
+.mov .rota-in{display:inline-block;white-space:nowrap}
+/* la ola corre, como agua */
+.caudal-landing .wave-break{--ola:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 18'%3E%3Cpath d='M-2 9Q12 -1 28 9T58 9' fill='none' stroke='%23000' stroke-width='2.2'/%3E%3C/svg%3E");
+  background:currentColor;-webkit-mask:var(--ola) 0 50%/56px 18px repeat-x;mask:var(--ola) 0 50%/56px 18px repeat-x;animation:ola-corre 2.8s linear infinite}
+.caudal-landing .wave-break use{display:none}
+@keyframes ola-corre{to{-webkit-mask-position:56px 50%;mask-position:56px 50%}}
+/* la rosa se acomoda como una brújula */
+.caudal-landing .rose{transform-origin:50% 50%;animation:brujula 9s ease-in-out infinite}
+@keyframes brujula{0%,100%{transform:rotate(-5deg)}32%{transform:rotate(4deg)}58%{transform:rotate(-1.5deg)}80%{transform:rotate(2deg)}}
+/* pasos de «Así funciona»: la línea baja al entrar */
+.caudal-landing .feat{border-left:0;box-shadow:inset 2px 0 0 rgba(31,252,227,.2)}
+.mov .feat::after{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--blue);transform:scaleY(0);transform-origin:top;transition:transform 1.2s var(--caudal-ease) .15s}
+.mov .feat.visto::after{transform:scaleY(1)}
+/* tarjetas */
+.caudal-landing .pc-map{transition:filter .5s,transform 1.4s var(--caudal-ease)}
+.caudal-landing .pcard:hover .pc-map{transform:scale(1.06)}
+@media(hover:hover){.caudal-landing .qcard:hover{transform:translateY(-5px);box-shadow:0 18px 36px rgba(0,0,0,.14)}}
+.caudal-landing .qcard{transition:transform .45s var(--caudal-ease),box-shadow .45s}
+/* avance de lectura */
+.caudal-landing .electoral-nav .progreso{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--blue);transform:scaleX(0);transform-origin:left;pointer-events:none}
+/* las curvas de nivel se desplazan con el scroll (donde el navegador lo permite) */
+@supports (animation-timeline:view()){
+  @media(prefers-reduced-motion:no-preference){
+    .caudal-landing .sec-paper{animation:topo-sube linear both;animation-timeline:view()}
+    @keyframes topo-sube{from{background-position:80% -6%}to{background-position:80% 38%}}
+  }
+}
+@media print{.mov .pal>span{transform:none!important}.mov .rota{opacity:1!important}}
+.solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
