@@ -7,4 +7,11 @@
   n.append(d);
   const baja = () => n.classList.toggle('rr-baja', (window.scrollY || document.documentElement.scrollTop) > 8);
   addEventListener('scroll', baja, { passive: true }); baja();
+  // «Volver» devuelve a la página de donde se venía. Si se llegó de fuera o directo, conserva su destino fijo.
+  let viene = false;
+  try { const r = new URL(document.referrer); viene = r.origin === location.origin && r.pathname !== location.pathname && !/\/login(\.html)?$/.test(r.pathname) && history.length > 1; } catch (_) {}
+  if (viene) n.querySelectorAll('.e-btn-back').forEach(b => {
+    b.classList.add('rr-atras'); b.setAttribute('aria-label', 'Volver a la página anterior'); b.title = 'Volver';
+    b.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); history.back(); }, true);
+  });
 })();
