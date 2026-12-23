@@ -1,4 +1,4 @@
-/* Portada mezcla: palabra que cambia, puestos que forman el mapa al bajar y paneles con datos en movimiento. */
+/* Portada: palabra que cambia, puestos que forman el mapa al bajar y cuadros con datos que rotan. */
 {
   const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches, $ = i => document.getElementById(i), nf = new Intl.NumberFormat('es-CO');
   const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), tr = (p, a, b) => { const t = lim((p - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -57,33 +57,54 @@
   if (!quieto) { const pal = $('pal'), L = ['decisiones', 'políticas', 'estrategias', 'planes', 'elecciones']; let n = 0;
     setInterval(() => { pal.className = 'sale'; setTimeout(() => { n = (n + 1) % L.length; pal.textContent = L[n]; pal.className = 'entra'; void pal.offsetWidth; pal.className = ''; }, 380); }, 2600); }
 
-  /* 3. Candidato 360: el panel del votante recorre ciudades. Censo del Congreso de 2026: [lugar, pueden votar, mujeres, 18-30, 31-60, 61+]. */
-  const CEN = [["Bogotá", 6101479, 3216020, 1531877, 3297336, 1272258], ["Medellín", 1862718, 1006854, 467086, 967605, 428023], ["Cali", 1841675, 996364, 424710, 981571, 435394], ["Colombia", 40036238, 20553062, 10166426, 21164648, 8705102]];
-  let ci = 0, num = CEN[0][1]; const pinta = (anim) => {
-    const [lug, tot, muj, jo, ad, ma] = CEN[ci], par = [jo, ad, ma].map(v => v / (jo + ad + ma)); $('pc').textContent = lug;
-    par.forEach((v, i) => { $('b' + i).style.width = v / .6 * 100 + '%'; $('v' + i).textContent = pct(v); });
-    [...$('pd').children].forEach((e, i) => e.classList.toggle('on', i === ci));
-    const de = num, t0 = performance.now(); num = tot; if (!anim) { $('pn').textContent = nf.format(tot); return; }
-    const paso = t => { const q = lim((t - t0) / 700), e = 1 - (1 - q) ** 3; $('pn').textContent = nf.format(Math.round(de + (tot - de) * e)); if (q < 1) requestAnimationFrame(paso); }; requestAnimationFrame(paso);
-  };
-  $('pd').innerHTML = CEN.map(() => '<i></i>').join(''); pinta(false);
-  if (!quieto) { let ve = false; new IntersectionObserver(es => ve = es[0].isIntersecting, { threshold: .3 }).observe($('pan')); setInterval(() => { if (!ve || document.hidden) return; ci = (ci + 1) % CEN.length; pinta(true); }, 4200); }
+  /* 3. Candidato 360: fotos de campaña que cambian cada 2 s y, al lado, un dato de valor por cada frente de la plataforma.
+     Cada dato sale del producto o de sus fuentes, con la fecha del cálculo: [pestaña, dato, de dónde sale].
+     · Territorio: matriz por puesto del Concejo de Bogotá 2023, familias de partidos-bloques.js (derecha y centroderecha), barrio del puesto.
+     · Rivales: C360Contendientes.leer para la Alcaldía de Bogotá (23-dic-2026): 4 en la lista, 2 excluidos.
+     · Meta: VoteTarget.estimate, Concejo de Cali sin partido (23-dic-2026).
+     · Estrategia: fases del calendario del banco de estrategia. · Electorado: censo del Congreso de 2026. */
+  { const FASES = [['2027-02-28', 'posicionamiento', 'construir el lugar que ocupas antes de la campaña, porque la persuasión se hace temprano'], ['2027-07-30', 'precampaña', 'cerrar aval, renglón y tipo de lista, e inscribirte'], ['2027-10-23', 'campaña', 'movilizar a quien ya te prefiere y concentrar la pauta cerca del día'], ['2027-10-31', 'Día D', 'sacar a votar y cuidar el voto']];
+    const hoy = new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10), fase = FASES.find(x => hoy <= x[0]), faltan = Math.round((Date.UTC(2027, 9, 31) - Date.parse(hoy)) / 864e5);
+    const VAL = [
+      ['Territorio', 'En Bogotá, los candidatos de derecha al Concejo sacaron sus mayores votaciones de 2023 en <b>Usaquén, Niza Norte y Santa Bárbara Central</b>.', 'Concejo de Bogotá 2023, según el barrio del puesto de votación.'],
+      ['Rivales', 'Para la Alcaldía de Bogotá, la plataforma arranca con <b>4 rivales probables</b>: Juan Daniel Oviedo, Gustavo Bolívar, Claudia López y Hollman Morris.', 'Por su votación anterior en la ciudad. Quien hoy ocupa un cargo no entra en la lista.'],
+      ['Meta de votos', 'Para entrar al Concejo de Cali en 2027, la meta es de <b>12.100 votos</b>.', 'Sale de lo que costó entrar por una lista típica en 2023 (11.294 votos), con el censo y la participación proyectados.'],
+      fase && ['Estrategia', `Faltan <b>${nf.format(faltan)} días</b> para la elección. Hoy la fase es de ${fase[1]}: ${fase[2]}.`, 'Calendario de 2027 y banco de estrategia de la plataforma. La elección es el 31 de octubre de 2027.'],
+      ['Electorado', 'En Bogotá pueden votar <b>6.101.479 personas</b>, y una de cada cuatro tiene entre 18 y 30 años.', 'Censo electoral del Congreso de 2026, Registraduría.']].filter(Boolean);
+    const tabs = $('vt'), val = $('val'), vf = $('vf'), vs = $('vs'); let vi = 0;
+    tabs.innerHTML = VAL.map((v, i) => `<span${i ? '' : ' class="on"'}>${v[0]}</span>`).join('');
+    const pon = i => { vi = i; vf.innerHTML = VAL[i][1]; vs.textContent = VAL[i][2]; [...tabs.children].forEach((e, j) => e.classList.toggle('on', j === i)); };
+    const fotos = $('fotos'), FOT = ['puerta', 'reunion', 'equipo', 'mercado']; let fi = 0, ve = false;
+    if (!quieto) {
+      new IntersectionObserver(es => ve = es[0].isIntersecting, { threshold: .25 }).observe($('pan'));
+      setInterval(() => { if (!ve || document.hidden) return; val.classList.add('sale'); setTimeout(() => { pon((vi + 1) % VAL.length); val.classList.remove('sale'); }, 300); }, 5600);
+      /* Las otras fotos se piden cuando la página ya cargó, para no competir con el mapa. */
+      const cargar = () => { FOT.slice(1).forEach(n => { const i = document.createElement('i'); i.style.backgroundImage = `url(portada/img/campana-${n}.webp)`; fotos.append(i); });
+        setInterval(() => { if (!ve || document.hidden) return; const k = fotos.children; k[fi].classList.remove('on'); fi = (fi + 1) % k.length; k[fi].classList.add('on'); }, 2000); };
+      document.readyState === 'complete' ? cargar() : addEventListener('load', cargar);
+    }
+  }
 
-  /* Candi espera sentada y mueve la cola, mientras la tarjeta está a la vista. */
-  { const ca = $('candi'); let f = 0, vis = false; if (ca && !quieto) { new IntersectionObserver(es => vis = es[0].isIntersecting, { threshold: .2 }).observe(ca);
-      /* El mismo reposo del producto: quieta 1,8 s y luego mueve la cola con las poses 13, 14 y 15. Las poses 9 a 12 son de otra postura y la hacían saltar. */
-      const COLA = [8, 13, 14, 15, 14, 13, 8, 8], t0 = performance.now(); setInterval(() => { if (!vis || document.hidden) return; const c = (performance.now() - t0) % 4000, i = c < 1800 ? 8 : COLA[Math.min(7, Math.floor((c - 1800) / 275))]; if (i === f) return; f = i; ca.style.backgroundPosition = `${(i % 4) * 100 / 3}% ${Math.floor(i / 4) * 100 / 3}%`; }, 90); } }
+  /* El Laboratorio: el título queda fijo y debajo rota lo que se puede hacer en él. */
+  { const LAB = ['Empieza por el problema, con evidencia oficial de 1.108 municipios.', 'Mira quién puede mover o frenar una política antes de proponerla.', 'Compara alternativas con miles de simulaciones antes de decidir.', 'Mide el impacto de una norma antes de expedirla.', 'Evalúa con 14 métodos y calcula el costo-beneficio.', 'Al final, un informe reúne todo el análisis en un solo documento.'];
+    const lr = $('lr'), ld = $('ld'); let li = 0, ve = false; ld.innerHTML = LAB.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('');
+    if (!quieto) { new IntersectionObserver(es => ve = es[0].isIntersecting, { threshold: .3 }).observe(lr);
+      setInterval(() => { if (!ve || document.hidden) return; lr.classList.add('sale'); setTimeout(() => { li = (li + 1) % LAB.length; lr.textContent = LAB[li]; [...ld.children].forEach((e, j) => e.classList.toggle('on', j === li)); lr.classList.remove('sale'); }, 300); }, 4200); }
+  }
 
-  /* El Legislativo lee los archivos que el sitio actualiza a diario. Si no cargan, queda la cifra escrita en la página con su fecha. */
+  /* El Legislativo lee los archivos que el sitio actualiza a diario. Si no cargan, quedan las cifras escritas en la página con su fecha. */
   { const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], B = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output/legislativo/';
-    const dia = (m, d) => `${+d} de ${MES[+m - 1]}`;
-    fetch(B + 'ritmo-legislaturas.json?v=' + Math.floor(Date.now() / 3600000)).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; const s = j.series || {}, a = Object.keys(s).sort((x, y) => y - x), v = s[a[0]], ant = s[a[1]]; if (!v || !v.total) return;
+    const dia = (m, d) => `${+d} de ${MES[+m - 1]}`, hora = Math.floor(Date.now() / 3600000);
+    fetch(B + 'ritmo-legislaturas.json?v=' + hora).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; const s = j.series || {}, a = Object.keys(s).sort((x, y) => y - x), v = s[a[0]], ant = s[a[1]]; if (!v || !v.total) return;
       $('lg-n').textContent = nf.format(v.total); $('lg-s').textContent = nf.format(v.total_senado); $('lg-c').textContent = nf.format(v.total_camara);
-      const mx = Math.max(v.total_senado, v.total_camara); $('lg-bs').style.setProperty('--w', v.total_senado / mx * 100 + '%'); $('lg-bc').style.setProperty('--w', v.total_camara / mx * 100 + '%');
       const h = String((j.ventana || {}).hasta || '').split('-'); if (h.length === 2) $('lg-v').textContent = dia(h[0], h[1]);
       if (ant && ant.total) $('lg-x').textContent = `En el mismo tramo de ${a[1]} iban ${nf.format(ant.total)}.`; }).catch(() => {});
-    fetch(B + 'en-vivo.json?v=' + Math.floor(Date.now() / 300000)).then(r => r.ok ? r.json() : null).then(j => { if (!j) return; const f = [...(j.senado || []), ...(j.camara || [])].map(x => String(x.fecha || '').replace(/\//g, '-')).filter(Boolean).sort().pop(), m = (f || '').match(/(\d{4})-(\d{2})-(\d{2})/);
-      if (m) $('lg-u').textContent = `Último proyecto radicado: ${dia(m[2], m[3])}.`; }).catch(() => {}); }
+    /* Qué ha pasado con los proyectos: el monitor trae la etapa de cada uno (1 radicado … 4 aprobado en primer debate … 6 pasa a la otra cámara). */
+    fetch(B + 'monitor-congreso.json?v=' + hora).then(r => r.ok ? r.json() : null).then(j => { const P = j && j.proyectos; if (!P || !P.length) return;
+      const fin = t => P.filter(p => (p.etapa || {}).fin === t).length, n = [P.filter(p => (p.pon || []).length).length, P.filter(p => (p.etapa || {}).n >= 4).length + fin('Pasa a sanción presidencial'), fin('Archivado o retirado'), fin('Pasa a sanción presidencial')];
+      n.forEach((v, i) => { $('lg-e' + i).textContent = nf.format(v); $('lg-b' + i).style.setProperty('--w', Math.max(.6, v / P.length * 100) + '%'); });
+      const f = (j.movimientos || []).map(x => String(x.f || '')).sort().pop(), m = (f || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+      $('lg-u').textContent = `Trámite de los ${nf.format(P.length)} proyectos que sigue el monitor del Congreso.${m ? ` Último movimiento: ${dia(m[2], m[3])}.` : ''}`; }).catch(() => {}); }
 
   /* 4. Las barras de votación entran cuando el bloque se ve. */
   const io = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('ya')), { threshold: .35 }); document.querySelectorAll('.entra-v').forEach(e => quieto ? e.classList.add('ya') : io.observe(e));
