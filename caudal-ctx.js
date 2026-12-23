@@ -41,13 +41,13 @@
   }
 
   const CSS=`.ctx-bar{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin:0 auto 1rem;max-width:1080px;box-sizing:border-box;
-      padding:.7rem 1rem;border:1px solid var(--teal-dim,rgba(0,168,150,.38));border-left:3px solid var(--teal,#008074);border-radius:8px;background:var(--card,#fff);font-size:.82rem;color:var(--ink2,#4d5462)}
+      padding:.7rem 1rem;border:1px solid var(--teal-dim,rgba(0,168,150,.38));border-left:3px solid var(--teal,#008074);border-radius:16px;background:var(--card,#fff);font-size:.82rem;color:var(--ink2,#4d5462)}
     .ctx-bar b{color:var(--ink,#14161c)} .ctx-bar em{font-style:normal;color:var(--teal,#008074);font-weight:700}
     .ctx-bar .ctx-acts{display:flex;gap:.5rem}
-    .ctx-bar a,.ctx-bar button{font:inherit;font-size:.74rem;padding:.3rem .65rem;border-radius:6px;border:1px solid var(--border2,#ccd);background:none;color:var(--ink2,#4d5462);text-decoration:none;cursor:pointer}
+    .ctx-bar a,.ctx-bar button{font:inherit;font-size:.74rem;padding:.3rem .65rem;border-radius:12px;border:1px solid var(--border2,#ccd);background:none;color:var(--ink2,#4d5462);text-decoration:none;cursor:pointer}
     .ctx-toca{box-shadow:inset 3px 0 0 var(--teal,#008074)}
     .ctx-badge{display:inline-block;margin-top:.35rem;font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700;
-      color:var(--teal,#008074);background:var(--teal-soft,rgba(0,168,150,.13));padding:.14rem .45rem;border-radius:4px}`;
+      color:var(--teal,#008074);background:var(--teal-soft,rgba(0,168,150,.13));padding:.14rem .45rem;border-radius:8px}`;
   const st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st);
 
   let bar=null, nToca=0;

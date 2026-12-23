@@ -518,6 +518,7 @@ function hoySondear(key, mine){
     if(Date.now()-t0>HOY_MAX){ hoyStop(); $('hoy-estado').textContent='La lectura tardó más de lo normal. Está en la Rosa completa.'; return; }
     call({action:'cliente-lectura',key,solo_cache:true}).then(x=>{
       if(listo(x)) return;
+      if(lecturaSinServicio(x,t0)){ hoyStop(); $('hoy-estado').textContent=LECTURA_NO_DISPONIBLE; return; }
       // el servidor avisa con `reintentar` cuando la generación se cayó y no
       // hay ninguna en vuelo; sin esto el sondeo giraría en vano
       if(x&&x.reintentar&&disparos<3) disparar();

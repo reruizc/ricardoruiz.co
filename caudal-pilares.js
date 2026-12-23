@@ -418,6 +418,7 @@
       call({action:'tema-lectura',key,solo_cache:true})
         .then(d=>{
           if(listo(d)) return;
+          if(lecturaSinServicio(d,t0)){ lecturaTemaStop(); return lecturaTemaFallback(LECTURA_NO_DISPONIBLE); }
           if(d && d.reintentar && disparos<3) disparar();   // nadie está generando: se cayó
           _temaLectTimer=setTimeout(tick,TEMA_LECT_POLL);
         })

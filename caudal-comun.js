@@ -88,6 +88,19 @@
      `_ampliarEmp` alterna núcleo (preciso, por defecto) ↔ núcleo + contexto.
      Va en `window` porque lo alterna el enlace «ampliar» de acá y lo leen la
      búsqueda universal (caudal.html) y el pilar de contratación (su página). */
+  /* ── La lectura del analista depende de un modelo externo (DeepSeek) ──────────
+     Cuando el proveedor rechaza la llamada por algo que un reintento NO arregla
+     (402 sin saldo, 401/403 credencial), la Lambda lo deja en `ultimo_error` del
+     sondeo. Antes el navegador seguía girando hasta su tope —120 a 150 s— para
+     terminar en «no se pudo»: dos minutos de espera por un error que se sabía en
+     uno. Ahora se corta apenas se ve, pasado el margen del arranque en frío (el
+     candado de una generación viva tarda en aparecer y un error VIEJO de la misma
+     llave no debe tumbar un intento nuevo). Medido el 23-dic-2026 con el 402. */
+  window.lecturaSinServicio=function(x, t0){
+    return !!(x && x.reintentar && x.ultimo_error && Date.now()-t0>8000
+              && /HTTP Error 40[123]|Payment Required|Insufficient|Unauthorized/i.test(x.ultimo_error));
+  };
+  window.LECTURA_NO_DISPONIBLE='La lectura del analista no está disponible en este momento. Los datos de esta página están completos y al día.';
   window._ampliarEmp=false;
   function empresaHint(emps, id, modo){
     if(!emps||!emps.length) return '';

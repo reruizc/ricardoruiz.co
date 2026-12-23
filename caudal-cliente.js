@@ -1034,7 +1034,7 @@
       ${k.n_medios_exterior?`<div class="cob-note" style="margin:.4rem 0"><b>${k.n_medios_exterior}</b> titular(es) de prensa del exterior quedaron fuera del radar: hablan del tema en Perú, Panamá o Estados Unidos, no en Colombia. Se descartan acá, no se borran de la fuente.</div>`:''}
       ${k.n_con_articulado?`<div class="cli-note"><b>Qué cambian:</b> de las ${congreso.length} señales del Congreso, <b>${k.n_con_articulado}</b> ya tienen el articulado leído${k.n_te_aplica?` y <b>${k.n_te_aplica}</b> le aplican a tu sector o a tus vigiladas`:''}. El resto todavía no se ha extraído.</div>`:''}
       <div class="cob-note" style="margin:.5rem 0 1.3rem">De un histórico de <b>${fmt(k.n_proyectos_sector)}</b> proyectos${cl.sector_sanciones?` y <b>${fmt((k.n_sanciones_sector||0)+(k.n_otros_actos_sector||0))}</b> actos del regulador (<b>${fmt(k.n_sanciones_sector)}</b> de ellos sanciones)`:''} que tocan estos temas, ${MARCA.nombre} prioriza por accionabilidad — precisión sobre volumen.${(cl.temas_usados&&cl.temas_usados.length)?` Se buscó por: <b>${esc(cl.temas_usados.join(' · '))}</b>.`:''}</div>
-      ${((d.normas_prensa||{}).no_encontradas||[]).length?`<div class="cob-note" style="margin:0 0 1.1rem;padding:.6rem .8rem;border:1px solid #fdba74;background:#fff7ed;color:#7c2d12;border-radius:8px">La prensa cita ${d.normas_prensa.no_encontradas.length===1?'una norma':d.normas_prensa.no_encontradas.length+' normas'} que todavía no aparece${d.normas_prensa.no_encontradas.length===1?'':'n'} en las fuentes oficiales que ${MARCA.nombre} lee: <b>${esc(d.normas_prensa.no_encontradas.map(x=>x.norma).join(' · '))}</b>. Puede que la entidad aún no la publique, o que su fuente no esté conectada.</div>`:''}
+      ${((d.normas_prensa||{}).no_encontradas||[]).length?`<div class="cob-note" style="margin:0 0 1.1rem;padding:.6rem .8rem;border:1px solid #fdba74;background:#fff7ed;color:#7c2d12;border-radius:16px">La prensa cita ${d.normas_prensa.no_encontradas.length===1?'una norma':d.normas_prensa.no_encontradas.length+' normas'} que todavía no aparece${d.normas_prensa.no_encontradas.length===1?'':'n'} en las fuentes oficiales que ${MARCA.nombre} lee: <b>${esc(d.normas_prensa.no_encontradas.map(x=>x.norma).join(' · '))}</b>. Puede que la entidad aún no la publique, o que su fuente no esté conectada.</div>`:''}
       <div class="cli-sub">Explorar el detalle</div>
       <div class="chips" id="cli-toggle" style="justify-content:flex-start;margin-top:.3rem">
         <span class="chip" data-p="congreso">Legislativo <b>${congreso.length}</b></span>
@@ -2016,6 +2016,7 @@
       call({action:'cliente-lectura',key,solo_cache:true})
         .then(d=>{
           if(listo(d)) return;
+          if(lecturaSinServicio(d,t0)){ cliLecturaStop(); return cliLecturaFallback(LECTURA_NO_DISPONIBLE); }
           if(d && d.reintentar && disparos<3) disparar();
           _cliLectTimer=setTimeout(tick,CLI_LECT_POLL);
         })
