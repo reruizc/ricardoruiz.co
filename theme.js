@@ -35,7 +35,12 @@
     return day ? tl.night : tl.day;
   }
 
+  // Las páginas con el estilo claro del sitio (claro-rr.css, dic-2026) son
+  // siempre de día: no siguen la hora ni tienen botón para pasar a la noche.
+  const SIEMPRE_DIA = !!document.querySelector('link[href*="claro-rr.css"]');
+
   function isDayHour() {
+    if (SIEMPRE_DIA) return true;
     const h = new Date().getHours();
     return h >= 7 && h < 19;
   }
@@ -54,6 +59,7 @@
   }
 
   function toggleTheme() {
+    if (SIEMPRE_DIA) return;
     userOverride = true;
     applyTheme(!document.body.classList.contains('day-mode'));
   }
