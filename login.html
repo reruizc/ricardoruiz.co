@@ -831,11 +831,13 @@
               this.textContent = '...';
               this.style.pointerEvents = 'none';
               try {
-                await fetch('https://rr-auth.reruizc.workers.dev/auth/resend-verify', {
+                const rv = await fetch('https://rr-auth.reruizc.workers.dev/auth/resend-verify', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({ email: emailEl.value }),
                 });
+                if (rv.status === 429) { banner.textContent = textoLimite(await rv.json()); return; }
+                if (!rv.ok) throw new Error(rv.status);
                 this.textContent = currentLang === 'us' ? '✓ Sent' : '✓ Enviado';
               } catch {
                 this.textContent = currentLang === 'us' ? 'Error. Try again.' : 'Error. Intenta de nuevo.';
