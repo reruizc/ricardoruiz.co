@@ -18,7 +18,11 @@
       fila.forEach((i, j) => { sx[i] = (j + .5) / nc - .5; sz[i] = 1 - (f + .5) / nr; mx[i] = ox + p[i * 5] * k; my[i] = oy + p[i * 5 + 1] * k; rv[i] = Math.sqrt(p[i * 5 + 2]) * k * .95; dem[i] = p[i * 5 + 1] / MH; }); }
   };
   const INK = [13, 16, 23], COL = [[211, 38, 47], [0, 71, 255]], mez = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t))})`;
-  const prog = () => { if (quieto) return 1; const rec = hist.offsetHeight - c.clientHeight; return rec > 40 ? lim((c.parentElement.getBoundingClientRect().top - hist.getBoundingClientRect().top) / rec) : 1; };
+  /* En pantallas grandes y altas no hay recorrido de scroll (ver el @media de la página): el mapa se arma solo, en unos 12 s, desde que se ve. */
+  const solo = matchMedia('(min-width:1101px) and (min-height:880px)'), pista = $('pista'), txtPista = pista ? pista.textContent : ''; let ini = 0;
+  const rotular = () => { if (pista) pista.textContent = solo.matches ? 'Mira cómo se arma el mapa.' : txtPista; }; rotular(); solo.addEventListener('change', rotular);
+  const prog = () => { if (quieto) return 1; const rec = hist.offsetHeight - c.clientHeight; if (rec > 40) return lim((c.parentElement.getBoundingClientRect().top - hist.getBoundingClientRect().top) / rec); if (!solo.matches) return 1;
+    if (!ini) { const r = c.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight * .85 || document.hidden) return 0; ini = performance.now(); } return lim((performance.now() - ini - 1200) / 12000); };
   const dibujar = seg => {
     const f = tr(P, .05, .56), col = tr(P, .62, .72), tam = tr(P, .78, .9), base = Math.max(.7, k * 26);
     g.clearRect(0, 0, W, H);
@@ -100,8 +104,12 @@
   { const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], B = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output/legislativo/';
     const dia = (m, d) => `${+d} de ${MES[+m - 1]}`, hora = Math.floor(Date.now() / 3600000), lz = $('lz'), lzp = $('lzp'); let la = 0, ve = false;
     const puntos = () => lzp.innerHTML = lz.children.length > 1 ? [...lz.children].map((_, i) => `<i${i === la ? ' class="on"' : ''}></i>`).join('') : '';
-    const pon = i => { la = i; [...lz.children].forEach((e, k) => { e.classList.toggle('on', k === i); k === i ? e.removeAttribute('aria-hidden') : e.setAttribute('aria-hidden', 'true'); }); puntos(); };
-    const suma = (orden, html) => { const d = document.createElement('div'); d.className = 'lam'; d.dataset.o = orden; d.setAttribute('aria-hidden', 'true'); d.innerHTML = html; lz.insertBefore(d, [...lz.children].find(e => +e.dataset.o > orden) || null); la = [...lz.children].findIndex(e => e.classList.contains('on')); puntos(); };
+    /* La primera lámina es Mi Congreso: mientras está a la vista, el cuadro entero lleva a mi-congreso.html y el pie lo dice (data-h y data-p de la lámina). */
+    const tarjeta = lz.closest('a'), pie = $('lg-pie'), dest = tarjeta.getAttribute('href'), txtPie = pie.textContent;
+    const destino = () => { const e = lz.children[la]; tarjeta.setAttribute('href', (e && e.dataset.h) || dest); pie.textContent = (e && e.dataset.p) || txtPie; };
+    const pon = i => { la = i; [...lz.children].forEach((e, k) => { e.classList.toggle('on', k === i); k === i ? e.removeAttribute('aria-hidden') : e.setAttribute('aria-hidden', 'true'); }); puntos(); destino(); };
+    destino();
+    const suma = (orden, html) => { const d = document.createElement('div'); d.className = 'lam'; d.dataset.o = orden; d.setAttribute('aria-hidden', 'true'); d.innerHTML = html; lz.insertBefore(d, [...lz.children].find(e => +e.dataset.o > orden) || null); la = [...lz.children].findIndex(e => e.classList.contains('on')); puntos(); destino(); };
     if (!quieto) { new IntersectionObserver(es => ve = es[0].isIntersecting, { threshold: .3 }).observe(lz); setInterval(() => { if (ve && !document.hidden && lz.children.length > 1) pon((la + 1) % lz.children.length); }, 7000); }
     const barra = (t, v, max) => `<div class="vt"><span>${t}</span><i><u style="--w:${Math.max(.6, v / max * 100).toFixed(1)}%"></u></i><em>${nf.format(v)}</em></div>`;
 
