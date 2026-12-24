@@ -294,6 +294,25 @@
     .map-legend .lg i{width:10px;height:10px;border-radius:50%;display:inline-block;flex-shrink:0}
     .map-legend .rampa{display:inline-block;width:120px;height:10px;border-radius:99px;border:1px solid rgba(13,16,23,.12)}
     .endoso-cta{margin-top:1.2rem;margin-bottom:0}
+    .page-title{white-space:nowrap}
+    .map-hint:empty{display:none}
+    .page-title span{margin-left:.12em}
+    .dl-link{align-self:flex-end;margin-left:auto;font-size:.8rem;font-weight:600;line-height:1.1;color:#1b3fd0;text-decoration:none;background:#fffaf7;border:1.5px solid #1b3fd0;border-radius:10px;padding:.55rem .9rem;white-space:nowrap;transition:background .15s,color .15s}
+    .dl-link:hover{background:#1b3fd0;color:#fff}
+    .dl-link:focus-visible,.cara-btn:focus-visible{outline:3px solid #f1c655;outline-offset:2px}
+    /* candidato: caras en pantalla grande, selector en celular */
+    .cand-caras{display:flex;gap:.25rem;flex-wrap:wrap}
+    #cand-select{display:none}
+    .cara-btn{font:inherit;display:flex;flex-direction:column;align-items:center;gap:.3rem;width:90px;padding:.5rem .3rem .45rem;border:1.5px solid transparent;border-radius:14px;background:transparent;color:#0d1017;cursor:pointer;transition:background .15s,border-color .15s}
+    .cara-btn:hover{background:rgba(255,250,247,.8)}
+    .cara-btn.on{background:#fffaf7;border-color:var(--c)}
+    .cara{position:relative;width:48px;height:48px;border-radius:50%;overflow:hidden;flex-shrink:0;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,#fffaf7);box-shadow:0 0 0 2px #fce8de,0 0 0 4px color-mix(in srgb,var(--c) 45%,transparent)}
+    .cara-btn.on .cara{box-shadow:0 0 0 2px #fffaf7,0 0 0 5px var(--c)}
+    .cara b{font-size:.82rem;font-weight:700;letter-spacing:.02em;color:color-mix(in srgb,var(--c) 70%,#0d1017)}
+    .cara img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%}
+    .cara-nom{font-size:.72rem;font-weight:600;line-height:1.15;text-align:center;min-height:2.3em;display:flex;align-items:center}
+    .cara-vot{font-size:.66rem;color:rgba(13,16,23,.62);font-variant-numeric:tabular-nums}
+    .chips-tools{width:100%}
     .ver-candidato:not(.niv-pue) .terr-scroll{max-height:545px}
     .cand-row .chip.active .chip-dot{background:#fff}
     .cand-row .chip.active .chip-sub{color:rgba(255,255,255,.85)}
@@ -302,15 +321,18 @@
       .results-grid,.results-grid.niv-pue{grid-template-columns:minmax(0,1fr);grid-template-areas:"lista" "mapa" "sub" "dona"}
       #cons-map{height:400px}
     }
+    @media(max-width:760px){
+      .cand-caras .cara-btn{display:none}
+      #cand-select{display:block;width:100%}
+    }
     @media(max-width:600px){
+      .dl-link{width:100%;text-align:center;margin-left:0}
       .ctrl-bar{gap:.8rem}
       .ctrl-block{width:100%}
       .seg{display:flex}
       .seg button{flex:1;padding:.6rem .5rem}
       .ctrl-selects{flex-direction:column}
       .dep-select{width:100%}
-      .cand-row .chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:.35rem;-webkit-overflow-scrolling:touch}
-      .cand-row .chip{flex-shrink:0}
       #cons-map{height:340px}
       .kpi-row{grid-template-columns:1fr 1fr}
       .kpi-card{padding:.8rem .9rem}
@@ -373,7 +395,7 @@
       </a>
     </nav>
     <div class="top-bar">
-      <div class="page-title">Presidencial<br/><span>2026</span></div>
+      <div class="page-title">Presidencial <span>2026</span></div>
     </div>
     <div class="breadcrumb">
       <a href="electoral.html" onclick="navTo(event,'electoral.html')">Resultados Electorales</a>
@@ -413,13 +435,16 @@
               <select class="dep-select" id="dep-select" aria-label="Departamento" onchange="onDepSel(this.value)"></select>
               <select class="dep-select hidden" id="mun-select" aria-label="Municipio" onchange="onMunSel(this.value)"></select>
               <select class="dep-select hidden" id="zon-select" aria-label="Zona" onchange="onZonSel(this.value)"></select>
+              <select class="dep-select hidden" id="bar-select" aria-label="Barrio" onchange="onBarSel(this.value)"></select>
               <select class="dep-select hidden" id="pue-select" aria-label="Puesto de votación" onchange="onPueSel(this.value)"></select>
             </div>
           </div>
+          <a class="dl-link" href="descargas.html" title="Las tablas completas, por mesa y por puesto, están en la zona de descargas">⬇ Descargar estos datos</a>
         </div>
         <div class="cand-row hidden" id="cand-row">
           <span class="sub-label">Candidato/a</span>
-          <div class="chips" id="cand-chips"></div>
+          <div class="cand-caras" id="cand-chips"></div>
+          <select class="dep-select" id="cand-select" aria-label="Candidato o candidata" onchange="setCandidato(this.value)"></select>
         </div>
         <p class="ver-nota" id="ver-nota"></p>
 
@@ -478,6 +503,10 @@
           </div>
         </div>
 
+        <div class="endoso-cta">
+          <div class="endoso-cta-text"><b>¿Necesitas descargar esta información?</b><br/>Las tablas completas de cada vuelta, por mesa y por puesto, están en la zona de descargas.</div>
+          <a href="descargas.html" class="endoso-btn">Ir a descargas →</a>
+        </div>
         <div class="endoso-cta">
           <div class="endoso-cta-text"><b>¿Quieres medir el endoso?</b><br/>Compara la votación de un candidato presidencial con uno al Congreso mesa por mesa.</div>
           <a href="endoso-2026.html" class="endoso-btn" id="endoso-cta-btn">Calcular endoso →</a>
@@ -541,6 +570,23 @@
     const nomDep = s => DEP_NOMBRE[_normN(s).replace(/\./g,'')] || titleCase(s);
     // Bogotá es departamento y municipio a la vez, y la fuente lo escribe distinto en cada archivo.
     const nomMun = m => _normC(STATE.depCod)==='16' ? 'Bogotá D.C.' : titleCase(m?.nombre||'');
+    // Bogotá: la zona electoral ES la localidad, pero la fuente solo trae «Zona 11».
+    const BOG_LOC = {'01':'Usaquén','02':'Chapinero','03':'Santa Fe','04':'San Cristóbal','05':'Usme','06':'Tunjuelito','07':'Bosa',
+      '08':'Kennedy','09':'Fontibón','10':'Engativá','11':'Suba','12':'Barrios Unidos','13':'Teusaquillo','14':'Los Mártires',
+      '15':'Antonio Nariño','16':'Puente Aranda','17':'La Candelaria','18':'Rafael Uribe Uribe','19':'Ciudad Bolívar','20':'Sumapaz',
+      '90':'Puesto censo (Corferias)','98':'Cárceles'};
+    const nomZon = z => (_normC(STATE.depCod)==='16' && BOG_LOC[_to2(z?.cod)]) || titleCase(z?.nombre||'');
+    const SIN_BARRIO = 'Sin barrio registrado';
+    const nomBar = s => s===SIN_BARRIO ? s : titleCase(s).replace(/ (De|Del|La|Las|Los|El|Y) /g, m=>m.toLowerCase()).replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii)\b/g, m=>m.toUpperCase());
+    // Fotos que ya están en el S3 del sitio. Quien no tiene foto sale con sus iniciales.
+    const FOTO_DIR = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/Fotos-presidenciales/';
+    const CAND_FOTO = [[/ESPRIELLA/,'espriella.jpg'],[/CEPEDA/,'cepeda.jpg'],[/VALENCIA LASERNA/,'valencia.jpg'],[/FAJARDO/,'fajardo.jpg'],
+      [/CLAUDIA.*LOPEZ/,'lopez.jpg'],[/BARRERAS/,'barreras.jpg']];
+    function candFoto(nombre){ const n=_normN(nombre); const f=CAND_FOTO.find(([re])=>re.test(n)); return f ? FOTO_DIR+f[1] : null; }
+    function iniciales(nombre){
+      const a = String(nombre||'').trim().split(/\s+/)[0]||'', b = shortLast(nombre).split(' ').find(w=>!/^(de|del|la|las|los|y)$/i.test(w))||'';
+      return ((a[0]||'')+(b[0]||'')).toUpperCase();
+    }
     function shortLast(nombre){
       // Toma las últimas 2 palabras del nombre completo: "Roy Leonardo Barreras Montealegre" → "Barreras Montealegre"
       const parts = String(nombre||'').trim().split(/\s+/);
@@ -610,11 +656,13 @@
       consultas: {},           // clave → {clave,nombre,votos,candidatos:[{nombre,codigo,votos}]}
       activeCons: '1v',
       activeCand: null,        // codigo (string) o null = "Ganador"
-      level: 'nac',            // nac | dep | mun | com | pue
+      level: 'nac',            // nac | dep | mun | com | bar | pue
       depCod: null,
       munCod: null,
       zonCod: null,
+      barCod: null,            // barrio (nombre) dentro de la zona · nivel 'bar'
       pueCod: null,
+      geo: {},                 // depCod → {"mmm-zz-pp":[comuna, barrio]} (censo de puestos)
       // map state
       map: null,
       currentLayer: null,
@@ -639,6 +687,13 @@
       if(!r.ok) throw new Error(`No se pudo cargar dep-${code}.json (HTTP ${r.status})`);
       STATE.depData[depCod] = await r.json();
       return STATE.depData[depCod];
+    }
+    // Comuna y barrio de cada puesto (geo/{dep}.json, build_geo_pacto.py <clave>). Si no está
+    // publicado la página sigue igual, sin el nivel de barrio.
+    function getGeo(depCod){
+      if(depCod in STATE.geo) return Promise.resolve(STATE.geo[depCod]);
+      return fetch(`${DATA}/geo/${_to2(depCod)}.json${DATA_V}`).then(r=>r.ok?r.json():null).catch(()=>null)
+        .then(g=>{ STATE.geo[depCod] = g; return g; });
     }
     // Mesa a mesa: mesas/{clave}-{dep}.json, pedido solo al abrir un puesto (patrón de
     // Senado, departamentos/{cod}/mesas.json) para no engordar dep-{cod}.json.
@@ -731,16 +786,20 @@
         const act = cands.find(x=>x.codigo===STATE.activeCand);
         if(act && !vis.includes(act)) vis = [...vis, act];
       }
-      const chips = [];
-      // «Ganador por territorio» ya no es un chip: es la vista «Por territorio» del control de arriba.
-      vis.forEach(cand=>{
+      // Pantalla grande: una cara por candidatura. Celular: el selector de abajo (CSS decide cuál se ve).
+      const chips = vis.map(cand=>{
         const col = candColor(STATE.activeCons, cand.codigo);
-        const isAct = STATE.activeCand===cand.codigo;
-        chips.push(`<button class="chip cand-chip ${isAct?'active':''}" style="--cand-color:${col};--dot:${col}" onclick="setCandidato('${cand.codigo}')" title="${cand.nombre}">
-          <span class="chip-dot"></span>${shortLast(cand.nombre)}
-          <span class="chip-sub">${fmt(cand.votos)}</span>
-        </button>`);
+        const on = STATE.activeCand===cand.codigo;
+        const foto = candFoto(cand.nombre);
+        return `<button type="button" class="cara-btn ${on?'on':''}" aria-pressed="${on}" style="--c:${col}" onclick="setCandidato('${cand.codigo}')" title="${_escA(titleCase(cand.nombre))}">
+          <span class="cara"><b>${iniciales(cand.nombre)}</b>${foto?`<img src="${foto}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>
+          <span class="cara-nom">${_escA(shortLast(cand.nombre))}</span>
+          <span class="cara-vot">${fmt(cand.votos)}</span>
+        </button>`;
       });
+      const sel = document.getElementById('cand-select');
+      sel.innerHTML = cands.map(c=>`<option value="${c.codigo}">${_escA(shortLast(c.nombre))} · ${fmt(c.votos)}</option>`).join('');
+      sel.value = STATE.activeCand;
       let extra = '';
       if(muchos){
         extra = `<div class="chips-tools" style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.4rem">
@@ -831,9 +890,12 @@
       pinta($('mun-select'), 'Todos los municipios', muns.map(m=>[m.cod, titleCase(m.nombre)]).sort(alfa), STATE.munCod, !!dep && muns.length>1);
       const mun = STATE.munCod ? muns.find(m=>m.cod===STATE.munCod) : null;
       const zonas = mun?.zonas||[];
-      pinta($('zon-select'), `Todas las ${_zonaPalabra()}`, zonas.map(z=>[z.cod, titleCase(z.nombre)]), STATE.zonCod, !!mun && zonas.length>1);
+      pinta($('zon-select'), `Todas las ${_zonaPalabra()}`, zonas.map(z=>[z.cod, nomZon(z)]), STATE.zonCod, !!mun && zonas.length>1);
       const zon = mun ? (zonas.length===1 ? zonas[0] : zonas.find(z=>z.cod===STATE.zonCod)) : null;
-      pinta($('pue-select'), 'Todos los puestos', (zon?.puestos||[]).map(p=>[p.cod, titleCase(p.nombre)]).sort(alfa), STATE.pueCod, !!zon);
+      const bs = _barriosDe(zon);
+      pinta($('bar-select'), 'Todos los barrios', bs ? [...bs.keys()].map(k=>[k, nomBar(k)]).sort(alfa) : [], STATE.barCod, !!bs);
+      const ps = (bs && STATE.barCod) ? (bs.get(STATE.barCod)||[]) : (zon?.puestos||[]);
+      pinta($('pue-select'), 'Todos los puestos', ps.map(p=>[p.cod, titleCase(p.nombre)]).sort(alfa), STATE.pueCod, !!zon);
     }
     function onDepSel(v){ v ? drillToDep(v) : mapBackTo('nac'); }
     function onMunSel(v){ v ? drillToMun(v) : mapBackTo('dep'); }
@@ -841,8 +903,9 @@
     function onPueSel(v){
       const mun = STATE.depData[STATE.depCod]?.municipios?.find(m=>m.cod===STATE.munCod);
       const zc = STATE.zonCod || mun?.zonas?.[0]?.cod;
-      if(v && zc) drillToPue(zc, v, true); else mapBackTo('com');
+      if(v && zc) drillToPue(zc, v, true); else mapBackTo(STATE.barCod ? 'bar' : 'com');
     }
+    function onBarSel(v){ v ? drillToBar(v, true) : mapBackTo('com'); }
 
     // La dirección refleja lo que se ve: se puede copiar y mandar.
     let _listoURL = true;
@@ -894,7 +957,7 @@
       if(lvl==='mun'){
         const b = mun[clave]||{votos:0,cands:[]};
         const children = (mun.zonas||[]).map(z=>({
-          cod: z.cod, nombre: titleCase(z.nombre),
+          cod: z.cod, nombre: nomZon(z),
           consulta: z[clave] || {votos:0, cands:[]}
         }));
         return {
@@ -906,12 +969,21 @@
       // Nivel zona/comuna/localidad
       const zon = (mun.zonas||[]).find(z=>z.cod===STATE.zonCod);
       if(!zon) return null;
+      // Nivel barrio: suma de los puestos de ese barrio dentro de la zona
+      if(lvl==='bar'){
+        const b = _sumaBk(_puestosDeBarrio(zon, STATE.barCod));
+        return {
+          nombre: nomBar(STATE.barCod||''),
+          consulta: { votos: b.votos, cands: b.cands.map(x=>({nombre:x.nombre,codigo:codigoFor(clave, x.nombre),votos:x.votos})) },
+          children: [],
+        };
+      }
       // Nivel puesto
       const unidad = lvl==='pue' ? (zon.puestos||[]).find(p=>p.cod===STATE.pueCod) : zon;
       if(!unidad) return null;
       const b = unidad[clave]||{votos:0,cands:[]};
       return {
-        nombre: titleCase(unidad.nombre),
+        nombre: lvl==='pue' ? titleCase(unidad.nombre) : nomZon(unidad),
         consulta: { votos: b.votos, cands: b.cands.map(x=>({nombre:x.nombre,codigo:codigoFor(clave, x.nombre),votos:x.votos})) },
         children: [],
       };
@@ -952,7 +1024,7 @@
       const nav = document.getElementById('drill-nav');
       const items = [];
       items.push({label:'Nacional', click:'mapBackTo(\'nac\')', active:STATE.level==='nac'});
-      if(STATE.depCod){
+      if(STATE.depCod && !_esBogota()){   // Bogotá es depto y municipio: una sola miga
         const dep = STATE.depData[STATE.depCod] || STATE.deps.find(d=>d.cod===STATE.depCod);
         items.push({label:nomDep(dep?.nombre||STATE.depCod), click:'mapBackTo(\'dep\')', active:STATE.level==='dep'});
       }
@@ -965,10 +1037,11 @@
         const dep = STATE.depData[STATE.depCod];
         const mun = dep?.municipios?.find(m=>m.cod===STATE.munCod);
         const zon = mun?.zonas?.find(z=>z.cod===STATE.zonCod);
-        items.push({label:titleCase(zon?.nombre||STATE.zonCod), click:'mapBackTo(\'com\')', active:STATE.level==='com'});
+        items.push({label:zon?nomZon(zon):STATE.zonCod, click:'mapBackTo(\'com\')', active:STATE.level==='com'});
+        if(STATE.barCod) items.push({label:_escA(nomBar(STATE.barCod)), click:'mapBackTo(\'bar\')', active:STATE.level==='bar'});
         if(STATE.pueCod){
           const pue = zon?.puestos?.find(p=>p.cod===STATE.pueCod);
-          items.push({label:titleCase(pue?.nombre||STATE.pueCod), click:'', active:true});
+          items.push({label:_escA(titleCase(pue?.nombre||STATE.pueCod)), click:'', active:true});
         }
       }
       nav.innerHTML = items.map((it,i)=>{
@@ -981,7 +1054,7 @@
 
     function renderLevelBadge(){
       const badge = document.getElementById('level-badge');
-      const map = {nac:['Nacional','nac'], dep:['Departamento','dep'], mun:['Municipio','mun'], com:['Zona','com'], pue:['Puesto','pue']};
+      const map = {nac:['Nacional','nac'], dep:['Departamento','dep'], mun:['Municipio','mun'], com:[_esBogota()?'Localidad':'Zona','com'], bar:['Barrio','com'], pue:['Puesto','pue']};
       const [label, cls] = map[STATE.level]||['—','nac'];
       badge.textContent = label;
       badge.className = 'level-badge '+cls;
@@ -991,7 +1064,7 @@
       const consNom = CONS_SHORT[STATE.activeCons]||STATE.activeCons;
       const candNom = STATE.activeCand ? shortLast(findCandName(STATE.activeCons, STATE.activeCand)) : '';
       // en zona y puesto el mapa sigue siendo el del municipio
-      const mapaNom = (STATE.level==='com'||STATE.level==='pue') ? (getScope('mun')?.nombre || scope.nombre) : scope.nombre;
+      const mapaNom = (STATE.level==='com'||STATE.level==='bar'||STATE.level==='pue') ? (getScope('mun')?.nombre || scope.nombre) : scope.nombre;
       document.getElementById('map-label').textContent = STATE.activeCand
         ? `Dónde le fue mejor a ${candNom} · ${mapaNom}`
         : `Quién ganó · ${mapaNom}`;
@@ -1004,7 +1077,7 @@
       const hint = document.getElementById('map-hint');
       if(STATE.level==='nac') hint.textContent = 'Toca un departamento para entrar';
       else if(STATE.level==='dep') hint.textContent = 'Toca un municipio para entrar';
-      else if(STATE.level==='mun') hint.textContent = 'Zonas y puestos: en la lista';
+      else if(STATE.level==='mun') hint.textContent = _esBogota() ? 'Toca una localidad para ver sus barrios' : 'Zonas y puestos: en la lista';
       else hint.textContent = '';
     }
     // Leyenda del mapa: quién gana (por territorio) o la escala del candidato elegido.
@@ -1268,6 +1341,7 @@
           vCand,
           vTotal: ch.consulta?.votos || cands.reduce((s,c)=>s+c.votos,0),
           nombre: ch.nombre,
+          cod: String(ch.cod),
         };
         out[_normC(ch.cod)] = rec;
         byName[_normN(ch.nombre)] = rec;
@@ -1369,9 +1443,15 @@
 
     // `lvl` permite pintar otra capa sin tocar STATE.level (antes el respaldo de municipio sin
     // comunas ponía STATE.level='dep' durante un await y el resto de la página lo leía así).
+    let _mapaTurno = 0;
     async function renderMap(scope, lvl){
       lvl = lvl || STATE.level;
       if(!STATE.map || !scope) return;
+      // Cada pintada toma un turno. Si mientras baja su GeoJSON llega otra, la vieja se
+      // descarta: antes las dos terminaban agregando su capa y quedaban montadas (en Bogotá,
+      // el contorno sin girar del departamento sobre las localidades giradas).
+      const turno = ++_mapaTurno;
+      const pon = capa => { if(STATE.currentLayer){ try{STATE.map.removeLayer(STATE.currentLayer);}catch(_){} } STATE.currentLayer = capa.addTo(STATE.map); };
       // Asegura el tamaño correcto del contenedor (la cortina puede haberlo dejado en 0×0).
       try{ STATE.map.invalidateSize(); }catch(_){}
       // Remueve capa actual
@@ -1392,7 +1472,7 @@
             color:'rgba(13,16,23,0.35)', weight:1,
           };
         };
-        STATE.currentLayer = L.geoJSON(STATE._deptoGeoRaw, {
+        pon(L.geoJSON(STATE._deptoGeoRaw, {
           style,
           onEachFeature:(feat, layer)=>{
             const code = _depCodeFromProps(feat.properties);
@@ -1407,7 +1487,7 @@
               click(){ if(code) drillToDep(_to2(code)); }
             });
           }
-        }).addTo(STATE.map);
+        }));
         try{ STATE.map.fitBounds(STATE.currentLayer.getBounds(),{padding:[6,6]}); }catch(_){}
         return;
       }
@@ -1421,6 +1501,7 @@
             geo = await r.json();
             STATE._depGeoCache[STATE.depCod] = geo;
           }
+          if(turno!==_mapaTurno) return;
           const style = feat=>{
             const p = feat.properties;
             const code = p.mun_elec!=null ? _normC(p.mun_elec) : null;
@@ -1431,7 +1512,7 @@
               color:'rgba(13,16,23,0.35)', weight:1,
             };
           };
-          STATE.currentLayer = L.geoJSON(geo, {
+          pon(L.geoJSON(geo, {
             style,
             onEachFeature:(feat, layer)=>{
               const p = feat.properties;
@@ -1447,12 +1528,12 @@
                 click(){ if(p.mun_elec!=null) drillToMun(_to2(p.mun_elec).padStart(3,'0').slice(-3)); }
               });
             }
-          }).addTo(STATE.map);
+          }));
           try{ STATE.map.fitBounds(STATE.currentLayer.getBounds(),{padding:[10,10]}); }catch(_){}
         }catch(e){ console.warn('[Map] depto:', e); }
         return;
       }
-      if(lvl==='mun' || lvl==='com' || lvl==='pue'){
+      if(lvl==='mun' || lvl==='com' || lvl==='bar' || lvl==='pue'){
         // en zona y puesto el mapa sigue siendo el del municipio (no hay polígono de puesto)
         if(lvl!=='mun') scope = getScope('mun') || scope;
         const dep = STATE.depData[STATE.depCod];
@@ -1463,6 +1544,7 @@
           // mantenemos visible la capa del departamento ya que no hay drill cartográfico posible.
           document.getElementById('map-hint').textContent = 'Sin desagregación geográfica';
           // Renderiza fallback como capa del depto sin highlight extra
+          if(turno!==_mapaTurno) return;
           await renderMap(getScope('dep'), 'dep');
           return;
         }
@@ -1475,6 +1557,11 @@
             geo = city.rotate ? rotateGeoJSON90Left(raw) : raw;
             STATE._cityGeoCache[city.key] = geo;
           }
+          if(turno!==_mapaTurno) return;
+          // zonas que caen en el polígono: en Bogotá una (zona = localidad); en Medellín, varias por comuna
+          const zcMap = STATE.zonaComuna?.muns?.[`${_to2(STATE.depCod)}-${String(STATE.munCod||'').padStart(3,'0')}`];
+          const zonasDe = rec => !rec ? [] : zcMap ? Object.keys(zcMap.z).filter(z=>zcMap.z[z]===rec.cod) : [String(rec.cod)];
+          const elegida = rec => !!STATE.zonCod && zonasDe(rec).includes(String(STATE.zonCod));
           const resolve = p=>{
             const c = city.code(p);
             if(c && lookup[_normC(c)]) return lookup[_normC(c)];
@@ -1482,13 +1569,16 @@
           };
           const style = feat=>{
             const rec = resolve(feat.properties);
+            const el = elegida(rec);
             return {
               fillColor: fillForRec(rec),
-              fillOpacity: fillOpacityForRec(rec),
-              color:'rgba(13,16,23,0.35)', weight:1,
+              // con una zona abierta, las demás se atenúan y la elegida lleva borde grueso
+              fillOpacity: fillOpacityForRec(rec) * (STATE.zonCod && !el ? .4 : 1),
+              color: el ? '#0d1017' : 'rgba(13,16,23,0.35)', weight: el ? 3 : 1,
             };
           };
-          STATE.currentLayer = L.geoJSON(geo, {
+          const sel = [];
+          pon(L.geoJSON(geo, {
             style,
             onEachFeature:(feat, layer)=>{
               const p = feat.properties;
@@ -1500,10 +1590,16 @@
                   layer.bindTooltip(tooltipHTML(name, rec),{sticky:true,opacity:1}).openTooltip(e.latlng);
                 },
                 mouseout(){ layer.setStyle(style(feat)); layer.closeTooltip(); },
+                click(){ const zs = zonasDe(rec); if(zs.length===1 && zs[0]!==String(STATE.zonCod)) drillToZon(zs[0]); },
               });
+              if(elegida(rec)){ sel.push(layer); setTimeout(()=>{ try{ layer.bringToFront(); }catch(_){} }, 0); }
             }
-          }).addTo(STATE.map);
-          try{ STATE.map.fitBounds(STATE.currentLayer.getBounds(),{padding:[10,10]}); }catch(_){}
+          }));
+          // con una zona abierta el mapa se acerca a ella (deja ver a sus vecinas)
+          try{
+            const caja = sel.length ? sel.reduce((bb,l)=>bb.extend(l.getBounds()), L.latLngBounds(sel[0].getBounds())).pad(.45) : STATE.currentLayer.getBounds();
+            STATE.map.fitBounds(caja,{padding:[10,10]});
+          }catch(_){}
         }catch(e){ console.warn('[Map] city:', e); }
       }
     }
@@ -1524,35 +1620,49 @@
     }
 
     // ─── DRILL ────────────────────────────────────────────────────
+    const _esBogota = () => _normC(STATE.depCod)==='16';
     async function drillToDep(depCod){
       try{
         // primero los datos y después el estado: si el mapa se repinta mientras baja
         // dep-NN.json (ResizeObserver, llegada del GeoJSON) el nivel aún tiene con qué pintarse.
-        await getDepData(depCod);
+        const [dep] = await Promise.all([getDepData(depCod), getGeo(depCod)]);
         STATE.depCod = depCod;
-        STATE.munCod = null; STATE.zonCod = null; STATE.pueCod = null;
+        STATE.munCod = null; STATE.zonCod = null; STATE.barCod = null; STATE.pueCod = null;
         STATE.level = 'dep';
+        // Bogotá: directo a localidades (un solo mun = 001). Sin pasar por el nivel de
+        // departamento: su capa es el contorno SIN girar y se montaba sobre el mapa girado.
+        if(_normC(depCod)==='16' && dep?.municipios?.length===1){ STATE.munCod = dep.municipios[0].cod; STATE.level = 'mun'; }
         renderAll();
-        // Bogotá: salta directo a localidades (un solo mun = 001)
-        const dep = STATE.depData[depCod];
-        if(_normC(depCod)==='16' && dep?.municipios?.length===1){
-          await drillToMun(dep.municipios[0].cod);
-        }
       }catch(e){ console.warn('[Drill dep]', e); }
     }
     async function drillToMun(munCod){
       STATE.munCod = munCod;
-      STATE.zonCod = null; STATE.pueCod = null;
+      STATE.zonCod = null; STATE.barCod = null; STATE.pueCod = null;
       STATE.level = 'mun';
       renderAll();
     }
     function drillToZon(zonCod){
-      STATE.zonCod = zonCod; STATE.pueCod = null;
+      STATE.zonCod = zonCod; STATE.barCod = null; STATE.pueCod = null;
       STATE.level = 'com';
       renderAll();
     }
+    // Barrio: si tiene un solo puesto no hay nada que elegir y se abre ese puesto.
+    function drillToBar(bar, quieto){
+      const zon = _zonaActual();
+      const ps = _puestosDeBarrio(zon, bar);
+      if(!zon || !ps.length) return;
+      STATE.zonCod = zon.cod; STATE.barCod = bar; STATE.pueCod = null;
+      if(ps.length===1){ drillToPue(zon.cod, ps[0].cod, quieto); return; }
+      STATE.level = 'bar';
+      renderAll();
+    }
+    function drillToBarI(i){ const k = _barLista[i]; if(k!=null) drillToBar(k); }
     function drillToPue(zonCod, pueCod, quieto){
       STATE.zonCod = zonCod; STATE.pueCod = pueCod;
+      // el barrio del puesto, para que la miga y los selectores digan dónde está
+      const bs = _barriosDe(_zonaActual());
+      STATE.barCod = null;
+      if(bs) for(const [k, l] of bs){ if(l.some(p=>p.cod===pueCod)){ STATE.barCod = k; break; } }
       STATE.level = 'pue';
       renderAll();
       const c = document.getElementById('terr-card');
@@ -1563,21 +1673,66 @@
       const mun = STATE.depData[STATE.depCod]?.municipios?.find(m=>m.cod===STATE.munCod);
       return (mun?.zonas||[]).length===1;
     }
+    function _aZona(){ STATE.barCod = null; if(_soloUnaZona()){ STATE.zonCod = null; STATE.level = 'mun'; } else STATE.level = 'com'; }
     function mapBack(){
-      if(STATE.level==='pue'){ STATE.pueCod=null; if(_soloUnaZona()){ STATE.zonCod=null; STATE.level='mun'; } else STATE.level='com'; }
+      if(STATE.level==='pue'){
+        STATE.pueCod = null;
+        if(STATE.barCod && _puestosDeBarrio(_zonaActual(), STATE.barCod).length>1) STATE.level = 'bar'; else _aZona();
+      }
+      else if(STATE.level==='bar') _aZona();
       else if(STATE.level==='com'){ STATE.zonCod=null; STATE.level='mun'; }
+      else if(STATE.level==='mun' && _esBogota()){ STATE.munCod=null; STATE.depCod=null; STATE.level='nac'; }
       else if(STATE.level==='mun'){ STATE.munCod=null; STATE.level='dep'; }
       else if(STATE.level==='dep'){ STATE.depCod=null; STATE.level='nac'; }
       renderAll();
     }
     function mapBackTo(level){
       STATE.pueCod = null;
+      if(level==='dep' && _esBogota()) level = 'mun';
+      if(level==='bar' && !(STATE.barCod && _puestosDeBarrio(_zonaActual(), STATE.barCod).length>1)) level = 'com';
+      if(level!=='bar') STATE.barCod = null;
       if(level==='nac'){ STATE.depCod=null; STATE.munCod=null; STATE.zonCod=null; STATE.level='nac'; }
       else if(level==='dep'){ STATE.munCod=null; STATE.zonCod=null; STATE.level='dep'; }
       else if(level==='mun'){ STATE.zonCod=null; STATE.level='mun'; }
+      else if(level==='bar'){ STATE.level='bar'; }
       else if(level==='com'){ STATE.level = _soloUnaZona() ? 'mun' : 'com'; if(STATE.level==='mun') STATE.zonCod=null; }
       renderAll();
     }
+
+    // ─── BARRIOS (censo de puestos 2026: el barrio es el del lugar donde funciona el puesto) ───
+    function _zonaActual(){
+      const mun = STATE.depData[STATE.depCod]?.municipios?.find(m=>m.cod===STATE.munCod);
+      const zonas = mun?.zonas||[];
+      return zonas.length===1 ? zonas[0] : zonas.find(z=>z.cod===STATE.zonCod) || null;
+    }
+    // Map barrio → puestos de la zona, o null si el nivel no aporta: sin dato, zona de
+    // censo o cárceles, pocos puestos, menos del 60 % con barrio o un barrio por puesto.
+    const _barCache = {};
+    function _barriosDe(zon){
+      const g = STATE.geo[STATE.depCod];
+      if(!g || !zon || zon.cod==='90' || zon.cod==='98') return null;
+      const k = `${STATE.depCod}|${STATE.munCod}|${zon.cod}`;
+      if(k in _barCache) return _barCache[k];
+      const ps = zon.puestos||[];
+      const m = new Map(); let con = 0;
+      ps.forEach(p=>{
+        // ⚠ los códigos de puesto no son siempre números (Suba tiene A1…B6): nada de parseInt
+        const r = g[`${String(STATE.munCod).padStart(3,'0')}-${String(zon.cod).padStart(2,'0')}-${String(p.cod).padStart(2,'0')}`];
+        const b = (r && r[1]) || '';
+        if(b) con++;
+        const key = b || SIN_BARRIO;
+        if(!m.has(key)) m.set(key, []);
+        m.get(key).push(p);
+      });
+      return _barCache[k] = (ps.length<6 || con<ps.length*.6 || m.size>=ps.length) ? null : m;
+    }
+    function _puestosDeBarrio(zon, bar){ return _barriosDe(zon)?.get(bar) || []; }
+    function _sumaBk(us){
+      const by = {}; let votos = 0, blanco = 0;
+      us.forEach(u=>{ const b = _bk(u); votos += b.votos; blanco += b.blanco||0; b.cands.forEach(c=>{ by[c.nombre] = (by[c.nombre]||0) + (c.votos||0); }); });
+      return {votos, blanco, cands: Object.entries(by).map(([nombre,v])=>({nombre, votos:v})).sort((a,b)=>b.votos-a.votos)};
+    }
+    let _barLista = [];
 
     // ─── ZONAS · PUESTOS · MESAS (panel bajo el mapa) ─────────────
     // municipio → zonas (si hay más de una) → puestos → mesas. Hasta puesto, abierto a
@@ -1617,14 +1772,30 @@
       if(lvl==='mun' && zonas.length>1){
         const pal = _zonaPalabra();
         return { tipo: pal==='localidades'?'Localidad':'Zona', plural:pal, titulo:`${pal==='localidades'?'Localidades':'Zonas'} de ${nomMun(mun)}`,
-          pista:`${fmt(zonas.reduce((s,z)=>s+(z.puestos||[]).length,0))} puestos · elige una para ver sus puestos`,
-          items:zonas.map(z=>({u:z, click:`drillToZon('${z.cod}')`, extra:` <span style="opacity:.45;font-size:.72rem">· ${(z.puestos||[]).length} puestos</span>`})) };
+          pista:`${fmt(zonas.reduce((s,z)=>s+(z.puestos||[]).length,0))} puestos · elige una para ver sus ${STATE.geo[STATE.depCod]?'barrios':'puestos'}`,
+          items:zonas.map(z=>({u:z, nombre:nomZon(z), click:`drillToZon('${z.cod}')`, extra:` <span style="opacity:.45;font-size:.72rem">· ${(z.puestos||[]).length} puestos</span>`})) };
       }
+      const fPue = (zon, p) => ({u:p, click:`drillToPue('${zon.cod}','${p.cod}')`, extra:_tagPuesto(STATE.depCod, zon.cod, p)});
       if(lvl==='mun' || lvl==='com'){
         const zon = lvl==='com' ? zonas.find(z=>z.cod===STATE.zonCod) : zonas[0];
         if(!zon) return null;
-        return { tipo:'Puesto', plural:'puestos', titulo:`Puestos de votación · ${lvl==='com'?titleCase(zon.nombre):nomMun(mun)}`, pista:'elige uno para ver sus mesas',
-          items:(zon.puestos||[]).map(p=>({u:p, click:`drillToPue('${zon.cod}','${p.cod}')`, extra:_tagPuesto(STATE.depCod, zon.cod, p)})) };
+        const donde = lvl==='com' ? nomZon(zon) : nomMun(mun);
+        const bs = _barriosDe(zon);
+        if(bs){
+          // zona → barrios (cada uno suma sus puestos)
+          _barLista = [...bs.keys()];
+          return { tipo:'Barrio', plural:'barrios', titulo:`Barrios de ${donde}`, pista:`${fmt((zon.puestos||[]).length)} puestos · elige un barrio para ver sus puestos`,
+            items:_barLista.map((k,i)=>({u:{nombre:k, [STATE.activeCons]:_sumaBk(bs.get(k))}, nombre:nomBar(k), click:`drillToBarI(${i})`,
+              extra:` <span style="opacity:.45;font-size:.72rem">· ${bs.get(k).length} puesto${bs.get(k).length===1?'':'s'}</span>`})) };
+        }
+        return { tipo:'Puesto', plural:'puestos', titulo:`Puestos de votación · ${donde}`, pista:'elige uno para ver sus mesas',
+          items:(zon.puestos||[]).map(p=>fPue(zon, p)) };
+      }
+      if(lvl==='bar'){
+        const zon = _zonaActual();
+        if(!zon) return null;
+        return { tipo:'Puesto', plural:'puestos', titulo:`Puestos de votación · ${nomBar(STATE.barCod)}`, pista:'elige uno para ver sus mesas',
+          items:_puestosDeBarrio(zon, STATE.barCod).map(p=>fPue(zon, p)) };
       }
       return null;
     }
@@ -1695,7 +1866,7 @@
       if(!pue){ card.classList.add('hidden'); return; }
       const b = pue[clave]||{votos:0,cands:[]};
       lab.textContent = `Mesa a mesa · ${titleCase(pue.nombre)}`;
-      sub.innerHTML = `${_escA(titleCase(zon.nombre))} · ${_escA(nomMun(mun))}${_tagPuesto(STATE.depCod, zon.cod, pue)}`;
+      sub.innerHTML = `${STATE.barCod?_escA(nomBar(STATE.barCod))+' · ':''}${_escA(nomZon(zon))} · ${_escA(nomMun(mun))}${_tagPuesto(STATE.depCod, zon.cod, pue)}`;
       body.innerHTML = `<div class="pue-meta"><span>Votos válidos del puesto: <b>${fmt(b.votos)}</b></span>${b.blanco?`<span>Voto en blanco: <b>${fmt(b.blanco)}</b></span>`:''}<span>Ganador: ${_ganador(b)}</span></div>
         <div id="mesas-wrap"><div class="mesa-loader"><div class="loader-ring"></div>Cargando mesas…</div></div>`;
       const want = `${clave}|${STATE.depCod}|${STATE.munCod}|${STATE.zonCod}|${STATE.pueCod}`;

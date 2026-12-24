@@ -14,7 +14,7 @@ por zona.
 Salida: Bases de datos/output_presidencial_escr/pacto2025/geo/{dd}.json
         { "mmm-zz-pp": [comuna, barrio], ... }   (vacío = sin dato)
 
-Uso: python3 tools/build-presidencial-escr/build_geo_pacto.py
+Uso: python3 tools/build-presidencial-escr/build_geo_pacto.py [clave]   (clave: pacto2025 por defecto · 2026)
 """
 import csv
 import json
@@ -25,7 +25,13 @@ from pathlib import Path
 
 ROOT = Path("/Users/ricardoruiz/ricardoruiz.co")
 GEOREF = ROOT / "Bases de datos/PUESTOS_GEOREF.csv"
-DIR = ROOT / "Bases de datos/output_presidencial_escr/pacto2025"
+# Por defecto la consulta del Pacto; con argumento, otra clave del visor:
+#   python3 tools/build-presidencial-escr/build_geo_pacto.py 2026
+# (presidencial-2026.html usa geo/{dd}.json para el nivel de barrio y para el nombre de la
+# localidad o comuna de cada zona; el censo de puestos es de 2026, así que casa por código).
+import sys
+CLAVE = sys.argv[1] if len(sys.argv) > 1 else "pacto2025"
+DIR = ROOT / "Bases de datos/output_presidencial_escr" / CLAVE
 NULOS = {"", "NULL", "NAN", "NONE", "SIN BARRIO", "SIN INFORMACION", "N/A", "NA", "-"}
 
 
