@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://use.typekit.net" crossorigin />
   <link rel="stylesheet" href="https://use.typekit.net/mfr3kmf.css" />
   <link rel="preload" as="image" href="caudalxcauce/img/mapa-rio-menta.webp" />
-  <link rel="stylesheet" href="caudal-public.css?v=20261224i" />
+  <link rel="stylesheet" href="caudal-public.css?v=20261224j" />
 
-<link rel="stylesheet" href="caudal-ui.css?v=20261223g" />
+<link rel="stylesheet" href="caudal-ui.css?v=20261224b" />
 <style>
   .cta.pronto{opacity:.55;cursor:not-allowed;pointer-events:none;filter:grayscale(.4)}
   .cta.pronto b{color:var(--amber,#c4a06a);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
@@ -237,7 +237,8 @@
 
   </div>
 
-  <script src="caudal-cifras.js?v=20261102b"></script>
+  <script src="caudal-cifras.js?v=20261224"></script>
+  <script src="caudal-cats.js?v=20261224c"></script>
   <script>
     // ─── SEXTANTE · puntos que palpitán por dirección ────────────────────────
     (function(){
@@ -654,7 +655,7 @@
 
     // ─── PILARES (espejo de caudal.html) ──────────────────────────────────────
     const PILLARS=[
-      {id:'congreso', name:'Congreso y órgano legislativo', status:'live', n:'15.450', unit:'registros · 1991–2026', desc:'Proyectos de ley, actos legislativos y leyes. Cuántas veces se intentó, por qué se cae, quién lo empuja.', view:'congreso'},
+      {id:'congreso', name:'Congreso y órgano legislativo', status:'live', n:'15.450', unit:'registros · 1991–2026', desc:'Proyectos de ley, actos legislativos y leyes. Cuántas veces se intentó, por qué se cae, quién lo empuja.', href:'caudal-congreso.html'},
       {id:'regulatorio', name:'Superintendencias y comisiones', status:'live', n:'81.735', unit:'actos · 17 fuentes', desc:'Actos de ANLA, INVIMA, SECOP, Superfinanciera, Supersalud, SIC, Contraloría y más —incluye 7.333 sanciones.', view:'regulatorio'},
       {id:'medios', name:'Medios nacionales y regionales', status:'live', n:'+800', unit:'medios distintos leídos · en vivo', desc:'No es un listado de titulares: mide a qué ritmo crece la cobertura de un tema, quién la sostiene, en qué departamentos no se cubre — y lo contrasta con lo que el Estado está tramitando en ese mismo momento. Cualquier medio indexado en Google News Colombia, sin un conector por medio: Caudal ya ha leído más de 800 distintos.', href:'caudal-medios.html'},
       {id:'datos', name:'Datos abiertos y contratación', status:'live', n:'5,68 M', unit:'contratos · SECOP II', desc:'Todos los contratos electrónicos del Estado y los procesos que los preceden, consultados en vivo y actualizados a diario. Cada uno enlaza su expediente en SECOP.', href:'caudal-contratacion.html'},
@@ -679,64 +680,14 @@
       pon('st-ent',h.entidades); pon('st-ent-l',h.entidades_l);
     }
     const EST_TXT={conectada:'Conectada',parcial:'En parte',sin_fuente:'Por conectar'};
-    /* Categorías en lista (dic-2026): una línea por categoría y el detalle al
-       seleccionar, sin fotos. La lista es un tablist vertical; el panel muestra la
-       cifra, qué reúne y la puerta directa a esa categoría en la plataforma —se
-       prueba de una vez, sin agendar nada—. El diálogo queda para la lista
-       completa de fuentes. */
+    /* Categorías en lista (dic-2026): el componente vive en caudal-cats.js y lo
+       comparte el inicio de la plataforma. Aquí va sin ilustración, avanza sola
+       mientras nadie toca y «Ver las N fuentes» abre el diálogo de la portada. */
     (function renderPillars(){
       const el=document.getElementById('pillars');
       const dialog=document.getElementById('categoryDialog');
-      if(!el||!dialog) return;
+      if(!el||!dialog||typeof caudalCats!=='function') return;
       const PRONTO=!!document.querySelector('.cta.pronto');      // en «pronto» la plataforma aún no abre
-      const destino=p=>PRONTO?'':(p.href||(p.view?'caudal.html#'+p.view:''));
-      el.className='cats';
-      el.innerHTML=`<div class="cats-list" role="tablist" aria-label="Categorías de Caudal" aria-orientation="vertical">${PILLARS.map((p,i)=>
-        `<button type="button" role="tab" class="cat" id="cat-${esc(p.id)}" data-id="${esc(p.id)}" aria-selected="false" aria-controls="catPanel" tabindex="-1" style="--i:${i}">
-          <span class="cat-k">${String(i+1).padStart(2,'0')}</span><span class="cat-name">${esc(p.name)}</span><span class="cat-n">${esc(p.n||'')}</span>
-        </button>`).join('')}</div>
-        <div class="cats-panel" id="catPanel" role="tabpanel" tabindex="0"></div>`;
-      const lista=el.querySelector('.cats-list'), panel=el.querySelector('.cats-panel'), tabs=[...lista.querySelectorAll('.cat')];
-      const estrecho=matchMedia('(max-width:860px)'), quieto=matchMedia('(prefers-reduced-motion: reduce)');
-      let actual=-1, tocado=false, reloj=0, visible=false;
-      const DUR=5000;
-      function pinta(i){
-        const p=PILLARS[i], f=(p.fuentes||[]).filter(x=>x.e!=='sin_fuente').map(x=>x.n), vis=f.slice(0,4), ir=destino(p);
-        panel.setAttribute('aria-labelledby','cat-'+p.id);
-        panel.innerHTML=`<div class="cp-in">
-          <span class="cp-k">Categoría ${String(i+1).padStart(2,'0')} de ${PILLARS.length} · ${p.status==='live'?'activa':'en preparación'}</span>
-          <h3 class="cp-name">${esc(p.name)}</h3>
-          ${p.n?`<p class="cp-n">${esc(p.n)}<small>${esc(p.unit||'')}</small></p>`:''}
-          <p class="cp-desc">${esc(p.desc)}</p>
-          ${vis.length?`<p class="cp-src"><b>Fuentes</b>${esc(vis.join(' · '))}${f.length>vis.length?' · +'+(f.length-vis.length):''}</p>`:''}
-          <div class="cp-acts">${ir?`<a class="cp-go" href="${esc(ir)}">Abrir esta categoría <span aria-hidden="true">→</span></a>`:''}
-            <button type="button" class="cp-fuentes" data-detalle="${esc(p.id)}">${(p.fuentes||[]).length?`Ver las ${(p.fuentes||[]).length} fuentes`:'Ver el detalle'}</button></div>
-        </div>`;
-      }
-      function sel(i,opt={}){
-        i=(i+PILLARS.length)%PILLARS.length;
-        tabs.forEach((t,k)=>{ const on=k===i; t.classList.toggle('on',on); t.classList.remove('auto'); t.setAttribute('aria-selected',String(on)); t.tabIndex=on?0:-1; });
-        if(estrecho.matches) tabs[i].after(panel); else if(panel.parentNode!==el) el.appendChild(panel);
-        if(i!==actual){ actual=i; pinta(i); }
-        if(opt.foco) tabs[i].focus({preventScroll:true});
-        if(opt.auto){ void tabs[i].offsetWidth; tabs[i].classList.add('auto'); }
-      }
-      const parar=()=>{ tocado=true; clearInterval(reloj); tabs.forEach(t=>t.classList.remove('auto')); };
-      const andar=()=>{ clearInterval(reloj);
-        if(tocado||quieto.matches||estrecho.matches||!visible) return;
-        el.style.setProperty('--cat-dur',DUR+'ms'); sel(actual,{auto:true});
-        reloj=setInterval(()=>{ if(!document.hidden) sel(actual+1,{auto:true}); },DUR); };
-      lista.addEventListener('click',e=>{ const t=e.target.closest('.cat'); if(!t) return; parar(); sel(tabs.indexOf(t)); });
-      lista.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse') return; const t=e.target.closest('.cat'); if(!t||tabs.indexOf(t)===actual) return; parar(); sel(tabs.indexOf(t)); });
-      lista.addEventListener('keydown',e=>{
-        const k={ArrowDown:actual+1,ArrowUp:actual-1,Home:0,End:PILLARS.length-1}[e.key];
-        if(k===undefined) return; e.preventDefault(); parar(); sel(k,{foco:true}); });
-      panel.addEventListener('pointerenter',parar); panel.addEventListener('focusin',parar);
-      estrecho.addEventListener('change',()=>{ const i=actual; actual=-1; sel(i); andar(); });
-      if('IntersectionObserver' in window)
-        new IntersectionObserver(es=>{ visible=es[0].isIntersecting; if(visible) andar(); else clearInterval(reloj); },{threshold:.35}).observe(el);
-      sel(0);
-
       const contexto={
         congreso:'Permite reconstruir el recorrido de una iniciativa: sus antecedentes, quién la impulsa y en qué parte del trámite encuentra obstáculos.',
         regulatorio:'Reúne decisiones de distintas autoridades para reconocer obligaciones, riesgos y criterios que pueden afectar a una organización o a su sector.',
@@ -749,9 +700,10 @@
         territorial:'La Asamblea de Antioquia y el Concejo de Medellín, leídos a diario: proyectos de ordenanza y de acuerdo con su estado y sus ponencias, ordenanzas y acuerdos expedidos, citaciones de control político y las sesiones ya programadas. Entra al mismo chasis que las demás categorías: búsqueda por tema, alerta por perfil y cruce con la Rosa de los Vientos.',
         redes:'Permite identificar qué cuenta oficial y qué vocero corresponde a cada entidad o gremio. La cobertura actual es un directorio verificado.'
       };
-      panel.addEventListener('click',e=>{
-        const b=e.target.closest('[data-detalle]'); if(!b) return;
-        const p=PILLARS.find(x=>x.id===b.dataset.detalle); if(!p) return;
+      caudalCats(el,{
+        pillars:PILLARS, auto:true, arte:false,
+        destino:p=>PRONTO?'':(p.href||(p.view?'caudal.html#'+p.view:'')),
+        detalle(p){
         document.getElementById('categoryTitle').textContent=p.name;
         document.getElementById('categoryCopy').textContent=p.desc;
         document.getElementById('categoryStatus').textContent=p.status==='live'?'Categoría activa':'Categoría en preparación';
@@ -761,7 +713,8 @@
         const src=document.getElementById('categorySources'), f=p.fuentes||[];
         src.hidden=!f.length;
         src.innerHTML=f.length?`<h3>Fuentes que reúne · ${f.length}</h3><ul>${f.map(x=>`<li><span class="fs-n">${esc(x.n)}</span><span class="fs-e ${esc(x.e)}">${esc(EST_TXT[x.e]||x.e)}</span>${x.l?`<span class="fs-l">${esc(x.l)}</span>`:''}</li>`).join('')}</ul>${CF&&CF.corte_txt?`<p class="fs-corte">Cifras medidas el ${esc(CF.corte_txt)}.</p>`:''}`:'';
-        dialog.showModal();
+          dialog.showModal();
+        }
       });
     })();
 

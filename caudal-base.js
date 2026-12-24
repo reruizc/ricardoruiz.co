@@ -181,19 +181,26 @@
     return r.json();
   }
 
-  let _view='home';
+  /* Una página suelta con su propio grupo de vistas (caudal-congreso.html) declara
+     `window.CAUDAL_VISTA_INICIAL`: arranca en esa vista y la deja sin # en la URL. */
+  const VISTA_BASE=window.CAUDAL_VISTA_INICIAL||null;
+  const urlDe=v=>location.pathname+location.search+(v===VISTA_BASE?'':'#'+v);
+  /* Vistas que viven en otra página. Si esta página no trae la vista pedida, se
+     navega a donde vive en vez de dejar la pantalla en blanco. */
+  const VISTA_FUERA={congreso:'caudal-congreso.html',radicados:'caudal-congreso.html#radicados',bancadas:'caudal-congreso.html#bancadas',coaliciones:'caudal-congreso.html#coaliciones'};
+  let _view=VISTA_BASE||'home';
   const VIEW_NAMES={home:'Explorar Caudal',buscar:'Resultados de búsqueda',congreso:'Congreso',control:'Órganos de control',regulatorio:'Regulatorio',ejecutivo:'Ejecutivo',sucop:'Consulta pública',gacetas:'Gacetas',cliente:'Radar',medios:'Medios',radicados:'Últimos radicados',bancadas:'Disciplina de bancada',coaliciones:'Coaliciones',territorial:'Entidades territoriales'};
   const VIEW_PARENT={radicados:'congreso',bancadas:'congreso',coaliciones:'bancadas'};
   let _navStack=[];
   function showView(v,opt={}){
     if(!Object.prototype.hasOwnProperty.call(VIEW_NAMES,v)) return;
+    if(!document.getElementById('view-'+v)){ location.href=VISTA_FUERA[v]||('caudal.html'+(v==='home'?'':'#'+v)); return; }
     const changed=_view!==v;
     if(changed && !opt.initial && !opt.history){
       _navStack.push(_view||'home');
       if(_navStack.length>24)_navStack.shift();
-      history.pushState({caudal:true,stack:_navStack.slice()},'',location.pathname+location.search+'#'+v);
+      history.pushState({caudal:true,stack:_navStack.slice()},'',urlDe(v));
     }else if(opt.initial){
-      const base=location.pathname+location.search;
       if(history.state&&history.state.caudal){
         // recarga o regreso desde otra página: el historial ya trae su camino
         _navStack=history.state.stack||[];
@@ -204,7 +211,7 @@
            Caudal (se probó sembrarlo el 24-dic y Ricardo lo reportó como error).
            Al inicio se va con el logo. */
         _navStack=[];
-        history.replaceState({caudal:true,stack:[]},'',base+'#'+v);
+        history.replaceState({caudal:true,stack:[]},'',urlDe(v));
       }
     }
     _view=v;
@@ -228,9 +235,15 @@
     if(v==='coaliciones') hook('coaLoad');
   }
   addEventListener('popstate',e=>{
-    const raw=location.hash.slice(1)||'home';
+    const raw=location.hash.slice(1)||VISTA_BASE||'home';
     const v=raw==='sextante'?'cliente':raw;
     if(!Object.prototype.hasOwnProperty.call(VIEW_NAMES,v)) return;
+    /* ⚠ Este archivo también lo cargan páginas sin vistas (Monitoreo, Contratación,
+       Explorar, Mi Caudal), que manejan su propio atrás con su propio `popstate`.
+       Sin esta guarda, el atrás en esas páginas caía en `showView('home')`, que al
+       no encontrar la vista navega a caudal.html: cerrar una ficha con atrás sacaba
+       a la persona de la página (visto el 24-dic antes de publicar). */
+    if(!document.getElementById('view-'+v)) return;
     _navStack=e.state&&e.state.caudal?e.state.stack||[]:[];
     showView(v,{history:true});
   });

@@ -345,6 +345,12 @@
   }
   function pintarFranja(){
     const box=$('introStrip'); if(!box) return;
+    /* 24-dic-2026: Ricardo quitó las franjas «Para ti» y «Empieza por» del inicio;
+       bajo el titular quedan solo los temas del día. El sector elegido sigue
+       guardado y se usa al abrir la Rosa de los Vientos. Lo de abajo se conserva
+       por si la franja vuelve: basta quitar este corte. */
+    box.hidden=true; box.innerHTML=''; return;
+    // eslint-disable-next-line no-unreachable
     const st=leer();
     if(!st){ box.hidden=true; box.innerHTML=''; return; }
     if(st.saltado || !(st.sectores||[]).length){

@@ -549,13 +549,8 @@
         <div class="kpi time"><div class="n">${S.n_muerte_por_tiempo}</div><div class="l">Muertos por tiempo</div></div>
       </div>
 
-      <div class="intencion">
-        <span class="ichip ichip-f on" data-f="all">Todos <b>${S.n_intentos}</b></span>
-        ${infoIcon(EMP_INFO)}
-        ${empChips}
-        ${S.n_honores?`<span class="ichip ichip-f" data-f="tip:honores">Honores <b>${S.n_honores}</b></span>`:''}
-        ${S.pct_vitrina?`<span class="ichip" style="border:none;color:var(--ink3)">· ${S.pct_vitrina}% de vitrina</span>`:''}
-      </div>
+      <h3 class="sec-graf">Qué tan en serio iba cada proyecto <small>toca una categoría para filtrar la línea de intentos de abajo</small></h3>
+      ${empCards(empD, S.n_intentos, S.n_honores?`<button type="button" class="ichip-f emp-card honores" data-f="tip:honores" style="--c:var(--amber)"><b class="n">${S.n_honores}</b><span class="t">Honores</span><span class="d">Rinde homenaje o celebra una fecha; no cambia una regla.</span></button>`:'')}
 
       ${ACCESO?`<div class="lectura">
         <div class="tag">◈ Lectura del analista · IA sobre datos oficiales</div>
@@ -564,7 +559,7 @@
         <div id="lectura-casos"></div>
       </div>`:muroLectura(`acceso · ${query}`)}
 
-      <div class="panel wide" style="margin-bottom:1.2rem"><h3>Embudo del trámite · cómo cae en cada fase ${infoIcon(EMBUDO_INFO)}</h3>${funnel(emb)}</div>
+      <div class="panel wide graf" style="margin-bottom:1.2rem"><h3>El recorrido del trámite · dónde se queda cada proyecto</h3>${sankey(emb)}</div>
 
       <div class="charts">
         <div class="panel"><h3>Intentos presentados por año</h3>${yearBars(chartInt)}</div>
@@ -575,8 +570,8 @@
         <div class="panel"><h3>Mortandad por año de cuatrienio</h3><div id="mort-box">${mortHTML}</div></div>
       </div>
 
-      <div class="panel wide" style="margin-bottom:1.2rem"><h3>Bancadas que lo impulsan</h3>${banc||'<div class="cob-note">Sin datos de partido.</div>'}
-        <div class="cob-note">Partido identificado en ${cob.con}/${cobTot} intentos (roster Congreso 2014–2026).</div></div>
+      <div class="panel wide graf" style="margin-bottom:1.2rem"><h3>Bancadas que lo impulsan</h3>${bancadasHTML(S.bancadas)||'<div class="cob-note">Sin datos de partido.</div>'}
+        <div class="cob-note">Proyectos por partido del autor. Partido identificado en ${cob.con} de ${cobTot} intentos (congresistas de 2014 a 2026).</div></div>
 
       ${titInt.length?`<div class="panel"><h3 id="tl-head">${titInt.length} con «${esc(query)}» en el título · click para la ficha</h3><div class="tl tl-scroll" id="tl-timeline">${tl}</div></div>`:''}
 
@@ -586,7 +581,7 @@
     `;
     requestAnimationFrame(()=>{
       results.querySelectorAll('.f2-bar').forEach(s=>s.style.width=s.dataset.w+'%');
-      results.querySelectorAll('.cx-bar>span').forEach(s=>s.style.width=s.dataset.w+'%');
+      results.querySelectorAll('.cx-bar>span, .banc2-bar>span').forEach(s=>s.style.width=s.dataset.w+'%');
       results.querySelectorAll('.yb-bar').forEach(s=>s.style.height=s.dataset.h+'%');
       results.querySelectorAll('.mort-bar').forEach(s=>s.style.height=s.dataset.h+'%');
     });

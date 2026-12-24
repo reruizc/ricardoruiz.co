@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Congreso · Caudal — el histórico legislativo, leído</title>
+<link rel="preconnect" href="https://use.typekit.net" crossorigin />
+<link rel="stylesheet" href="https://use.typekit.net/mfr3kmf.css" />
+<link href="caudal-base.css?v=20261224g" rel="stylesheet" />
+<link rel="stylesheet" href="caudal-ui.css?v=20261224b" />
+<style>
+  /* barra «Buscar actualizaciones» (Congreso y SUCOP) */
+  .act-bar{display:flex; align-items:center; justify-content:center; gap:.8rem; flex-wrap:wrap; margin:.9rem auto 0; max-width:720px;
+    font-size:.74rem; color:var(--ink3); line-height:1.5; text-align:left}
+  .act-bar b{color:var(--ink2)}
+  .act-hor{font-size:.68rem}
+  .act-msg{color:var(--teal); font-weight:600}
+  .act-btn{border:1px solid var(--border2); background:var(--card); color:var(--ink2); border-radius:14px; padding:.42rem .8rem; font-size:.74rem; cursor:none; white-space:nowrap}
+  .act-btn:hover{border-color:var(--teal); color:var(--teal)}
+  .act-btn:disabled{opacity:.6}
+</style>
+</head>
+<body class="caudal-app">
+  <a class="skip-link" href="#app">Saltar al contenido</a>
+  <div class="cur" id="cur"></div><div class="cur-ring" id="curRing"></div>
+
+  <div class="gate" id="gate">
+    <div class="gate-text">Verificando acceso</div>
+    <div class="gate-bar"></div>
+  </div>
+
+  <nav id="topNav" hidden>
+    <div class="e-nav-left">
+      <span class="priv-badge">Privado</span>
+      <button class="e-btn-logout" id="navLogout" type="button">Salir</button>
+    </div>
+    <div class="cobrand-cluster">
+      <a class="cobrand-link" href="caudal.html" aria-label="Inicio de Caudal"><img class="cobrand" src="imagenes/marca/caudal-logo-papel.png" width="623" height="161" alt="Caudal · Cauce" /></a>
+      <div class="poweredby">
+        <span class="pb-txt">powered by</span>
+        <a href="index.html" class="logo-link">
+          <svg class="logo-bars rr-simbolo" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M3 3V21"/><path d="M11 3V14"/><path d="M19 3V7"/><path class="rr-alt" d="M19 17V21"/></svg>
+          <span class="logo-text">Ricardo Ruiz</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap" id="app" tabindex="-1" hidden>
+    <!-- ===== PILAR · Congreso ===== -->
+    <div id="view-congreso">
+      <button class="pill-back" id="congresoBack">← Volver a Caudal</button>
+      <div class="hero">
+        <h1>El histórico del Congreso, <em>leído</em>.</h1>
+        <p>Busca un tema y Caudal te dice cuántas veces se ha intentado legislar,
+           por qué se cae, y qué bancadas lo empujan. 36 años de trámite, 1990–2026.</p>
+        <div class="search">
+          <input id="q" type="text" placeholder="reforma tributaria · energía eléctrica · inteligencia artificial · datos personales…" autocomplete="off" />
+          <button id="go">Analizar</button>
+        </div>
+        <div class="cong-search">
+          <span>¿Cómo votó un representante?</span>
+          <input id="cq" type="text" placeholder="Barguil, Cepeda, Racero…" autocomplete="off" />
+          <button id="cgo">Ver voto →</button>
+        </div>
+        <div class="act-bar" id="actCongreso" data-fuente="congreso"></div>
+        <div class="chips" id="chips"></div>
+      </div>
+
+      <a class="rad-cta" id="monCta" href="caudal-monitor.html">
+        <span class="rad-cta-tag">Nuevo</span>
+        <span class="rad-cta-txt"><b>Monitoreo del Congreso</b> · lo que está en agenda, lo que se movió en los últimos días y los proyectos que sigues, marcados para tu cliente →</span>
+      </a>
+
+      <a class="rad-cta" id="radCta">
+        <span class="rad-cta-tag">Nuevo</span>
+        <span class="rad-cta-txt"><b>Lo último radicado</b> · proyectos de ley de la legislatura viva, con su texto descargable el mismo día →</span>
+      </a>
+
+      <a class="rad-cta" id="bancCta">
+        <span class="rad-cta-tag">Nuevo</span>
+        <span class="rad-cta-txt"><b>Disciplina de bancada</b> · qué tan en bloque vota cada partido, con quién se alinea y quién se le sale →</span>
+      </a>
+
+      <div id="landing"></div>
+      <div id="results"></div>
+    </div>
+
+    <div id="view-radicados" hidden>
+      <button class="pill-back" id="radBack">← Volver a Congreso</button>
+      <div class="hero">
+        <h1>Lo último <em>radicado</em>.</h1>
+        <p>Proyectos de ley de la legislatura viva, rastreados cada día desde
+           leyes.senado.gov.co. Cada uno con su texto radicado descargable y
+           cruzado contra 36 años de histórico: cuántas veces se intentó antes.</p>
+      </div>
+      <div id="rad-body"></div>
+    </div>
+
+    <!-- ===== Disciplina de bancada (agregado del voto nominal) ===== -->
+    <div id="view-coaliciones" hidden>
+      <button class="pill-back" id="coaBack">← Volver a Disciplina de bancada</button>
+      <div class="hero">
+        <h1>Quién vota <em>con quién</em>.</h1>
+        <p>Cuando una bancada decide, ¿quién decide igual? La coincidencia entre
+           las mayorías de cada par de bancadas, solo en las votaciones que deciden
+           el proyecto. El eje y los bloques no están escritos a mano: salen del voto.</p>
+        <div class="chips" id="coa-per"></div>
+      </div>
+      <div id="coa-body"></div>
+    </div>
+
+    <div id="view-bancadas" hidden>
+      <button class="pill-back" id="bancBack">← Volver a Congreso</button>
+      <div class="hero">
+        <h1>Disciplina de <em>bancada</em>.</h1>
+        <p>El voto nominal, agregado por partido: qué tan en bloque vota cada
+           bancada, con quién coincide y quién se le sale. Cada cámara va por
+           separado — cubren periodos distintos y no registran lo mismo.</p>
+        <div class="chips" id="banc-cam"></div>
+      </div>
+      <div id="banc-body"></div>
+      <a class="rad-cta" id="coaCta" style="margin-top:1.4rem">
+        <span class="rad-cta-tag">Nuevo</span>
+        <span class="rad-cta-txt"><b>Quién vota con quién</b> · la coincidencia entre bancadas, los bloques que forman y cuáles se rompieron al cambiar el gobierno →</span>
+      </a>
+    </div>
+
+    <div class="foot">
+      Caudal · una alianza entre <a href="index.html">RicardoRuiz.co</a> (tecnología y automatización) y <a href="https://cauce.co/" target="_blank" rel="noopener">Cauce</a> (asesoría en asuntos públicos y regulatorios).<br />
+      Análisis asistido por IA sobre datos oficiales. Borrador; el criterio experto es del analista.
+    </div>
+  </main>
+
+  <div class="modal" id="modal"><div class="modal-card" id="modalCard"></div></div>
+
+<!-- El shell (acceso, cursor, call() y el router de vistas) vive aparte. Va
+     ANTES de este script: define reveal/showView/call, que lo de abajo usa.
+     ⚠️ Al tocar caudal-base.js hay que bumpear este ?v=. -->
+<script src="caudal-ctx.js?v=20261223g"></script>
+<script src="caudal-comun.js?v=20261223f"></script>
+<script>
+  /* Página suelta con su propio grupo de vistas: Congreso y sus tres hijas.
+     caudal-base.js arranca en esta vista y la deja sin # en la URL. */
+  window.CAUDAL_VISTA_INICIAL='congreso';
+</script>
+<script src="caudal-base.js?v=20261224d"></script>
+<!-- Las vistas, agrupadas por afinidad. Van DESPUÉS del shell (usan call() y
+     showView()) y ANTES del script de abajo, que en su initHome llama a los
+     `*Init` de cada pilar y a cliInit. Entre ellos y el script de abajo solo
+     se hablan por `window`, así que el orden entre los cuatro no importa.
+     `caudal-contratacion.js` se carga acá SOLO por la búsqueda universal, que
+     necesita `conCard` y `CON`: el pilar vive en caudal-contratacion.html.
+     ⚠️ Al tocar cualquiera hay que bumpear su ?v= en las DOS páginas. -->
+<script src="caudal-pilares.js?v=20261224"></script>
+<script src="caudal-cifras.js?v=20261224"></script>
+<script src="caudal-contratacion.js?v=20261224b"></script>
+<script src="caudal-cliente.js?v=20261224"></script>
+<script src="caudal-votos.js?v=20261223"></script>
+<!-- El script de la plataforma vive en caudal-app.js: lo comparte caudal-congreso.html. -->
+<script src="caudal-app.js?v=20261224d"></script>
+<script src="caudal-ui.js?v=20260905"></script>
+</body>
+</html>

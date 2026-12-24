@@ -222,7 +222,7 @@ function hoyRumbos(){
    caudal-ctx.js marca allá lo que le toca y personaliza la lectura. Si se
    escribe un tema arriba, la tarjeta abre con esa búsqueda hecha. */
 const MODULOS=[
-  {id:'congreso',    n:'Congreso y órgano legislativo',      s:'Proyectos, leyes y quién los empuja',   q:t=>t?'caudal.html?q='+t+'#congreso':'caudal.html#congreso'},
+  {id:'congreso',    n:'Congreso y órgano legislativo',      s:'Proyectos, leyes y quién los empuja',   q:t=>t?'caudal-congreso.html?q='+t:'caudal-congreso.html'},
   {id:'regulatorio', n:'Superintendencias y comisiones',     s:'Actos y sanciones de los reguladores',  q:t=>t?'caudal.html?q='+t+'#regulatorio':'caudal.html#regulatorio'},
   {id:'medios',      n:'Medios nacionales y regionales',     s:'Ritmo y focos de la cobertura',          q:t=>t?'caudal-medios.html?q='+t:'caudal-medios.html'},
   {id:'datos',       n:'Datos abiertos y contratación',      s:'SECOP II en vivo',                       q:t=>t?'caudal-contratacion.html?q='+t:'caudal-contratacion.html'},
