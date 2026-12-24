@@ -209,6 +209,11 @@ def main(dry=False):
     # Actos de los reguladores: los nombres de las fuentes del registro tal como la API los publica
     reg_fuentes = sanc['fuentes']
 
+    # Agendas regulatorias: AGENDA['agendas'] es la lista de agendas en seguimiento (una por
+    # entidad), no un número. Las «entidades que anuncian normas» son las que aportan al menos
+    # una a AGENDA['n']: las publicadas y alguna en formulación que ya lista las suyas en SUCOP.
+    n_ent_agenda = sum(1 for a in AGENDA['agendas'] if a.get('n_normas'))
+
     P = {}
     P['congreso'] = {
         'n': mil(n_cong), 'unit': f'registros · {anio0}–{hoy[:4]}',
@@ -268,7 +273,7 @@ def main(dry=False):
                 f'({mil(n_norm_min)} normas más) y sus agendas regulatorias 2027. Cada norma enlaza su texto oficial.',
         'fuentes': [ent('presidencia', 'Decretos, leyes y directivas del Diario Oficial y de datos.gov.co')] +
                    [ent(k) for k in ministerios + otras_ejec] + [
-            fuente('Agendas regulatorias 2027', f'{mil(AGENDA["n"])} normas anunciadas por {AGENDA["agendas"]} entidades, con sus cambios día a día')]}
+            fuente('Agendas regulatorias 2027', f'{mil(AGENDA["n"])} normas anunciadas por {n_ent_agenda} entidades, con sus cambios día a día')]}
     P['sucop'] = {
         'n': mil(n_sucop_norma), 'unit': f'borradores · desde {anio_sucop}',
         'desc': 'Proyectos de decreto y resolución abiertos a comentarios antes de expedirse: la señal más temprana '
