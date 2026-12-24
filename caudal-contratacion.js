@@ -280,6 +280,16 @@
   async function conBuscar(){
     const mine=++_conSeq;
     const el=document.getElementById('con-results'), landing=document.getElementById('con-landing');
+    if(_conPagina){
+      /* Del buscador a los resultados hay un nivel: la primera búsqueda suma
+         una entrada al historial y el atrás del navegador regresa al buscador.
+         Las siguientes la reemplazan: el atrás no debe recorrer treinta
+         búsquedas. Va al empezar y no al llegar la respuesta: si no,
+         un atrás dado mientras carga saca de la página. */
+      const u=new URL(location.href), habia=u.searchParams.has('q');
+      if(CON.q) u.searchParams.set('q',CON.q); else u.searchParams.delete('q');
+      if(CON.q&&!habia) history.pushState({con:1},'',u); else history.replaceState(history.state,'',u);
+    }
     if(landing) landing.style.display='none';
     if(el){ el.style.display='block'; el.innerHTML='<div class="llm-load" style="padding:2rem;justify-content:center">Consultando SECOP en vivo <span class="dots"><span></span><span></span><span></span></span></div>'; }
     let d; try{ d=await call(Object.assign({action:'contratacion', query:CON.q, limit:50,
@@ -288,12 +298,6 @@
     catch(e){ if(mine===_conSeq&&el) el.innerHTML='<div class="err">No se pudo consultar SECOP. Reintenta.</div>'; return; }
     if(mine!==_conSeq) return;
     if(d&&d.error){ if(el) el.innerHTML=`<div class="err">${esc(d.error)}</div>`; return; }
-    if(_conPagina){
-      const u=new URL(location.href);
-      if(CON.q) u.searchParams.set('q',CON.q); else u.searchParams.delete('q');
-      history.replaceState(null,'',u);   // replace y no push: el atrás del
-    }                                    // navegador debe salir de la página,
-                                         // no recorrer treinta búsquedas.
     // si no hay contratos pero sí procesos, abrir en procesos: es el caso
     // PAF-MENIES generalizado — mandar a una lista vacía cuando el hallazgo está
     // en la otra pestaña es el mismo falso negativo que venimos corrigiendo.
@@ -558,6 +562,11 @@
     // universal de caudal.html («abrir el pilar →»), que ahora es un salto de
     // página y no un cambio de vista.
     _conPagina=!!document.getElementById('con-rail');
+    if(_conPagina) addEventListener('popstate',()=>{
+      const q=(new URLSearchParams(location.search).get('q')||'').trim();
+      if(cq) cq.value=q; CON.q=q;
+      if(!q&&!Object.keys(CON.filtros).length){ _conSeq++; conShowLanding(); } else conBuscar();
+    });
     // Llegar con el término puesto: así entra quien viene de la búsqueda
     // universal de caudal.html («abrir el pilar →»), que ahora es un salto de
     // página. Quien llega así espera RESULTADOS, no el buscador relleno — la

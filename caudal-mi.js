@@ -130,7 +130,8 @@ function empRender(){
    «Ir a Comfama» convierte la página en el resumen de esa empresa: el título
    pasa a su logo y su nombre, y el bloque de arriba dice «Hoy para Comfama»
    con sus cuatro rumbos. Va en la URL (?empresa=) para que recargar o
-   compartir el enlace conserve la vista, y el atrás del navegador vuelve. */
+   compartir el enlace conserve la vista. Se regresa con el atrás del navegador
+   o con «Mi Caudal» en la barra: el botón «Volver a Mi Caudal» se quitó (dic-2026). */
 function empresaUrl(){ return (new URLSearchParams(location.search).get('empresa')||'').trim(); }
 function irEmpresa(k){
   const u=new URL(location.href);
@@ -147,7 +148,6 @@ function modoEmpresa(k){
   h1.innerHTML=p
     ? `<span class="mi-h1-logo"><img src="${LOGOS}${encodeURIComponent(p.k)}.png" alt="" onerror="this.parentNode.remove()"></span><span><em>${esc(p.nombre)}</em></span>`
     : 'Mi <em>Caudal</em>.';
-  $('mi-volver').hidden=!p;
   // el sector de la cuenta no es el de la empresa abierta: se esconde
   const sec=$('mi-sector'); if(sec) sec.hidden=!!p;
   document.title=p?`${p.nombre} · Mi Caudal`:'Mi Caudal · tu contexto';
@@ -571,7 +571,7 @@ async function init(){
   catch(e){$('status').textContent=e.status===401?'Inicia sesión para recuperar tu espacio.':e.message;$('welcome').hidden=e.status!==401;$('retry').hidden=e.status===401;}
 }
 $('tipo').addEventListener('change',organization);
-$('edit').onclick=()=>form(true);$('hoy-mods').onclick=()=>modsToggle();$('hoy-alertas-b').onclick=()=>alertasToggle();$('edit2').onclick=()=>form(true);$('mi-volver').onclick=()=>irEmpresa('');$('cancel').onclick=workspace;$('refresh').onclick=loadSector;$('retry').onclick=init;
+$('edit').onclick=()=>form(true);$('hoy-mods').onclick=()=>modsToggle();$('hoy-alertas-b').onclick=()=>alertasToggle();$('edit2').onclick=()=>form(true);$('cancel').onclick=workspace;$('refresh').onclick=loadSector;$('retry').onclick=init;
 $('context-form').addEventListener('submit',async e=>{
   e.preventDefault();$('save').disabled=true;$('form-error').textContent='';
   try{state=await api('/caudal/cuenta',{tipo:$('tipo').value,organizacion:$('organizacion').value,sector:$('sector').value,rol:$('rol').value});workspace();$('context-title').tabIndex=-1;$('context-title').focus();}

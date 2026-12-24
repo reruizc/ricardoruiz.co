@@ -147,28 +147,19 @@
   function pintarNav(){
     const nl=document.querySelector('.e-nav-left'); if(!nl) return;
     if(IS_GUEST){
-      // el invitado no tiene a dónde salir, pero sí navega entre vistas: se le
-      // deja el atrás (sin href — solo actúa cuando hay pila).
-      nl.innerHTML='<a class="e-btn-back" id="navBack" href="#">← Volver</a>'
-                 + '<span class="priv-badge">Vista de invitado</span>';
-      pintarBack();
+      // Sin botón de volver (dic-2026): entre vistas se regresa con el atrás del
+      // navegador, y el logo de Caudal lleva al inicio.
+      nl.innerHTML='<span class="priv-badge">Vista de invitado</span>';
       return;
     }
     if(!HAS_SESSION){
-      // La entrada pública de esta plataforma es su portada, no la página raíz.
-      nl.innerHTML='<a href="caudal-portada.html" class="e-btn-back" id="navBack">← Caudal</a>'
-                 + '<a href="login.html?next=caudal-mi.html" class="e-btn-logout nav-login" style="text-decoration:none">Iniciar sesión</a>';
-      pintarBack();
+      nl.innerHTML='<a href="login.html?next=caudal-mi.html" class="e-btn-logout nav-login" style="text-decoration:none">Iniciar sesión</a>';
       return;
     }
-    // La entrada de Caudal siempre es su propia portada; el dashboard no debe
-    // interrumpir la navegación entre la explicación del producto y el panel.
-    nl.innerHTML='<a href="caudal-portada.html" class="e-btn-back" id="navBack">← Caudal</a>'
-               + '<a href="caudal-mi.html" class="e-btn-back">Mi Caudal</a>'
+    nl.innerHTML='<a href="caudal-mi.html" class="e-btn-back">Mi Caudal</a>'
                + (ACCESO?'<span class="priv-badge">Cliente</span>':'')
                + '<button class="e-btn-logout" id="navLogout" type="button">Salir</button>';
     const lo=document.getElementById('navLogout'); if(lo) lo.onclick=toLogin;
-    pintarBack();
   }
 
   async function call(payload){
@@ -191,37 +182,9 @@
   }
 
   let _view='home';
-  // Pinta el botón «atrás» según la pila. Se llama desde showView Y desde
-  // pintarNav, porque pintarNav REHACE el botón con innerHTML: sin volver a
-  // cablear aquí, el enlace se queda con su href y saca al usuario del producto.
   const VIEW_NAMES={home:'Explorar Caudal',buscar:'Resultados de búsqueda',congreso:'Congreso',control:'Órganos de control',regulatorio:'Regulatorio',ejecutivo:'Ejecutivo',sucop:'Consulta pública',gacetas:'Gacetas',cliente:'Radar',medios:'Medios',radicados:'Últimos radicados',bancadas:'Disciplina de bancada',coaliciones:'Coaliciones',territorial:'Entidades territoriales'};
   const VIEW_PARENT={radicados:'congreso',bancadas:'congreso',coaliciones:'bancadas'};
   let _navStack=[];
-  function pintarBack(){
-    const nb=document.getElementById('navBack'); if(!nb) return;
-    nb.hidden=false;
-    /* Página suelta, sin router de vistas (Contratación, sep-2026). Ahí `_view`
-       se queda en 'home' para siempre y el atrás diría «Qué es Caudal», que no
-       es de donde viene nadie. La página fija su propio destino y esto lo
-       respeta — hace falta acá y no en la página porque `pintarNav()` REHACE el
-       botón con innerHTML cada vez que llega el acceso, y pisaría cualquier
-       arreglo hecho desde afuera. */
-    if(window.CAUDAL_BACK){
-      nb.textContent=window.CAUDAL_BACK.txt; nb.href=window.CAUDAL_BACK.href; nb.onclick=null;
-      return;
-    }
-    if(_view==='home'){
-      nb.textContent='← Qué es Caudal'; nb.href='caudal-portada.html'+(GUEST_TOKEN?'?acceso='+encodeURIComponent(GUEST_TOKEN):''); nb.onclick=null;
-      return;
-    }
-    const prev=_navStack[_navStack.length-1]||VIEW_PARENT[_view]||'home';
-    nb.textContent='← '+VIEW_NAMES[prev]; nb.href='#'+prev;
-    nb.onclick=e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();irAtras();};
-  }
-  function irAtras(){
-    if(_navStack.length){history.back();return;}
-    showView(VIEW_PARENT[_view]||'home',{atras:true});
-  }
   function showView(v,opt={}){
     if(!Object.prototype.hasOwnProperty.call(VIEW_NAMES,v)) return;
     const changed=_view!==v;
@@ -230,13 +193,23 @@
       if(_navStack.length>24)_navStack.shift();
       history.pushState({caudal:true,stack:_navStack.slice()},'',location.pathname+location.search+'#'+v);
     }else if(opt.initial){
-      _navStack=[];
-      history.replaceState({caudal:true,stack:[]},'',location.pathname+location.search+'#'+v);
+      const base=location.pathname+location.search;
+      if(history.state&&history.state.caudal){
+        // recarga o regreso desde otra página: el historial ya trae su camino
+        _navStack=history.state.stack||[];
+      }else{
+        /* Entrada directa a una vista (desde la portada, un correo, otra página).
+           NO se siembra un camino hacia arriba en el historial: quien llega desde
+           la portada y da atrás espera volver a la portada, no al inicio de
+           Caudal (se probó sembrarlo el 24-dic y Ricardo lo reportó como error).
+           Al inicio se va con el logo. */
+        _navStack=[];
+        history.replaceState({caudal:true,stack:[]},'',base+'#'+v);
+      }
     }
     _view=v;
     Object.keys(VIEW_NAMES).forEach(n=>{const el=document.getElementById('view-'+n);if(el)el.hidden=(v!==n);});
     window.scrollTo({top:0,behavior:'instant'});
-    pintarBack();
     if(changed){
       document.dispatchEvent(new CustomEvent('caudal:view',{detail:v}));
       const target=document.querySelector('#view-'+v+' h1, #view-'+v+' input');
@@ -284,6 +257,6 @@
      conservan tal cual: el código de las vistas los usa como identificador
      suelto y resolverían igual contra `window`. */
   Object.assign(window, {
-    call, showView, reveal, setAcceso, pintarNav, pintarBack, irAtras, toLogin,
+    call, showView, reveal, setAcceso, pintarNav, toLogin,
   });
 })();

@@ -7,7 +7,7 @@
 <title>Monitoreo del Congreso · Caudal</title>
 <link rel="preconnect" href="https://use.typekit.net" crossorigin />
 <link rel="stylesheet" href="https://use.typekit.net/mfr3kmf.css" />
-<link href="caudal-base.css?v=20261223g" rel="stylesheet" />
+<link href="caudal-base.css?v=20261224" rel="stylesheet" />
 <link rel="stylesheet" href="caudal-ui.css?v=20261223g" />
 <style>
   /* ===== Monitoreo del Congreso ===================================
@@ -96,9 +96,9 @@
   <div class="gate" id="gate"><div class="gate-text">Cargando</div><div class="gate-bar"></div></div>
 
   <nav id="topNav" hidden>
-    <div class="e-nav-left"><a href="caudal.html" class="e-btn-back" id="navBack">← Caudal</a></div>
+    <div class="e-nav-left"></div>
     <div class="cobrand-cluster">
-      <img class="cobrand" src="imagenes/marca/caudal-logo-papel.png" width="623" height="161" alt="Caudal · Cauce" />
+      <a class="cobrand-link" href="caudal.html" aria-label="Inicio de Caudal"><img class="cobrand" src="imagenes/marca/caudal-logo-papel.png" width="623" height="161" alt="Caudal · Cauce" /></a>
       <div class="poweredby">
         <span class="pb-txt">powered by</span>
         <a href="index.html" class="logo-link">
@@ -165,7 +165,7 @@
   <div class="mo-ficha" id="mo-ficha" hidden><div class="mo-fcard" id="mo-fcard" role="dialog" aria-modal="true" aria-label="Ficha del proyecto"></div></div>
 
 <script src="caudal-comun.js?v=20261223f"></script>
-<script src="caudal-base.js?v=20261027"></script>
+<script src="caudal-base.js?v=20261224b"></script>
 <script>
 (function(){
   'use strict';
@@ -349,9 +349,21 @@
     $('mo-ficha').hidden=false;
     $('mo-fx').onclick=cerrarFicha;
     bindSeg($('mo-fcard'));
-    const u=new URL(location.href); u.searchParams.set('p',k); history.replaceState(null,'',u);
+    /* La ficha es un nivel: abrirla desde la lista suma una entrada al historial,
+       así el atrás del navegador la cierra en vez de sacar de la página. Si ya
+       había una ficha en la URL (enlace directo, cambio de ficha, repintado) se
+       reemplaza, para no apilar. */
+    const u=new URL(location.href), habia=u.searchParams.has('p'); u.searchParams.set('p',k);
+    if(habia) history.replaceState(history.state,'',u); else history.pushState({ficha:1},'',u);
   }
-  function cerrarFicha(){ $('mo-ficha').hidden=true; const u=new URL(location.href); u.searchParams.delete('p'); history.replaceState(null,'',u); }
+  function cerrarFicha(){
+    if(history.state&&history.state.ficha){ history.back(); return; }   // el popstate la esconde
+    $('mo-ficha').hidden=true; const u=new URL(location.href); u.searchParams.delete('p'); history.replaceState(null,'',u);
+  }
+  addEventListener('popstate',()=>{
+    const k=new URLSearchParams(location.search).get('p');
+    if(k&&POR_K[k]) abrirFicha(k); else $('mo-ficha').hidden=true;
+  });
   function sesiones(){
     const out=[];
     for(const o of ORD.ordenes||[]){
@@ -485,7 +497,6 @@
     let tm=null; $('sg-q').addEventListener('input',e=>{ clearTimeout(tm); tm=setTimeout(()=>buscar(e.target.value),120); });
   }
 
-  window.CAUDAL_BACK={txt:'← Caudal', href:'caudal.html#congreso'};
   window.initHome=function(){ cargar(); };
   window.loadStats=function(){};
   window.pfLoadList=function(){};

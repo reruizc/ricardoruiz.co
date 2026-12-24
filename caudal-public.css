@@ -359,3 +359,138 @@
     @media(prefers-reduced-motion:reduce){
       .radar-sweep,.blip,.live-badge .dot,.e-btn-live .live-dot{animation:none}
     }
+
+    /* ══ Portada, dic-2026: categorías en lista, escena de «Así funciona» y cuadros animados ══
+       Pedido de Ricardo (24-dic): sin fotos en las categorías, una línea por categoría y
+       el detalle al seleccionar; el reloj de arena que se vuelve radar al bajar; los tres
+       cuadros de «El problema» con movimiento. Todo es mejora progresiva: sin
+       caudal-motion.js (o con movimiento reducido) queda la versión quieta. */
+
+    /* `hidden` en html y body vuelve a body contenedor de scroll y rompe position:sticky.
+       `clip` recorta igual sin crear ese contenedor. */
+    html:has(body.caudal-landing), body.caudal-landing{overflow-x:clip}
+
+    /* ── Categorías ── */
+    .cats{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,4rem);margin-top:2.4rem;align-items:start}
+    .cats-list{display:flex;flex-direction:column;border-top:1px solid rgba(17,17,17,.16)}
+    .cat{appearance:none;background:none;border:0;border-bottom:1px solid rgba(17,17,17,.16);font:inherit;color:var(--pin);text-align:left;
+      display:grid;grid-template-columns:2rem minmax(0,1fr) auto;align-items:baseline;gap:.9rem;width:100%;
+      padding:.95rem .6rem .95rem .9rem;position:relative;cursor:pointer;
+      transition:padding-left .45s cubic-bezier(.22,1,.36,1),background-color .3s,opacity .6s,transform .7s cubic-bezier(.22,1,.36,1)}
+    .cat::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--verde);transform:scaleY(0);transform-origin:top;transition:transform .45s cubic-bezier(.22,1,.36,1)}
+    .cat:hover{background:rgba(0,128,116,.04)}
+    .cat.on{padding-left:1.5rem;background:rgba(0,128,116,.08)}
+    .cat.on::before{transform:scaleY(1)}
+    .cat:focus-visible{outline:2px solid var(--verde);outline-offset:-2px}
+    .cat-k{font-size:.68rem;letter-spacing:.12em;color:var(--pin3);font-variant-numeric:tabular-nums}
+    .cat-name{font-weight:600;font-size:1.02rem;letter-spacing:-.01em;line-height:1.3}
+    .cat-n{font-weight:700;font-size:.95rem;color:var(--verde);font-variant-numeric:tabular-nums;white-space:nowrap}
+    .cat.auto::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--verde);transform-origin:left;animation:cat-avanza var(--cat-dur,5s) linear both}
+    @keyframes cat-avanza{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+    .cats-panel{position:sticky;top:5.5rem;background:var(--char);color:var(--ink);padding:clamp(1.5rem,3vw,2.4rem);min-height:25rem;overflow:hidden;
+      background-image:radial-gradient(120% 90% at 100% 0%,rgba(31,252,227,.14),transparent 60%)}
+    .cats-panel:focus-visible{outline:2px solid var(--verde);outline-offset:3px}
+    .cp-k{display:block;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--blue)}
+    .cp-name{font-weight:700;font-size:clamp(1.35rem,2.2vw,1.8rem);letter-spacing:-.02em;line-height:1.15;margin-top:.7rem;color:#fff}
+    .cp-n{font-weight:800;font-size:clamp(2.6rem,5.2vw,4.2rem);letter-spacing:-.03em;line-height:1;color:var(--blue);margin-top:1.3rem;font-variant-numeric:tabular-nums}
+    .cp-n small{display:block;font-size:.72rem;font-weight:400;letter-spacing:.04em;color:var(--ink2);margin-top:.55rem}
+    .cp-desc{font-size:.95rem;line-height:1.6;color:var(--ink2);margin-top:1.3rem;max-width:34em}
+    .cp-src{font-size:.74rem;line-height:1.55;color:var(--ink2);margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--card-border)}
+    .cp-src b{font-weight:500;text-transform:uppercase;letter-spacing:.12em;font-size:.62rem;color:var(--blue);margin-right:.4rem}
+    .cp-acts{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.4rem;margin-top:1.5rem}
+    .cp-go{display:inline-flex;align-items:center;gap:.5rem;background:var(--blue);color:#111;font-weight:600;font-size:.84rem;text-decoration:none;padding:.75rem 1.1rem;transition:transform .35s cubic-bezier(.22,1,.36,1),background-color .2s}
+    .cp-go:hover{background:var(--menta);transform:translateX(3px)}
+    .cp-go span{transition:transform .35s cubic-bezier(.22,1,.36,1)}
+    .cp-go:hover span{transform:translateX(4px)}
+    .cp-fuentes{appearance:none;background:none;border:0;border-bottom:1px solid var(--border2);color:var(--ink);font:inherit;font-size:.8rem;padding:.3rem 0;cursor:pointer}
+    .cp-fuentes:hover{border-color:var(--blue);color:var(--blue)}
+    @media(prefers-reduced-motion:no-preference){
+      .cp-in>*{animation:cp-sube .55s cubic-bezier(.22,1,.36,1) backwards}
+      .cp-in>:nth-child(2){animation-delay:.05s}.cp-in>:nth-child(3){animation-delay:.1s}
+      .cp-in>:nth-child(4){animation-delay:.16s}.cp-in>:nth-child(5){animation-delay:.22s}.cp-in>:nth-child(6){animation-delay:.28s}
+      @keyframes cp-sube{from{opacity:0;transform:translateY(16px)}}
+      .mov .cats:not(.visto) .cat{opacity:0;transform:translateX(-18px)}
+      .mov .cats:not(.visto) .cats-panel{opacity:0;transform:translateY(24px)}
+      .mov .cats .cats-panel{transition:opacity .8s .25s,transform .9s cubic-bezier(.22,1,.36,1) .25s}
+      .mov .cats.visto .cat{transition-delay:0s,0s,calc(var(--i)*55ms),calc(var(--i)*55ms)}
+      .mov .cats.listo .cat{transition-delay:0s}
+    }
+    @media(max-width:860px){
+      .cats{grid-template-columns:1fr;gap:0}
+      .cats-panel{position:static;min-height:0;margin:0 0 .4rem}
+      .cat{grid-template-columns:1.7rem minmax(0,1fr) auto;gap:.6rem}
+      .cat-name{font-size:.95rem}
+    }
+
+    /* ── Así funciona: reloj de arena → radar ──
+       La escena fija ocupa la ventana entera y lleva adentro el título de la sección,
+       el paso en curso y el dibujo. La barra de arriba mide 56 px y queda encima. */
+    /* `.sec.flujo-on`: caudal-ui.css carga después y su `.caudal-landing .sec` empataba la especificidad */
+    .caudal-landing .sec.flujo-on{padding-top:0;background-image:none;position:relative}
+    .flujo-fondo{position:sticky;top:0;height:100vh;height:100svh;margin-bottom:-100vh;margin-bottom:-100svh;z-index:0;pointer-events:none;
+      background:linear-gradient(105deg,rgba(66,66,66,.30),rgba(66,66,66,.20)), url('caudalxcauce/img/mapa-ciudad.webp') center/cover no-repeat}
+    .flujo-on>.container{position:relative;z-index:1}
+    .flujo{position:relative;height:300vh;height:300svh}
+    .flujo-pin{position:sticky;top:0;height:100vh;height:100svh;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start;align-content:start;
+      gap:clamp(1rem,4vw,4rem);padding:calc(56px + clamp(1.6rem,5vh,3rem)) 0 3.6rem}
+    .flujo-texto{grid-column:1;display:flex;flex-direction:column;justify-content:flex-start;gap:clamp(1.6rem,6vh,3.6rem);min-width:0}
+    /* el dibujo va arriba, junto al título, y no ocupa toda la altura */
+    .flujo-lienzo{grid-column:2;grid-row:1;display:block;width:100%;height:min(58vh,480px);height:min(58svh,480px);min-height:0;align-self:start}
+    .caudal-landing .flujo-on .step-grid{display:grid;grid-template-columns:1fr;gap:0;margin:0;align-items:start}
+    .caudal-landing .flujo-on .step-grid .feat{grid-area:1/1;opacity:0;visibility:hidden;padding:.4rem 0 .4rem 1.4rem;will-change:opacity,transform}
+    .flujo-on .feat .fx-num{font-size:.9rem}
+    .flujo-on .feat h3{font-size:clamp(1.5rem,2.6vw,2.2rem);letter-spacing:-.02em;line-height:1.1;margin:.6rem 0 .8rem}
+    .flujo-on .feat p{font-size:1rem;line-height:1.6;max-width:30em}
+    .flujo-marcas{position:absolute;left:0;bottom:1.5rem;display:flex;gap:.5rem}
+    .flujo-marcas i{display:block;width:2.2rem;height:2px;background:rgba(255,255,255,.2);position:relative;overflow:hidden}
+    .flujo-marcas i::after{content:'';position:absolute;inset:0;background:var(--blue);transform:scaleX(var(--p,0));transform-origin:left}
+    @media(max-height:720px) and (min-width:861px){
+      .flujo-on .sec-head h2{font-size:clamp(1.8rem,3.4vw,2.6rem)}
+      .flujo-on .feat p{font-size:.92rem;line-height:1.5}
+    }
+    @media(max-width:860px){
+      .flujo{height:360vh;height:360svh}
+      .flujo-pin{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto;align-items:start;gap:.5rem;padding:calc(56px + 3.4rem) 0 2.6rem}
+      .flujo-texto{display:contents}
+      .flujo-on .sec-head{grid-row:1}
+      .flujo-on .sec-head h2{font-size:1.55rem}
+      .flujo-lienzo{grid-column:1;grid-row:2;height:100%;max-height:32vh;max-height:32svh}
+      .caudal-landing .flujo-on .step-grid{grid-row:3;min-height:15.5rem}
+      .flujo-on .feat h3{font-size:1.35rem;margin:.4rem 0 .5rem}
+      .flujo-on .feat p{font-size:.88rem;line-height:1.5}
+      .flujo-marcas{bottom:.9rem}
+    }
+
+    /* El encabezado cubre la ventana completa, sea cual sea su alto: la sección
+       siguiente no asoma por debajo. */
+    .caudal-landing .hero:has(.hero-grid){min-height:calc(100vh - 56px);min-height:calc(100svh - 56px);display:flex;flex-direction:column;justify-content:center}
+    .caudal-landing .hero:has(.hero-grid)>.container{width:100%}
+
+    /* ── El problema: una píldora ancha que pasa de una señal a la siguiente ── */
+    .senal-pildora{display:flex;align-items:center;gap:1rem;margin-top:2.2rem;background:var(--char);color:var(--ink);
+      border-radius:999px;padding:.95rem 1.6rem .95rem 1.3rem;min-height:4rem;overflow:hidden;
+      box-shadow:0 14px 34px rgba(17,17,17,.14)}
+    .sp-punto{flex:none;width:9px;height:9px;border-radius:50%;background:var(--blue);position:relative}
+    .sp-tipo{flex:none;font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--blue);min-width:6.2rem}
+    .sp-txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1rem;color:var(--ink2)}
+    .sp-txt b{font-weight:700;color:#fff;margin-right:.7rem}
+    .sp-n{flex:none;font-size:.68rem;letter-spacing:.08em;color:var(--ink2);font-variant-numeric:tabular-nums;opacity:.7}
+    @media(prefers-reduced-motion:no-preference){
+      .sp-punto::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:1px solid var(--blue);animation:sp-pulso 2s ease-out infinite}
+      @keyframes sp-pulso{from{transform:scale(.5);opacity:.9}to{transform:scale(1.8);opacity:0}}
+      .senal-pildora.cambia .sp-tipo,.senal-pildora.cambia .sp-txt{animation:sp-entra .5s cubic-bezier(.22,1,.36,1) backwards}
+      .senal-pildora.cambia .sp-txt{animation-delay:.06s}
+      @keyframes sp-entra{from{opacity:0;transform:translateY(.9em)}}
+      .mov .senal-pildora{transition:opacity .7s,transform .8s cubic-bezier(.22,1,.36,1)}
+      .mov .senal-pildora:not(.visto){opacity:0;transform:translateY(22px)}
+    }
+    @media(max-width:860px){
+      .senal-pildora{flex-wrap:wrap;border-radius:26px;gap:.35rem .7rem;padding:1rem 1.2rem;min-height:6.6rem;align-content:center}
+      .sp-tipo{min-width:0;flex:1}
+      .sp-txt{flex-basis:100%;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;font-size:.92rem;line-height:1.45}
+      .sp-txt b{display:block;margin:0 0 .15rem}
+    }
+
+    /* «Diez categorías. Cientos de fuentes.» en un renglón cuando el ancho lo permite */
+    #pilares .sec-head{max-width:none}
+    #pilares .sec-head .sub{max-width:none}

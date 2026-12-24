@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://use.typekit.net" crossorigin />
   <link rel="stylesheet" href="https://use.typekit.net/mfr3kmf.css" />
   <link rel="preload" as="image" href="caudalxcauce/img/mapa-rio-menta.webp" />
-  <link rel="stylesheet" href="caudal-public.css?v=20261223c" />
+  <link rel="stylesheet" href="caudal-public.css?v=20261224i" />
 
 <link rel="stylesheet" href="caudal-ui.css?v=20261223g" />
   <script>
@@ -59,7 +59,6 @@
       <div class="container">
         <div class="hero-grid">
           <div class="hero-copy">
-            <span class="live-badge"><span class="dot"></span><span id="liveStamp">Monitoreo continuo — CO</span></span>
             <h1 aria-label="Tu entorno cambia. Anticípate con Caudal.">Tu <span class="rota" data-palabras="entorno|sector|mercado">entorno</span> cambia.<br />Anticípate con <em class="ac">Caudal</em>.</h1>
             <svg class="wave-break" aria-hidden="true"><use href="#wave"/></svg>
             <p class="lead">El Estado, el mercado y la conversación pública, en un solo radar.
@@ -101,7 +100,7 @@
               <button class="blip" type="button" data-dir="n" data-label="Trámite se mueve" data-detail="process" aria-label="Ver detalles del movimiento en el trámite" style="top:28%;left:60%"></button>
               <div class="ping" id="sextPing" aria-hidden="true"></div>
             </div>
-            <div class="radar-caption"><span>Selecciona una señal para explorar</span><button type="button" id="motion-toggle" aria-pressed="false">Pausar movimiento</button></div>
+            <div class="radar-caption"><span class="live-badge" style="border:0;background:none;padding:0"><span class="dot"></span><span id="liveStamp">Información en vivo</span></span></div>
           </div>
         </div>
 
@@ -142,28 +141,14 @@
             tu equipo lea la primera alerta.</p>
         </div>
 
-        <div class="quote-grid">
-          <article class="qcard q-char">
-            <div>
-              <div class="amt" id="pb-reg-amt">Una resolución</div>
-              <div class="who" id="pb-reg-who">Regulación · operación</div>
-            </div>
-            <p class="d" id="pb-reg-d">Una decisión de una autoridad puede cambiar tu operación desde el día en que se publica. La señal está en la fuente, antes de llegar a la conversación.</p>
-          </article>
-          <article class="qcard q-blue">
-            <div>
-              <div class="amt" id="pb-pl-amt">PL reciente</div>
-              <div class="who" id="pb-pl-who">Lo último que entró al Congreso</div>
-            </div>
-            <p class="d" id="pb-pl-d">Un proyecto puede tocar tu operación mucho antes de que llegue a la prensa. Por eso el radar arranca en el registro oficial del Congreso, no en la noticia.</p>
-          </article>
-          <article class="qcard q-paper">
-            <div>
-              <div class="amt">Una mención</div>
-              <div class="who">Prensa y redes · reputación</div>
-            </div>
-            <p class="d">La conversación puede escalar en horas. Cruzar medios y redes con la fuente oficial permite distinguir una alerta real del ruido.</p>
-          </article>
+        <!-- Una sola píldora ancha que pasa de una señal a la siguiente cada 3 s
+             (pedido de Ricardo, 24-dic). El texto de arranque no afirma fechas; el
+             dato real lo reemplaza cuando llega de la fuente. -->
+        <div class="senal-pildora" id="pbPildora" role="group" aria-label="Señales recientes, tomadas de la fuente">
+          <span class="sp-punto" aria-hidden="true"></span>
+          <span class="sp-tipo" id="pb-tipo">Regulación</span>
+          <span class="sp-txt" id="pb-txt"><b id="pb-fuerte">Una resolución</b><span id="pb-resto">cambia tu operación desde el día en que se publica.</span></span>
+          <span class="sp-n" id="pb-n" aria-hidden="true"></span>
         </div>
       </div>
     </section>
@@ -206,15 +191,14 @@
       <div class="container">
         <div class="sec-head">
           <span class="eyebrow"><svg class="wave" aria-hidden="true"><use href="#wave"/></svg>Nuestro alcance</span>
-          <h2>Diez categorías.<br /><em class="ac">Cientos de fuentes.</em></h2>
-          <p class="sub">Conoce nuestras diez categorías y las fuentes que reúnen. Abre cada ficha para entender qué sigue Caudal y cómo te ayuda a leer tu entorno. Las diez están activas; la territorial arranca por Antioquia.</p>
+          <h2>Diez categorías. <em class="ac">Cientos de fuentes.</em></h2>
+          <p class="sub">Elige una para ver qué reúne y ábrela de una vez en la plataforma.</p>
         </div>
         <div class="pillars" id="pillars"></div>
       </div>
     </section>
 
     <dialog class="signal-dialog category-dialog" id="categoryDialog" aria-labelledby="categoryTitle" aria-describedby="categoryCopy">
-      <img id="categoryImage" class="category-image" alt="" />
       <div class="signal-dialog-inner">
         <span class="eyebrow" id="categoryStatus"></span>
         <h2 id="categoryTitle" tabindex="-1" autofocus></h2>
@@ -222,39 +206,9 @@
         <p class="category-metric" id="categoryMetric" hidden></p>
         <p class="category-note" id="categoryNote"></p>
         <div class="category-sources" id="categorySources" hidden></div>
-        <form method="dialog"><button type="submit" class="cta primary">← Volver</button></form>
+        <form method="dialog"><button type="submit" class="cta primary">Cerrar</button></form>
       </div>
     </dialog>
-
-    <!-- DIFERENCIAL -->
-    <section class="sec sec-blue">
-      <div class="container">
-        <div class="sec-head center">
-          <span class="eyebrow"><svg class="wave" aria-hidden="true"><use href="#wave"/></svg>Por qué Caudal</span>
-          <h2>Otras herramientas monitorean. Caudal <em class="ac">lee</em>.</h2>
-        </div>
-        <div class="diff-grid">
-          <div class="diff">
-            <div class="k">Precisión</div>
-            <h3>La señal, no el volumen</h3>
-            <p>No te entregamos un feed infinito para que lo filtres tú. Caudal descarta el ruido y te
-              deja lo que importa para tu sector, ya priorizado.</p>
-          </div>
-          <div class="diff">
-            <div class="k">Análisis</div>
-            <h3>El porqué, no solo el qué</h3>
-            <p>36 años de supervivencia legislativa: por qué se cae un proyecto, en qué punto del trámite
-              y quién lo mueve. El foso que el monitoreo genérico no tiene.</p>
-          </div>
-          <div class="diff">
-            <div class="k">Criterio humano</div>
-            <h3>La IA lee; el analista decide</h3>
-            <p>Borrador asistido por IA sobre datos oficiales, con la fuente citada y el criterio experto
-              encima. No es una caja negra que adivina.</p>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- CTA FINAL -->
     <section class="sec sec-map">
@@ -267,10 +221,6 @@
           <div class="cta-row">
             <a href="caudal.html" class="cta primary" data-live><span class="live-dot" style="width:8px;height:8px;border-radius:50%;background:#1a6b3c;display:inline-block"></span>Explorar Caudal</a>
           </div>
-        </div>
-        <div class="alliance">
-          <div><b>Una alianza, dos especialidades.</b></div>
-          <div><a href="index.html">RicardoRuiz.co</a> · tecnología y automatización<br /><a href="https://cauce.co/" target="_blank" rel="noopener">Cauce</a> · asesoría en asuntos públicos y regulatorios</div>
         </div>
       </div>
     </section>
@@ -417,6 +367,40 @@
         return out.charAt(0).toUpperCase()+out.slice(1);
       };
 
+      /* ─── La píldora de «El problema»: una señal a la vez, 3 s cada una ───────
+         Tres carriles —sanción, Congreso, prensa— que se intercalan. Cada carril
+         arranca con una frase de maqueta que no afirma fechas y la cambia por sus
+         fichas reales {tipo, fuerte, resto} cuando la fuente responde. Nada se
+         inventa: un carril sin dato se queda con su frase. Se detiene con el
+         cursor encima, fuera de pantalla y con movimiento reducido. */
+      const PILDORA=(function(){
+        const caja=document.getElementById('pbPildora'); if(!caja) return {pon(){}};
+        const $=id=>document.getElementById(id);
+        const carril={
+          reg:[{tipo:'Regulación',fuerte:'Una resolución',resto:'cambia tu operación desde el día en que se publica.'}],
+          pl:[{tipo:'Congreso',fuerte:'Un proyecto de ley',resto:'te toca mucho antes de llegar a la prensa.'}],
+          med:[{tipo:'Prensa y redes',fuerte:'Una mención',resto:'escala en horas, antes de que tu equipo lea la primera alerta.'}]
+        };
+        let sec=[], i=0, ve=false, pausa=false;
+        const armar=()=>{ const n=Math.max(carril.reg.length,carril.pl.length,carril.med.length); sec=[];
+          for(let k=0;k<n;k++) for(const c of ['reg','pl','med']) if(carril[c][k]) sec.push(carril[c][k]); };
+        const pinta=()=>{ const f=sec[i%sec.length]; if(!f) return;
+          caja.classList.remove('cambia'); void caja.offsetWidth;
+          $('pb-tipo').textContent=f.tipo; $('pb-fuerte').textContent=f.fuerte; $('pb-resto').textContent=f.resto;
+          $('pb-n').textContent=sec.length>1?`${i%sec.length+1}/${sec.length}`:'';
+          caja.classList.add('cambia'); };
+        armar();
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&'IntersectionObserver' in window){
+          new IntersectionObserver(es=>{ ve=es[0].isIntersecting; },{threshold:.5}).observe(caja);
+          caja.addEventListener('pointerenter',()=>{ pausa=true; }); caja.addEventListener('pointerleave',()=>{ pausa=false; });
+          setInterval(()=>{ if(!ve||pausa||document.hidden||sec.length<2) return; i=(i+1)%sec.length; pinta(); },3000);
+        }
+        return { pon(c,fichas){ fichas=(fichas||[]).filter(f=>f&&f.fuerte); if(!fichas.length) return;
+          carril[c]=fichas; armar(); i=0; pinta(); } };
+      })();
+      const tituloPL=u=>{ const e=u.explica||{};
+        return e.titular||(u.titulo||'').replace(/^POR (MEDIO DE LA CUAL|LA CUAL|EL CUAL)\s*/i,'').toLowerCase().replace(/^./,c=>c.toUpperCase()); };
+
       fetch(FEED).then(r=>r.ok?r.json():Promise.reject(new Error(r.status))).then(feed=>{
         const items=[...(feed.senado||[]).map(x=>({...x,camara:'Senado'})),
                      ...(feed.camara||[]).map(x=>({...x,camara:'Cámara'}))]
@@ -429,9 +413,9 @@
         const leido=enBogota(feed.actualizado);
         const stamp=document.getElementById('liveStamp');
         if(stamp&&leido){
-          // el sello dice «— CO»: el «hoy» es el de Bogotá, no el del reloj del visitante
-          stamp.textContent=leido.k===HOY_K?'Señales revisadas hoy — CO'
-                                           :`Señales revisadas el ${enLetras(leido)} — CO`;
+          // Va bajo el radar (dic-2026) y lleva la fecha de la última lectura del
+          // feed, en hora de Bogotá: «en vivo» sin fecha prometería tiempo real.
+          stamp.textContent=`Información en vivo · ${leido.d} de ${MESES[leido.m-1]}`;
         }
 
         if(!u) return;
@@ -455,10 +439,9 @@
            tiene que salir del dato del día. Escrita a mano envejecía en
            silencio: quedó meses diciendo "el 24 de agosto" sin que nada fallara.
            Sale del feed que esta misma función ya pidió — no cuesta una llamada. */
-        pon('pb-pl-amt', u.numero?`PL ${u.numero}`:'PL reciente');
-        pon('pb-pl-who', recorta(titulo||'Lo último que entró al Congreso',95));
-        pon('pb-pl-d', `Radicado el ${enLetras(u.f)} en ${u.camara==='Senado'?'el Senado':'la Cámara'}. `+
-          recorta(cambia||e.afecta||'Un trámite nuevo ya puede anticipar impactos sectoriales.',200));
+        PILDORA.pon('pl', items.slice(0,4).map(x=>({ tipo:'Congreso',
+          fuerte:x.numero?`PL ${x.numero}`:'Proyecto nuevo',
+          resto:`${recorta(tituloPL(x)||'Proyecto recién radicado',90)} · radicado el ${x.f.d} de ${MESES[x.f.m-1]} en ${x.camara==='Senado'?'el Senado':'la Cámara'}` })));
       }).catch(()=>{ /* se queda la maqueta; la portada no depende de esto */ });
 
       /* ─── Las otras señales, bajo demanda ────────────────────────────────
@@ -526,7 +509,7 @@
              quien mira esta pagina es un gremio o una empresa, y lo que le sirve
              es la nota que lo toca a el. La accion de medios le agrega " Colombia"
              a la consulta que no lo diga, asi que el corte es del pais. */
-          req:{action:'medios',query:'gremio empresarial',dias:7},
+          req:{action:'medios',query:'gremios',dias:7},   // «gremio empresarial» devolvía 0 titulares (dic-2026)
           arma(d){
             const x=primero(d,'resultados'); if(!x) return null;
             const f=ymd(x.fecha);
@@ -629,15 +612,35 @@
          Si falla, quedan los textos de maqueta —que no dicen ninguna fecha. */
       pedir(FUENTES.control.req).then(d=>{
         cacheSenal.control = FUENTES.control.arma(d);
-        const x = eligeSancion(d); if(!x) return;
-        const f = ymd(x.fecha), monto = Number(x.monto||0);
-        const quien = (x.sancionado||'').replace(/^[\s—–\-]*$/,'').trim();
-        pon('pb-reg-amt', monto ? '$'+monto.toLocaleString('es-CO') : 'Una sanción');
-        pon('pb-reg-who', recorta(oracion(quien || x.fuente_nombre || 'Regulación · operación',true), 60));
-        const quienImpuso=/^secop/.test(String(x.fuente||''))&&x.descripcion?` impuesta por ${oracion(x.descripcion,true)} y`:'';
-        pon('pb-reg-d', `Sanción${quienImpuso} en firme el ${enLetras(f)}, según ${x.fuente_nombre||'el registro oficial'}. `+
-          'Una decisión así cambia tu operación desde el día en que se publica —y llega a la conversación mucho después.');
+        const x0 = eligeSancion(d); if(!x0) return;
+        /* Rotan solo sanciones a ORGANIZACIONES que ya ocurrieron (mismas dos
+           reglas de eligeSancion): el nombre de una persona natural no va en la
+           portada. Si no hay ninguna organización, queda la primera, como antes. */
+        const orgs=(d.recientes||[]).filter(yaOcurrio).filter(x=>ES_ORG.test(x.sancionado||''));
+        PILDORA.pon('reg', (orgs.length?orgs.slice(0,4):[x0]).map(x=>{
+          const f = ymd(x.fecha), monto = Number(x.monto||0);
+          const quien = (x.sancionado||'').replace(/^[\s—–\-]*$/,'').trim();
+          const impuso=/^secop/.test(String(x.fuente||''))&&x.descripcion?`impuesta por ${oracion(x.descripcion,true)}, `:'';
+          return { tipo:'Sanción',
+            fuerte:(monto?'$'+Math.round(monto).toLocaleString('es-CO')+' · ':'')+recorta(oracion(quien || x.fuente_nombre || 'Sanción registrada',true),44),
+            resto:`${impuso}en firme el ${f.d} de ${MESES[f.m-1]} · ${x.fuente_nombre||'registro oficial'}` }; }));
       }).catch(()=>{});
+
+      /* El carril de prensa: titulares del sector. La consulta a medios cuesta más
+         que las otras, así que se pide solo cuando la píldora se acerca a la
+         pantalla, no al cargar. La misma respuesta deja lista la señal de prensa
+         del radar. Si falla o viene vacía, queda la frase de maqueta. */
+      const pild=document.getElementById('pbPildora');
+      if(pild&&'IntersectionObserver' in window){
+        const cerca=new IntersectionObserver(es=>{ if(!es[0].isIntersecting) return; cerca.disconnect();
+          pedir(FUENTES.headlines.req).then(d=>{
+            if(cacheSenal.headlines===undefined) cacheSenal.headlines=FUENTES.headlines.arma(d);
+            PILDORA.pon('med', (d.resultados||[]).filter(x=>x.titulo&&x.medio).slice(0,4).map(x=>{ const f=ymd(x.fecha);
+              return { tipo:'Prensa', fuerte:recorta(x.medio,30), resto:recorta(x.titulo,110)+(f?` · ${f.d} de ${MESES[f.m-1]}`:'') }; }));
+          }).catch(()=>{});
+        },{rootMargin:'400px'});
+        cerca.observe(pild);
+      }
     })();
 
     // ─── REENVÍO DE TOKEN DE INVITADO (?acceso=) A LA PLATAFORMA ───────────────
@@ -674,22 +677,64 @@
       pon('st-ent',h.entidades); pon('st-ent-l',h.entidades_l);
     }
     const EST_TXT={conectada:'Conectada',parcial:'En parte',sin_fuente:'Por conectar'};
-    const srcCorto=p=>{ const f=p.fuentes||[]; if(!f.length) return '';
-      const nom=f.filter(x=>x.e!=='sin_fuente').map(x=>x.n), vis=nom.slice(0,4);
-      return `<span class="pc-src"><b>Fuentes</b>${esc(vis.join(' · '))}${nom.length>vis.length?' · +'+(nom.length-vis.length):''}</span>`; };
+    /* Categorías en lista (dic-2026): una línea por categoría y el detalle al
+       seleccionar, sin fotos. La lista es un tablist vertical; el panel muestra la
+       cifra, qué reúne y la puerta directa a esa categoría en la plataforma —se
+       prueba de una vez, sin agendar nada—. El diálogo queda para la lista
+       completa de fuentes. */
     (function renderPillars(){
       const el=document.getElementById('pillars');
       const dialog=document.getElementById('categoryDialog');
       if(!el||!dialog) return;
-      el.innerHTML=PILLARS.map((p,i)=>`<button type="button" class="pcard category-card ${p.status}" data-id="${esc(p.id)}" aria-haspopup="dialog" aria-controls="categoryDialog" aria-label="Conocer ${esc(p.name)}">
-        <span class="pc-map" aria-hidden="true" style="background-image:url('imagenes/caudal-${esc(p.id)}.jpg')"></span>
-        <span class="pc-body">
-          <span class="pc-top"><span class="pc-name">${esc(p.name)}</span><span class="pc-status ${p.status==='live'?'s-live':'s-soon'}">${p.status==='live'?'Activa':'En preparación'}</span></span>
-          <span class="pc-desc">${esc(p.desc)}</span>
-          ${srcCorto(p)}
-          <span class="pc-open">Conocer categoría <span aria-hidden="true">＋</span></span>
-        </span>
-      </button>`).join('');
+      const PRONTO=!!document.querySelector('.cta.pronto');      // en «pronto» la plataforma aún no abre
+      const destino=p=>PRONTO?'':(p.href||(p.view?'caudal.html#'+p.view:''));
+      el.className='cats';
+      el.innerHTML=`<div class="cats-list" role="tablist" aria-label="Categorías de Caudal" aria-orientation="vertical">${PILLARS.map((p,i)=>
+        `<button type="button" role="tab" class="cat" id="cat-${esc(p.id)}" data-id="${esc(p.id)}" aria-selected="false" aria-controls="catPanel" tabindex="-1" style="--i:${i}">
+          <span class="cat-k">${String(i+1).padStart(2,'0')}</span><span class="cat-name">${esc(p.name)}</span><span class="cat-n">${esc(p.n||'')}</span>
+        </button>`).join('')}</div>
+        <div class="cats-panel" id="catPanel" role="tabpanel" tabindex="0"></div>`;
+      const lista=el.querySelector('.cats-list'), panel=el.querySelector('.cats-panel'), tabs=[...lista.querySelectorAll('.cat')];
+      const estrecho=matchMedia('(max-width:860px)'), quieto=matchMedia('(prefers-reduced-motion: reduce)');
+      let actual=-1, tocado=false, reloj=0, visible=false;
+      const DUR=5000;
+      function pinta(i){
+        const p=PILLARS[i], f=(p.fuentes||[]).filter(x=>x.e!=='sin_fuente').map(x=>x.n), vis=f.slice(0,4), ir=destino(p);
+        panel.setAttribute('aria-labelledby','cat-'+p.id);
+        panel.innerHTML=`<div class="cp-in">
+          <span class="cp-k">Categoría ${String(i+1).padStart(2,'0')} de ${PILLARS.length} · ${p.status==='live'?'activa':'en preparación'}</span>
+          <h3 class="cp-name">${esc(p.name)}</h3>
+          ${p.n?`<p class="cp-n">${esc(p.n)}<small>${esc(p.unit||'')}</small></p>`:''}
+          <p class="cp-desc">${esc(p.desc)}</p>
+          ${vis.length?`<p class="cp-src"><b>Fuentes</b>${esc(vis.join(' · '))}${f.length>vis.length?' · +'+(f.length-vis.length):''}</p>`:''}
+          <div class="cp-acts">${ir?`<a class="cp-go" href="${esc(ir)}">Abrir esta categoría <span aria-hidden="true">→</span></a>`:''}
+            <button type="button" class="cp-fuentes" data-detalle="${esc(p.id)}">${(p.fuentes||[]).length?`Ver las ${(p.fuentes||[]).length} fuentes`:'Ver el detalle'}</button></div>
+        </div>`;
+      }
+      function sel(i,opt={}){
+        i=(i+PILLARS.length)%PILLARS.length;
+        tabs.forEach((t,k)=>{ const on=k===i; t.classList.toggle('on',on); t.classList.remove('auto'); t.setAttribute('aria-selected',String(on)); t.tabIndex=on?0:-1; });
+        if(estrecho.matches) tabs[i].after(panel); else if(panel.parentNode!==el) el.appendChild(panel);
+        if(i!==actual){ actual=i; pinta(i); }
+        if(opt.foco) tabs[i].focus({preventScroll:true});
+        if(opt.auto){ void tabs[i].offsetWidth; tabs[i].classList.add('auto'); }
+      }
+      const parar=()=>{ tocado=true; clearInterval(reloj); tabs.forEach(t=>t.classList.remove('auto')); };
+      const andar=()=>{ clearInterval(reloj);
+        if(tocado||quieto.matches||estrecho.matches||!visible) return;
+        el.style.setProperty('--cat-dur',DUR+'ms'); sel(actual,{auto:true});
+        reloj=setInterval(()=>{ if(!document.hidden) sel(actual+1,{auto:true}); },DUR); };
+      lista.addEventListener('click',e=>{ const t=e.target.closest('.cat'); if(!t) return; parar(); sel(tabs.indexOf(t)); });
+      lista.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse') return; const t=e.target.closest('.cat'); if(!t||tabs.indexOf(t)===actual) return; parar(); sel(tabs.indexOf(t)); });
+      lista.addEventListener('keydown',e=>{
+        const k={ArrowDown:actual+1,ArrowUp:actual-1,Home:0,End:PILLARS.length-1}[e.key];
+        if(k===undefined) return; e.preventDefault(); parar(); sel(k,{foco:true}); });
+      panel.addEventListener('pointerenter',parar); panel.addEventListener('focusin',parar);
+      estrecho.addEventListener('change',()=>{ const i=actual; actual=-1; sel(i); andar(); });
+      if('IntersectionObserver' in window)
+        new IntersectionObserver(es=>{ visible=es[0].isIntersecting; if(visible) andar(); else clearInterval(reloj); },{threshold:.35}).observe(el);
+      sel(0);
+
       const contexto={
         congreso:'Permite reconstruir el recorrido de una iniciativa: sus antecedentes, quién la impulsa y en qué parte del trámite encuentra obstáculos.',
         regulatorio:'Reúne decisiones de distintas autoridades para reconocer obligaciones, riesgos y criterios que pueden afectar a una organización o a su sector.',
@@ -702,16 +747,14 @@
         territorial:'La Asamblea de Antioquia y el Concejo de Medellín, leídos a diario: proyectos de ordenanza y de acuerdo con su estado y sus ponencias, ordenanzas y acuerdos expedidos, citaciones de control político y las sesiones ya programadas. Entra al mismo chasis que las demás categorías: búsqueda por tema, alerta por perfil y cruce con la Rosa de los Vientos.',
         redes:'Permite identificar qué cuenta oficial y qué vocero corresponde a cada entidad o gremio. La cobertura actual es un directorio verificado.'
       };
-      el.addEventListener('click',e=>{
-        const card=e.target.closest('[data-id]'); if(!card) return;
-        const p=PILLARS.find(x=>x.id===card.dataset.id); if(!p) return;
+      panel.addEventListener('click',e=>{
+        const b=e.target.closest('[data-detalle]'); if(!b) return;
+        const p=PILLARS.find(x=>x.id===b.dataset.detalle); if(!p) return;
         document.getElementById('categoryTitle').textContent=p.name;
         document.getElementById('categoryCopy').textContent=p.desc;
         document.getElementById('categoryStatus').textContent=p.status==='live'?'Categoría activa':'Categoría en preparación';
         const metric=document.getElementById('categoryMetric');
         metric.hidden=!p.n; metric.textContent=p.n ? p.n+' · '+p.unit : '';
-        const photo=document.getElementById('categoryImage');
-        photo.src='imagenes/caudal-'+p.id+'.jpg';
         document.getElementById('categoryNote').textContent=contexto[p.id]||'';
         const src=document.getElementById('categorySources'), f=p.fuentes||[];
         src.hidden=!f.length;
@@ -741,6 +784,6 @@
   </script>
   <script src="caudal-public.js?v=20260914-mi"></script>
   <script src="caudal-ui.js?v=20260905"></script>
-  <script src="caudal-motion.js?v=20261223b"></script>
+  <script src="caudal-motion.js?v=20261224h"></script>
 </body>
 </html>

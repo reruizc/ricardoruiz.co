@@ -477,7 +477,12 @@ let VOCEROS=null, _seq=0;
 async function analizar(q){
   q=(q||'').trim(); if(!q) return;
   const mine=++_seq;
-  history.replaceState(null,'',location.pathname+'?q='+encodeURIComponent(q));
+  /* Del buscador a un análisis hay un nivel: la primera búsqueda suma una
+     entrada al historial, para que el atrás del navegador regrese al buscador;
+     las siguientes la reemplazan, para no recorrer treinta búsquedas. */
+  const _dest=location.pathname+'?q='+encodeURIComponent(q);
+  if(new URLSearchParams(location.search).has('q')) history.replaceState(history.state,'',_dest);
+  else history.pushState({medios:1},'',_dest);
   const inp=$('mq'); if(inp) inp.value=q;
   $('mx-intro').hidden=true;
   $('mx-out').hidden=false;
@@ -545,6 +550,14 @@ function init(){
   VOCEROS=window.CAUDAL_VOCEROS||null;
   const q=(new URLSearchParams(location.search).get('q')||'').trim();
   if(q) analizar(q);
+  addEventListener('popstate',()=>{
+    const q=(new URLSearchParams(location.search).get('q')||'').trim();
+    if(q) return analizar(q);
+    _seq++;                                   // descarta lo que venía en camino
+    if(inp) inp.value='';
+    $('mx-out').hidden=true; $('mx-intro').hidden=false;
+    window.scrollTo({top:0,behavior:'instant'});
+  });
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
 })();

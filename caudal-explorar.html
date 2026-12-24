@@ -7,7 +7,7 @@
 <title>Explorar una organización · Caudal</title>
 <link rel="preconnect" href="https://use.typekit.net" crossorigin />
 <link rel="stylesheet" href="https://use.typekit.net/mfr3kmf.css" />
-<link href="caudal-base.css?v=20261223g" rel="stylesheet" />
+<link href="caudal-base.css?v=20261224" rel="stylesheet" />
 <link rel="stylesheet" href="caudal-ui.css?v=20261223g" />
 <style>
   /* ===== Explorar una organización ===============================
@@ -66,10 +66,9 @@
 
   <nav id="topNav" hidden>
     <div class="e-nav-left">
-      <a href="caudal.html" class="e-btn-back" id="navBack">← Caudal</a>
     </div>
     <div class="cobrand-cluster">
-      <img class="cobrand" src="imagenes/marca/caudal-logo-papel.png" width="623" height="161" alt="Caudal · Cauce" />
+      <a class="cobrand-link" href="caudal.html" aria-label="Inicio de Caudal"><img class="cobrand" src="imagenes/marca/caudal-logo-papel.png" width="623" height="161" alt="Caudal · Cauce" /></a>
       <div class="poweredby">
         <span class="pb-txt">powered by</span>
         <a href="index.html" class="logo-link">
@@ -113,7 +112,7 @@
 
 <!-- Mismo orden que caudal-mi.html: común → shell → página. -->
 <script src="caudal-comun.js?v=20261223f"></script>
-<script src="caudal-base.js?v=20261027"></script>
+<script src="caudal-base.js?v=20261224b"></script>
 <script>
 (function(){
   'use strict';
@@ -153,12 +152,21 @@
     try{ const r=await fetch(DATA_URL); DATA=await r.json(); }
     catch(e){ $('ex-estado').textContent='No pudimos cargar el diccionario de empresas. Recarga la página.'; return; }
     IDX=(DATA.empresas||[]).map(e=>({e, nn:norm(e.n), al:(e.a||[]).map(norm)}));
+    desdeUrl();
+    // El atrás del navegador regresa al nivel anterior: de una empresa al buscador.
+    addEventListener('popstate',desdeUrl);
+  }
+  function desdeUrl(){
     const k=(new URLSearchParams(location.search).get('e')||'').trim();
     const t=(new URLSearchParams(location.search).get('t')||'').trim();
     const e=k&&IDX.find(x=>x.e.k===k);
     if(e) elegir(e.e,{sinUrl:true});
     else if(t){ $('exq').value=t; sinDiccionario(t,{sinUrl:true}); }
-    else $('exq').focus();
+    else{
+      ACTUAL=null; SUG=[]; pintarSug();
+      $('ex-res').hidden=true; $('exq').value=''; $('ex-estado').textContent='';
+      REV++; document.title='Explorar una organización · Caudal'; $('exq').focus();
+    }
   }
 
   /* Coincidencia: primero lo que EMPIEZA por lo escrito (nombre o alias),
@@ -192,9 +200,13 @@
     sinDiccionario(q);
   }
   function url(params){
-    const u=new URL(location.href); ['e','t'].forEach(k=>u.searchParams.delete(k));
+    // La primera empresa suma una entrada al historial (el atrás vuelve al
+    // buscador); cambiar de empresa la reemplaza, para no apilar.
+    const u=new URL(location.href), habia=u.searchParams.has('e')||u.searchParams.has('t');
+    ['e','t'].forEach(k=>u.searchParams.delete(k));
     Object.entries(params).forEach(([k,v])=>u.searchParams.set(k,v));
-    history.replaceState(null,'',u.pathname+u.search);
+    if(habia) history.replaceState(history.state,'',u.pathname+u.search);
+    else history.pushState({ex:1},'',u.pathname+u.search);
   }
 
   function pintarMods(texto, conRosa){
@@ -281,7 +293,6 @@
     $('exgo').onclick=enviar;
   }
 
-  window.CAUDAL_BACK={txt:'← Mi Caudal', href:'caudal-mi.html'};
   window.initHome=function(){ wire(); cargar(); };
   window.loadStats=function(){ /* sin mortandad del Congreso acá */ };
   window.pfLoadList=function(){};
