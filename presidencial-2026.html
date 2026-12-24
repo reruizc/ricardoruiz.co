@@ -303,16 +303,19 @@
     /* candidato: caras en pantalla grande, selector en celular */
     .cand-caras{display:flex;gap:.25rem;flex-wrap:wrap}
     #cand-select{display:none}
-    .cara-btn{font:inherit;display:flex;flex-direction:column;align-items:center;gap:.3rem;width:90px;padding:.5rem .3rem .45rem;border:1.5px solid transparent;border-radius:14px;background:transparent;color:#0d1017;cursor:pointer;transition:background .15s,border-color .15s}
+    .cara-btn{font:inherit;display:flex;flex-direction:column;align-items:center;gap:.35rem;width:98px;padding:.45rem .35rem .45rem;border:1.5px solid transparent;border-radius:14px;background:transparent;color:#0d1017;cursor:pointer;transition:background .15s,border-color .15s}
     .cara-btn:hover{background:rgba(255,250,247,.8)}
     .cara-btn.on{background:#fffaf7;border-color:var(--c)}
-    .cara{position:relative;width:48px;height:48px;border-radius:50%;overflow:hidden;flex-shrink:0;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,#fffaf7);box-shadow:0 0 0 2px #fce8de,0 0 0 4px color-mix(in srgb,var(--c) 45%,transparent)}
-    .cara-btn.on .cara{box-shadow:0 0 0 2px #fffaf7,0 0 0 5px var(--c)}
-    .cara b{font-size:.82rem;font-weight:700;letter-spacing:.02em;color:color-mix(in srgb,var(--c) 70%,#0d1017)}
-    .cara img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%}
+    /* retrato rectangular (pedido de Ricardo: no circular) con una franja del color de la candidatura */
+    .cara{position:relative;width:76px;height:92px;border-radius:9px;overflow:hidden;flex-shrink:0;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 16%,#fffaf7);border-bottom:4px solid var(--c);box-shadow:0 0 0 1px rgba(13,16,23,.14)}
+    .cara-btn.on .cara{box-shadow:0 0 0 2px var(--c)}
+    .cara b{font-size:1.05rem;font-weight:700;letter-spacing:.02em;color:color-mix(in srgb,var(--c) 70%,#0d1017)}
+    .cara img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 15%}
     .cara-nom{font-size:.72rem;font-weight:600;line-height:1.15;text-align:center;min-height:2.3em;display:flex;align-items:center}
     .cara-vot{font-size:.66rem;color:rgba(13,16,23,.62);font-variant-numeric:tabular-nums}
     .chips-tools{width:100%}
+    .fotos-cred{font-size:.66rem;line-height:1.5;color:rgba(13,16,23,.6);margin:0}
+    .fotos-cred a{color:inherit}
     .ver-candidato:not(.niv-pue) .terr-scroll{max-height:545px}
     .cand-row .chip.active .chip-dot{background:#fff}
     .cand-row .chip.active .chip-sub{color:rgba(255,255,255,.85)}
@@ -323,6 +326,7 @@
     }
     @media(max-width:760px){
       .cand-caras .cara-btn{display:none}
+      .fotos-cred{display:none}
       #cand-select{display:block;width:100%}
     }
     @media(max-width:600px){
@@ -445,6 +449,11 @@
           <span class="sub-label">Candidato/a</span>
           <div class="cand-caras" id="cand-chips"></div>
           <select class="dep-select" id="cand-select" aria-label="Candidato o candidata" onchange="setCandidato(this.value)"></select>
+          <p class="fotos-cred" id="fotos-cred">Fotos de Wikimedia Commons:
+            <a href="https://commons.wikimedia.org/wiki/File:Santiago_Botero_Jaramillo.jpg" target="_blank" rel="noopener">Botero</a>, Empresaria Magazine (CC BY 3.0) ·
+            <a href="https://commons.wikimedia.org/wiki/File:Mauricio_Lizcano_2023.jpg" target="_blank" rel="noopener">Lizcano</a>, Presidencia de la República (dominio público) ·
+            <a href="https://commons.wikimedia.org/wiki/File:Miguel_Uribe_Londo%C3%B1o_2025.jpg" target="_blank" rel="noopener">Uribe Londoño</a>, Valora Analitik (CC BY 4.0) ·
+            <a href="https://commons.wikimedia.org/wiki/File:Sondra_Macollins.jpg" target="_blank" rel="noopener">Garvin</a>, Sondra Macollins (CC BY 4.0). Recortadas.</p>
         </div>
         <p class="ver-nota" id="ver-nota"></p>
 
@@ -578,11 +587,26 @@
     const nomZon = z => (_normC(STATE.depCod)==='16' && BOG_LOC[_to2(z?.cod)]) || titleCase(z?.nombre||'');
     const SIN_BARRIO = 'Sin barrio registrado';
     const nomBar = s => s===SIN_BARRIO ? s : titleCase(s).replace(/ (De|Del|La|Las|Los|El|Y) /g, m=>m.toLowerCase()).replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii)\b/g, m=>m.toUpperCase());
-    // Fotos que ya están en el S3 del sitio. Quien no tiene foto sale con sus iniciales.
+    // Fotos: las seis primeras ya estaban en el S3 del sitio. Las otras cuatro son de Wikimedia
+    // Commons con licencia libre (el crédito va en #fotos-cred; CC BY obliga a darlo) y por ahora
+    // se leen de allá: antes de publicar conviene copiarlas al S3. Quien no tiene foto libre
+    // (Matamoros) sale con sus iniciales.
     const FOTO_DIR = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/Fotos-presidenciales/';
+    const WM = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
     const CAND_FOTO = [[/ESPRIELLA/,'espriella.jpg'],[/CEPEDA/,'cepeda.jpg'],[/VALENCIA LASERNA/,'valencia.jpg'],[/FAJARDO/,'fajardo.jpg'],
-      [/CLAUDIA.*LOPEZ/,'lopez.jpg'],[/BARRERAS/,'barreras.jpg']];
-    function candFoto(nombre){ const n=_normN(nombre); const f=CAND_FOTO.find(([re])=>re.test(n)); return f ? FOTO_DIR+f[1] : null; }
+      [/CLAUDIA.*LOPEZ/,'lopez.jpg'],[/BARRERAS/,'barreras.jpg'],
+      [/BOTERO JARAMILLO/, WM+'c/ca/Santiago_Botero_Jaramillo.jpg/330px-Santiago_Botero_Jaramillo.jpg'],
+      [/LIZCANO/,          WM+'4/4e/Mauricio_Lizcano_2023.jpg/330px-Mauricio_Lizcano_2023.jpg'],
+      [/URIBE LONDONO/,    'https://upload.wikimedia.org/wikipedia/commons/9/92/Miguel_Uribe_Londo%C3%B1o_2025.jpg'],
+      [/GARVIN PINTO/,     WM+'d/d8/Sondra_Macollins.jpg/330px-Sondra_Macollins.jpg']];
+    // Una foto que falla se reintenta una vez; si vuelve a fallar quedan las iniciales.
+    function fotoFalla(img){
+      if(img.dataset.r){ img.remove(); return; }
+      img.dataset.r = 1;
+      const u = img.src;
+      setTimeout(()=>{ if(img.isConnected) img.src = u + (u.includes('?')?'&':'?') + 'r=1'; }, 1500);
+    }
+    function candFoto(nombre){ const n=_normN(nombre); const f=CAND_FOTO.find(([re])=>re.test(n)); return f ? (/^https?:/.test(f[1]) ? f[1] : FOTO_DIR+f[1]) : null; }
     function iniciales(nombre){
       const a = String(nombre||'').trim().split(/\s+/)[0]||'', b = shortLast(nombre).split(' ').find(w=>!/^(de|del|la|las|los|y)$/i.test(w))||'';
       return ((a[0]||'')+(b[0]||'')).toUpperCase();
@@ -771,7 +795,7 @@
       const c = STATE.consultas[STATE.activeCons];
       const box = document.getElementById('cand-chips');
       document.getElementById('cand-row').classList.toggle('hidden', !STATE.activeCand);
-      if(!c || !STATE.activeCand){ box.innerHTML=''; return; }
+      if(!c || !STATE.activeCand){ box.innerHTML=''; box._html=''; return; }
       const winnerCol = CONS_COLOR[STATE.activeCons]||'#aaa5a5';
       // orden del territorio activo (en un depto: sus candidatos); si no hay alcance, el nacional
       const scope = (STATE.resumen && STATE.deps) ? getScope() : null;
@@ -792,11 +816,13 @@
         const on = STATE.activeCand===cand.codigo;
         const foto = candFoto(cand.nombre);
         return `<button type="button" class="cara-btn ${on?'on':''}" aria-pressed="${on}" style="--c:${col}" onclick="setCandidato('${cand.codigo}')" title="${_escA(titleCase(cand.nombre))}">
-          <span class="cara"><b>${iniciales(cand.nombre)}</b>${foto?`<img src="${foto}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>
+          <span class="cara"><b>${iniciales(cand.nombre)}</b>${foto?`<img src="${foto}" alt="" loading="lazy" onerror="fotoFalla(this)">`:''}</span>
           <span class="cara-nom">${_escA(shortLast(cand.nombre))}</span>
           <span class="cara-vot">${fmt(cand.votos)}</span>
         </button>`;
       });
+      // el crédito solo acompaña a las fotos que lo piden
+      document.getElementById('fotos-cred').classList.toggle('hidden', !vis.some(c=>/wikimedia/.test(candFoto(c.nombre)||'')));
       const sel = document.getElementById('cand-select');
       sel.innerHTML = cands.map(c=>`<option value="${c.codigo}">${_escA(shortLast(c.nombre))} · ${fmt(c.votos)}</option>`).join('');
       sel.value = STATE.activeCand;
@@ -809,7 +835,10 @@
           ${q && !vis.length ? '<span style="font-size:.72rem;opacity:.6">Sin coincidencias en este territorio</span>' : ''}
         </div>`;
       }
-      box.innerHTML = chips.join('') + extra;
+      // Solo se repinta si cambió algo: renderAll corre varias veces seguidas y cada repintada
+      // volvía a pedir las fotos (y cortaba las que venían en camino).
+      const html = chips.join('') + extra;
+      if(box._html !== html){ box.innerHTML = html; box._html = html; }
       const inp = document.getElementById('chips-q');
       if(inp){
         inp.oninput = e => { _chipsFiltro = e.target.value; const pos = e.target.selectionStart; renderCandChips();
