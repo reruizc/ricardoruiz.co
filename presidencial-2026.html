@@ -587,18 +587,14 @@
     const nomZon = z => (_normC(STATE.depCod)==='16' && BOG_LOC[_to2(z?.cod)]) || titleCase(z?.nombre||'');
     const SIN_BARRIO = 'Sin barrio registrado';
     const nomBar = s => s===SIN_BARRIO ? s : titleCase(s).replace(/ (De|Del|La|Las|Los|El|Y) /g, m=>m.toLowerCase()).replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix|Xi|Xii)\b/g, m=>m.toUpperCase());
-    // Fotos: las seis primeras ya estaban en el S3 del sitio. Las otras cuatro son de Wikimedia
-    // Commons con licencia libre (el crédito va en #fotos-cred; CC BY obliga a darlo) y por ahora
-    // se leen de allá: antes de publicar conviene copiarlas al S3. Quien no tiene foto libre
-    // (Matamoros) sale con sus iniciales.
+    // Fotos en el S3 del sitio (Fotos-presidenciales/). Las cuatro marcadas con `true` vienen de
+    // Wikimedia Commons con licencia libre: son las que piden crédito (#fotos-cred; CC BY lo exige).
+    // Quien no tiene foto libre (Matamoros) sale con sus iniciales.
     const FOTO_DIR = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/Fotos-presidenciales/';
-    const WM = 'https://thumb.wikimedia.org/wikipedia/commons/thumb/';
     const CAND_FOTO = [[/ESPRIELLA/,'espriella.jpg'],[/CEPEDA/,'cepeda.jpg'],[/VALENCIA LASERNA/,'valencia.jpg'],[/FAJARDO/,'fajardo.jpg'],
       [/CLAUDIA.*LOPEZ/,'lopez.jpg'],[/BARRERAS/,'barreras.jpg'],
-      [/BOTERO JARAMILLO/, WM+'c/ca/Santiago_Botero_Jaramillo.jpg/330px-Santiago_Botero_Jaramillo.jpg'],
-      [/LIZCANO/,          WM+'4/4e/Mauricio_Lizcano_2023.jpg/330px-Mauricio_Lizcano_2023.jpg'],
-      [/URIBE LONDONO/,    'https://upload.wikimedia.org/wikipedia/commons/9/92/Miguel_Uribe_Londo%C3%B1o_2025.jpg'],
-      [/GARVIN PINTO/,     WM+'d/d8/Sondra_Macollins.jpg/330px-Sondra_Macollins.jpg']];
+      [/BOTERO JARAMILLO/,'botero.jpg',true],[/LIZCANO/,'lizcano.jpg',true],[/URIBE LONDONO/,'uribe-londono.jpg',true],[/GARVIN PINTO/,'macollins.jpg',true]];
+    const _fotoDe = nombre => { const n=_normN(nombre); return CAND_FOTO.find(([re])=>re.test(n)); };
     // Una foto que falla se reintenta una vez; si vuelve a fallar quedan las iniciales.
     function fotoFalla(img){
       if(img.dataset.r){ img.remove(); return; }
@@ -606,7 +602,7 @@
       const u = img.src;
       setTimeout(()=>{ if(img.isConnected) img.src = u + (u.includes('?')?'&':'?') + 'r=1'; }, 1500);
     }
-    function candFoto(nombre){ const n=_normN(nombre); const f=CAND_FOTO.find(([re])=>re.test(n)); return f ? (/^https?:/.test(f[1]) ? f[1] : FOTO_DIR+f[1]) : null; }
+    function candFoto(nombre){ const f=_fotoDe(nombre); return f ? FOTO_DIR+f[1] : null; }
     function iniciales(nombre){
       const a = String(nombre||'').trim().split(/\s+/)[0]||'', b = shortLast(nombre).split(' ').find(w=>!/^(de|del|la|las|los|y)$/i.test(w))||'';
       return ((a[0]||'')+(b[0]||'')).toUpperCase();
@@ -822,7 +818,7 @@
         </button>`;
       });
       // el crédito solo acompaña a las fotos que lo piden
-      document.getElementById('fotos-cred').classList.toggle('hidden', !vis.some(c=>/wikimedia/.test(candFoto(c.nombre)||'')));
+      document.getElementById('fotos-cred').classList.toggle('hidden', !vis.some(c=>(_fotoDe(c.nombre)||[])[2]));
       const sel = document.getElementById('cand-select');
       sel.innerHTML = cands.map(c=>`<option value="${c.codigo}">${_escA(shortLast(c.nombre))} · ${fmt(c.votos)}</option>`).join('');
       sel.value = STATE.activeCand;
