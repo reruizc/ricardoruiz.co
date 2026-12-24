@@ -262,7 +262,7 @@
     .ctrl-block{display:flex;flex-direction:column;gap:.45rem;min-width:0}
     .ctrl-terr{flex:1 1 260px}
     .ctrl-selects{display:flex;gap:.5rem;flex-wrap:wrap}
-    .seg{display:inline-flex;background:#f4dccf;border-radius:13px;padding:3px;gap:2px;max-width:100%}
+    .seg{display:inline-flex;flex-wrap:wrap;background:#f4dccf;border-radius:13px;padding:3px;gap:2px;max-width:100%}
     .seg button{font:inherit;font-size:.8rem;font-weight:600;line-height:1.1;padding:.55rem 1rem;border:0;border-radius:10px;background:transparent;color:rgba(13,16,23,.72);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
     .seg button:hover{color:#0d1017;background:rgba(255,250,247,.7)}
     .seg button.on{background:#1b3fd0;color:#fff}
@@ -355,9 +355,9 @@
 <link rel="stylesheet" href="claro-rr.css?v=1">
 </head>
 <body class="rr-claro day-mode"><!-- tema-claro v1 -->
-  <!-- ⚠ PILOTO del esquema común de tableros (24-dic-2026). Esta página ya NO es copia del
-       chasis consultas-escr-2026.html: no regenerarla con tools/build-presidencial-escr/build_html.py
-       hasta llevar el esquema al chasis (el script la salta). Detalle en contexto/general/escrutinio-paginas.md. -->
+  <!-- Esquema común de tableros (dic-2026). consultas-escr-2026.html es el CHASIS y las
+       presidencial-{año}.html se GENERAN de él con tools/build-presidencial-escr/build_html.py:
+       los cambios se hacen en el chasis y se regenera. Detalle en contexto/general/escrutinio-paginas.md. -->
   <div class="cursor" id="cursor"></div>
   <div class="cursor-ring" id="cursorRing"></div>
   <div class="bg-layer"></div>
@@ -424,7 +424,7 @@
         <div class="ctrl-bar" id="ctrl-bar">
           <div class="ctrl-block">
             <span class="sub-label">Vuelta</span>
-            <div class="seg" id="cons-chips" role="group" aria-label="Vuelta"></div>
+            <div class="seg" id="cons-chips" role="group" aria-label="Elección"></div>
           </div>
           <div class="ctrl-block">
             <span class="sub-label">Ver por</span>
@@ -513,7 +513,7 @@
         </div>
 
         <div class="endoso-cta">
-          <div class="endoso-cta-text"><b>¿Necesitas descargar esta información?</b><br/>Las tablas completas de cada vuelta, por mesa y por puesto, están en la zona de descargas.</div>
+          <div class="endoso-cta-text"><b>¿Necesitas descargar esta información?</b><br/>Las tablas completas, por mesa y por puesto, están en la zona de descargas.</div>
           <a href="descargas.html" class="endoso-btn">Ir a descargas →</a>
         </div>
         <div class="endoso-cta">
@@ -553,6 +553,9 @@
     const DATA_DIR  = 'pres-escr/2026';
     const LOCAL_DIR = 'Bases de datos/output_presidencial_escr/2026';
     const DATA_V    = '';
+    // ¿Esta elección tiene geo/{dep}.json (comuna y barrio por puesto)? Solo donde el censo de
+    // puestos es del mismo año: los códigos de puesto no son estables entre elecciones.
+    const CON_BARRIOS = true;
     const LOCAL     = new URLSearchParams(location.search).has('local');
     const DATA      = LOCAL ? encodeURI(LOCAL_DIR) : `${S3}/${DATA_DIR}`;
 
@@ -576,7 +579,8 @@
     const DEP_NOMBRE = {'NORTE DE SAN':'Norte de Santander','VALLE':'Valle del Cauca','BOGOTA DC':'Bogotá D.C.','ATLANTICO':'Atlántico',
       'BOLIVAR':'Bolívar','BOYACA':'Boyacá','CAQUETA':'Caquetá','CHOCO':'Chocó','CORDOBA':'Córdoba','GUAINIA':'Guainía','NARINO':'Nariño',
       'QUINDIO':'Quindío','SAN ANDRES':'San Andrés','VAUPES':'Vaupés','CONSULADOS':'Exterior (consulados)'};
-    const nomDep = s => DEP_NOMBRE[_normN(s).replace(/\./g,'')] || titleCase(s);
+    // (algunas fuentes sí traen el nombre completo: «VALLE DEL CAUCA» → las partículas van en minúscula)
+    const nomDep = s => DEP_NOMBRE[_normN(s).replace(/\./g,'')] || titleCase(s).replace(/ (De|Del|La|Las|Los|Y) /g, m=>m.toLowerCase());
     // Bogotá es departamento y municipio a la vez, y la fuente lo escribe distinto en cada archivo.
     const nomMun = m => _normC(STATE.depCod)==='16' ? 'Bogotá D.C.' : titleCase(m?.nombre||'');
     // Bogotá: la zona electoral ES la localidad, pero la fuente solo trae «Zona 11».
@@ -711,6 +715,7 @@
     // Comuna y barrio de cada puesto (geo/{dep}.json, build_geo_pacto.py <clave>). Si no está
     // publicado la página sigue igual, sin el nivel de barrio.
     function getGeo(depCod){
+      if(!CON_BARRIOS) STATE.geo[depCod] = null;
       if(depCod in STATE.geo) return Promise.resolve(STATE.geo[depCod]);
       return fetch(`${DATA}/geo/${_to2(depCod)}.json${DATA_V}`).then(r=>r.ok?r.json():null).catch(()=>null)
         .then(g=>{ STATE.geo[depCod] = g; return g; });
@@ -1991,7 +1996,7 @@
     updateElectoralNav();updateExcelDownloadBtn();
 
     function dismissOrient(){sessionStorage.setItem("orient-ok","1");document.getElementById("orient-overlay").classList.remove("show");}
-    // Piloto del esquema común: la página se lee en vertical (lista primero, mapa después),
+    // Esquema común: la página se lee en vertical (lista primero, mapa después),
     // así que ya no se pide girar el celular. Para volver al aviso, descomentar:
     // if(/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)&&!sessionStorage.getItem("orient-ok")){document.getElementById("orient-overlay").classList.add("show");}
 

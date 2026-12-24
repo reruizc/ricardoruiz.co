@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera presidencial-2018.html y presidencial-2022.html desde el chasis de
+"""Genera presidencial-{2010,2014,2018,2022,2026}.html desde el chasis
 consultas-escr-2026.html.
 
 Mismo patron que los tres tableros territoriales 2023: las paginas son EL MISMO
@@ -7,6 +7,9 @@ archivo salvo un bloque de configuracion. Si tocas la logica del chasis, vuelve
 a correr esto para propagarla.
 
   python3 tools/build-presidencial-escr/build_html.py
+
+Desde dic-2026 el chasis lleva el esquema comun de tableros (barra de controles,
+«Ver por: Territorio | Candidato», lista antes que el mapa, retratos, barrios).
 """
 import os, re, sys
 
@@ -19,12 +22,9 @@ ANIOS = {
     '2018': {'fecha1v': '27 May 2018', 'fecha2v': '17 Jun 2018'},
     '2022': {'fecha1v': '29 May 2022', 'fecha2v': '19 Jun 2022'},
     # 2026: escrutinio de las comisiones (mesa a mesa) + exterior del preconteo. Conserva el
-    # CTA de endoso: aquí sí aplica (compara la presidencial con el Congreso 2026).
-    # ⚠ 24-dic-2026: presidencial-2026.html es el PILOTO del esquema común (barra de controles,
-    # «Ver por: Territorio / Candidato», lista antes que el mapa). Se editó a mano y este script
-    # la salta ('piloto': True) para no devolverla al diseño viejo. Cuando el esquema pase al
-    # chasis, quitar la marca.
-    '2026': {'piloto': True, 'fecha1v': '31 May 2026', 'fecha2v': '21 Jun 2026', 'endoso': True,
+    # CTA de endoso: aquí sí aplica (compara la presidencial con el Congreso 2026). Es la única
+    # con nivel de barrio: su geo/{dep}.json sale del censo de puestos del mismo año.
+    '2026': {'fecha1v': '31 May 2026', 'fecha2v': '21 Jun 2026', 'endoso': True, 'barrios': True,
              'meta': 'Presidencia · 31 May y 21 Jun 2026',
              'fuente': 'Registraduría · Escrutinio de comisiones · exterior del preconteo'},
     # consultas-pacto-2025.html YA NO sale de aquí (oct-2026): es una página propia con
@@ -33,14 +33,23 @@ ANIOS = {
     # build.py pacto2025 y build_geo_pacto.py.
 }
 
+# El CTA de endoso es de 2026 (compara presidencial con Congreso mesa a mesa)
+# y no aplica a un historico. Se corta por coincidencia LITERAL del bloque:
+# un regex .*? con re.S se salta hasta el siguiente </div></div> del archivo
+# y se lleva por delante el contenedor del mapa.
+CTA = """        <div class="endoso-cta">
+          <div class="endoso-cta-text"><b>\u00bfQuieres medir el endoso?</b><br/>Compara la votaci\u00f3n de un candidato presidencial con uno al Congreso mesa por mesa.</div>
+          <a href="endoso-2026.html" class="endoso-btn" id="endoso-cta-btn">Calcular endoso \u2192</a>
+        </div>
+"""
 
-def genera(anio, cfg):
-    src = open(CHASIS, encoding='utf-8').read()
-    pres = 'titulo' not in cfg          # presidencial (1V/2V) o consulta
+
+def subs_para(anio, cfg):
+    """Pares (cadena del chasis, cadena de la página). Cada cadena del chasis debe aparecer UNA vez."""
     titulo = cfg.get('titulo', f'Presidencial {anio}')
     s3 = cfg.get('s3', f'pres-escr/{anio}')
     meta = cfg.get('meta', f'Presidencia · {cfg.get("fecha1v")} y {cfg.get("fecha2v")}')
-    subs = [
+    return [
         # --- identidad de la pagina ---
         ('<title>Consultas Presidenciales 2026 · Escrutinio · Ricardo Ruiz</title>',
          f'<title>{titulo} · Escrutinio · Ricardo Ruiz</title>'),
@@ -50,8 +59,9 @@ def genera(anio, cfg):
          '        <span class="curtain-line"><span class="curtain-word from-right blue">2026</span></span>',
          f'<span class="curtain-line"><span class="curtain-word from-left white">{cfg.get("linea1", "Presidencial")}</span></span>\n'
          f'        <span class="curtain-line"><span class="curtain-word from-right blue">{cfg.get("linea2", anio)}</span></span>'),
-        ('<div class="page-title">Consultas<br/><span>Presidenciales 2026</span></div>',
-         f'<div class="page-title">{cfg.get("pagina", f"Presidencial<br/><span>{anio}</span>")}</div>'),
+        # el título va en UN renglón (pedido de Ricardo, dic-2026)
+        ('<div class="page-title">Consultas <span>Presidenciales 2026</span></div>',
+         f'<div class="page-title">{cfg.get("pagina", f"Presidencial <span>{anio}</span>")}</div>'),
         ('&nbsp;/&nbsp; Consultas Presidenciales · Escrutinio 2026',
          f'&nbsp;/&nbsp; {cfg.get("miga", f"Presidencial · Escrutinio {anio}")}'),
         ('<span class="meta-item">Elección: <b>Consultas · 13 Mar 2026</b></span>',
@@ -68,13 +78,15 @@ def genera(anio, cfg):
         ('<div class="source-badge">Fuente: <b>Registraduría · Escrutinio Definitivo</b></div>',
          f'<div class="source-badge">Fuente: <b>{cfg.get("fuente", "Registraduría · Escrutinio Definitivo")}</b></div>'),
 
-        # --- datos (resumen, deps, dep-{cod} y mesas/{vuelta}-{dep} cuelgan de DATA) ---
+        # --- datos (resumen, deps, dep-{cod}, mesas/{vuelta}-{dep} y geo/{dep} cuelgan de DATA) ---
         ("    const DATA_DIR  = 'consultas';", f"    const DATA_DIR  = '{s3}';"),
         ("    const LOCAL_DIR = 'Bases de datos/output_agregados/consultas';",
          f"    const LOCAL_DIR = 'Bases de datos/output_presidencial_escr/{s3.split('/')[-1]}';"),
         ("    const DATA_V    = '?v=20261008';", "    const DATA_V    = '';"),
+        ("    const CON_BARRIOS = false;", f"    const CON_BARRIOS = {'true' if cfg.get('barrios') else 'false'};"),
 
         # --- las dos vueltas reemplazan a las tres consultas ---
+        # ⚠ Colores ya en la paleta clara (dic-2026): son los que dejó aclarar.py en las páginas.
         ("""    const CONS_COLOR = {
       gran:       '#1866DF',
       frente:     '#3d8b3d',
@@ -86,7 +98,7 @@ def genera(anio, cfg):
       soluciones: 'Consulta de Soluciones',
     };""",
          """    const CONS_COLOR = {
-      '1v': '#0047FF',
+      '1v': '#1b3fd0',
       '2v': '#e0803a',
     };
     const CONS_SHORT = {
@@ -103,12 +115,17 @@ def genera(anio, cfg):
     // de posicion. La leyenda y el mapa siempre leen del mismo sitio, asi que
     // dentro de una vuelta son consistentes.
     const CONS_PALETTE = {
-      '1v': ['#0047FF','#c0392b','#e0803a','#3d8b3d','#7c3aed','#06b6d4','#d9db24','#0d9488','#C8102E','#F7941D','#0067B1','#003580','#64748b'],
-      '2v': ['#0047FF','#c0392b','#e0803a','#3d8b3d','#7c3aed','#06b6d4'],
+      '1v': ['#1b3fd0','#c0392b','#e0803a','#3d8b3d','#7c3aed','#06b6d4','#d9db24','#0d9488','#C8102E','#F7941D','#0067B1','#003580','#888383'],
+      '2v': ['#1b3fd0','#c0392b','#e0803a','#3d8b3d','#7c3aed','#06b6d4'],
     };"""),
     ]
 
-    for a, b in subs:
+
+def genera(anio, cfg):
+    src = open(CHASIS, encoding='utf-8').read()
+    pres = 'titulo' not in cfg          # presidencial (1V/2V) o consulta
+
+    for a, b in subs_para(anio, cfg):
         if src.count(a) != 1:
             sys.exit(f'[{anio}] patron no unico ({src.count(a)}x): {a[:70]!r}')
         src = src.replace(a, b)
@@ -123,21 +140,11 @@ def genera(anio, cfg):
             if f"'{k}':" not in src:
                 sys.exit(f'[{anio}] no quedó la clave {k} en los colores')
 
-    # El CTA de endoso es de 2026 (compara presidencial con Congreso mesa a mesa)
-    # y no aplica a un historico. Se corta por coincidencia LITERAL del bloque:
-    # un regex .*? con re.S se salta hasta el siguiente </div></div> del archivo
-    # y se lleva por delante el contenedor del mapa.
-    cta = """        <div class="endoso-cta">
-          <div class="endoso-cta-text"><b>\u00bfQuieres medir el endoso?</b><br/>Compara la votaci\u00f3n de un candidato presidencial con uno al Congreso mesa por mesa.</div>
-          <a href="endoso-2026.html" class="endoso-btn" id="endoso-cta-btn">Calcular endoso \u2192</a>
-        </div>
-
-"""
-    if src.count(cta) != 1:
+    if src.count(CTA) != 1:
         sys.exit(f'[{anio}] el bloque del CTA de endoso no aparece exactamente una vez')
     quitado = 0 if cfg.get('endoso') else 2
     if quitado:
-        src = src.replace(cta, '')
+        src = src.replace(CTA, '')
 
     # El HTML tiene que quedar balanceado: si no, el contenedor del mapa
     # desaparece y Leaflet falla con "Map container not found".
@@ -153,7 +160,4 @@ def genera(anio, cfg):
 if __name__ == '__main__':
     print('generando desde consultas-escr-2026.html:')
     for anio, cfg in ANIOS.items():
-        if cfg.get('piloto') and '--con-piloto' not in sys.argv:
-            print(f'  presidencial-{anio}.html  (piloto del esquema común: no se regenera; --con-piloto lo fuerza)')
-            continue
         genera(anio, cfg)
