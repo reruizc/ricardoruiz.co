@@ -20,7 +20,11 @@ ANIOS = {
     '2022': {'fecha1v': '29 May 2022', 'fecha2v': '19 Jun 2022'},
     # 2026: escrutinio de las comisiones (mesa a mesa) + exterior del preconteo. Conserva el
     # CTA de endoso: aquí sí aplica (compara la presidencial con el Congreso 2026).
-    '2026': {'fecha1v': '31 May 2026', 'fecha2v': '21 Jun 2026', 'endoso': True,
+    # ⚠ 24-dic-2026: presidencial-2026.html es el PILOTO del esquema común (barra de controles,
+    # «Ver por: Territorio / Candidato», lista antes que el mapa). Se editó a mano y este script
+    # la salta ('piloto': True) para no devolverla al diseño viejo. Cuando el esquema pase al
+    # chasis, quitar la marca.
+    '2026': {'piloto': True, 'fecha1v': '31 May 2026', 'fecha2v': '21 Jun 2026', 'endoso': True,
              'meta': 'Presidencia · 31 May y 21 Jun 2026',
              'fuente': 'Registraduría · Escrutinio de comisiones · exterior del preconteo'},
     # consultas-pacto-2025.html YA NO sale de aquí (oct-2026): es una página propia con
@@ -149,4 +153,7 @@ def genera(anio, cfg):
 if __name__ == '__main__':
     print('generando desde consultas-escr-2026.html:')
     for anio, cfg in ANIOS.items():
+        if cfg.get('piloto') and '--con-piloto' not in sys.argv:
+            print(f'  presidencial-{anio}.html  (piloto del esquema común: no se regenera; --con-piloto lo fuerza)')
+            continue
         genera(anio, cfg)
