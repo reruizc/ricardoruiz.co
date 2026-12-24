@@ -20,11 +20,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="legislativo-base.css" />
+  <link rel="stylesheet" href="legislativo-claro.css?v=1" />
   <!-- mismos estilos y mismo motor de gráficos que policia-abiertos.html -->
-  <link rel="stylesheet" href="ponal-graficos.css?v=20261013" />
+  <link rel="stylesheet" href="ponal-graficos.css?v=20261224" />
+<link rel="stylesheet" href="barra-rr.css?v=11">
+<link rel="stylesheet" href="claro-rr.css?v=1">
 </head>
-<body>
+<body class="rr-claro"><!-- tema-claro v1 -->
   <div class="bg-layer"></div>
   <div class="cursor" id="cursor"></div>
   <div class="cursor-ring" id="cursorRing"></div>
@@ -108,9 +110,9 @@
   </footer>
 
   <script src="legislativo-base.js"></script>
-  <script src="ponal-base.js?v=20261013"></script>
+  <script src="ponal-base.js?v=20261224"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="ponal-graficos.js?v=20261013"></script>
+  <script src="ponal-graficos.js?v=20261224"></script>
   <script>
   /* Un JSON por ciudad desde tools/ponal/build_ciudades_mes.py. El módulo salió
      tal cual de policia-abiertos.html (sección 04): mismas cuentas, mismos
@@ -156,9 +158,9 @@
   const cls=v=>v==null?'gr':v>0?'up':v<0?'dn':'';
   /* color divergente: rojo sube, verde baja; gris si la base es chica (un
      barrio que pasa de 2 a 4 «sube 100%» y no dice nada) */
-  const DIV_UP=['#3b1d1d','#6b2626','#9c3030','#cc3d3d','#f05a4f'], DIV_DN=['#13302a','#1b4d40','#226b57','#2a8a6f','#34b38f'];
+  const DIV_UP=['#3b1d1d','#6b2626','#9c3030','#cc3d3d','#f05a4f'], DIV_DN=['#fef8f4','#1b4d40','#226b57','#2a8a6f','#34b38f'];
   function colorCambio(pct,base){
-    if(pct==null||base<10) return 'rgba(255,255,255,.06)';
+    if(pct==null||base<10) return 'rgba(13,16,23,0.06)';
     const t=Math.min(1,Math.abs(pct)/60), k=Math.min(4,Math.floor(t*5));
     return pct>=0?DIV_UP[k]:DIV_DN[k];
   }
@@ -228,8 +230,8 @@
     const sv=serieDe(D.ciudad)||[], lab=MESES.map(x=>x);
     const y25=D.meses.map((x,k)=>x.startsWith('2025')?sv[k]:null).filter((x,k)=>D.meses[k].startsWith('2025'));
     const y26=MESES.map((_,k)=>{const j=D.meses.indexOf(`2026-${String(k+1).padStart(2,'0')}`);return j>=0?sv[j]:null});
-    lineas('c-ciu-serie',lab,[{name:'2025',color:'rgba(255,255,255,.45)',values:y25,w:2},{name:'2026',color:AMB,values:y26,w:3}],{H:230});
-    leyenda('l-ciu-serie',[['2025','rgba(255,255,255,.45)',1],['2026',AMB,1]]);
+    lineas('c-ciu-serie',lab,[{name:'2025',color:'rgba(13,16,23,0.45)',values:y25,w:2},{name:'2026',color:AMB,values:y26,w:3}],{H:230});
+    leyenda('l-ciu-serie',[['2025','rgba(13,16,23,0.45)',1],['2026',AMB,1]]);
     document.getElementById('t-ciu-serie').textContent=`${D.n} · ${delNom} · 2025 contra 2026`;
     // qué delitos explican el cambio del año corrido
     const contrib=D.delitos.map(d=>{const r=per(D.ciudad[d],P);return {d,dif:r.yp==null?0:r.y-r.yp,r}}).filter(x=>x.dif).sort((a,b)=>Math.abs(b.dif)-Math.abs(a.dif)).slice(0,10);
@@ -244,8 +246,8 @@
     const valsC=filas.map(f=>valorMapa(f.r).v).filter(v=>v!=null), maxC=Math.max(...valsC,1);
     if(oC.layer) oC.m.removeLayer(oC.layer);
     oC.layer=L.geoJSON(gC,{style:(f)=>{const c=D.com_feat[gC.features.indexOf(f)], x=byC[c];
-        if(!x) return {color:'#060810',weight:.8,fillColor:'rgba(255,255,255,.04)',fillOpacity:1};
-        const vm=valorMapa(x.r); return {color:'#060810',weight:.8,fillColor:vm.c||PONAL.color(vm.v,maxC),fillOpacity:.92};},
+        if(!x) return {color:'#fce8de',weight:.8,fillColor:'rgba(13,16,23,0.04)',fillOpacity:1};
+        const vm=valorMapa(x.r); return {color:'#fce8de',weight:.8,fillColor:vm.c||PONAL.color(vm.v,maxC),fillOpacity:.92};},
       onEachFeature:(f,l)=>{const c=D.com_feat[gC.features.indexOf(f)], x=byC[c]; l.bindTooltip(x?tipHtml(x.n,x.r):`<b>${esc(D.com_nom[c]||'')}</b><br>Sin hechos ubicados`,{sticky:true});}}).addTo(oC.m);
     /* Encuadre: Bogotá trae Sumapaz (media ciudad sin denuncias) y Medellín sus
        corregimientos; encuadrar por el bounds real deja el casco urbano diminuto. */
@@ -266,8 +268,8 @@
     if(oB.layer) oB.m.removeLayer(oB.layer);
     const campo=D.geo.bar_campo;
     oB.layer=L.geoJSON(gB,{style:(f)=>{const x=byP[gB.features.indexOf(f)];
-        if(!x) return {color:'rgba(255,255,255,.07)',weight:.4,fillColor:'rgba(255,255,255,.025)',fillOpacity:1};
-        const vm=valorMapa(x.r); return {color:'#060810',weight:.4,fillColor:vm.c||PONAL.color(vm.v,maxB),fillOpacity:.92};},
+        if(!x) return {color:'rgba(13,16,23,0.07)',weight:.4,fillColor:'rgba(13,16,23,0.025)',fillOpacity:1};
+        const vm=valorMapa(x.r); return {color:'#fce8de',weight:.4,fillColor:vm.c||PONAL.color(vm.v,maxB),fillOpacity:.92};},
       onEachFeature:(f,l)=>{const i=gB.features.indexOf(f), x=byP[i]; l._idx=i; l.bindTooltip(x?tipHtml(f.properties[campo]||x.n,x.r,x.k>1?` <span style="opacity:.6">· ${x.k} nombres de la denuncia</span>`:''):`<b>${esc(f.properties[campo]||'')}</b><br>Sin hechos con este nombre de barrio`,{sticky:true});}}).addTo(oB.m);
     encuadrar(oB,bnd);
     const casadosY=bar.filter(b=>b.p>=0).reduce((t,b)=>t+b.r.y,0), todosY=bar.reduce((t,b)=>t+b.r.y,0);
@@ -275,7 +277,7 @@
     // leyenda y nota
     const esCambio=CIU.met==='dmes'||CIU.met==='dytd'||CIU.met==='peso';
     document.getElementById('l-ciu-map').innerHTML=esCambio
-      ?`<span>baja</span>${DIV_DN.slice().reverse().map(c=>`<i style="background:${c}"></i>`).join('')}${DIV_UP.map(c=>`<i style="background:${c}"></i>`).join('')}<span>sube · hasta ±60%</span><span><i style="background:rgba(255,255,255,.06)"></i>base menor a 10 casos</span>`
+      ?`<span>baja</span>${DIV_DN.slice().reverse().map(c=>`<i style="background:${c}"></i>`).join('')}${DIV_UP.map(c=>`<i style="background:${c}"></i>`).join('')}<span>sube · hasta ±60%</span><span><i style="background:rgba(255,250,247,0.7)"></i>base menor a 10 casos</span>`
       :`<span>menos</span>${PONAL.RAMPA.map(c=>`<i style="background:${c}"></i>`).join('')}<span>más casos</span>`;
     document.getElementById('n-ciu-map').innerHTML=`Las ${tipoPl} y los barrios sin color no tienen hechos ubicados en este periodo. ${D.n==='Cúcuta'?'La capa oficial de comunas de Cúcuta no cubre toda la ciudad: 45 barrios de la comuna 6 quedan por fuera del polígono. ':''}${D.rot?'Bogotá va girada 90°, como en el resto del sitio. ':''}Cuando varios nombres de la denuncia caen en el mismo polígono, se suman.`;
     // tabla de comunas
@@ -353,5 +355,6 @@
   })();
   </script>
   <script src="lang.js"></script>
+<script src="barra-rr.js?v=5" defer></script>
 </body>
 </html>

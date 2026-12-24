@@ -19,10 +19,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="legislativo-base.css" />
-  <link rel="stylesheet" href="ponal-graficos.css?v=20261013" />
+  <link rel="stylesheet" href="legislativo-claro.css?v=1" />
+  <link rel="stylesheet" href="ponal-graficos.css?v=20261224" />
+<link rel="stylesheet" href="barra-rr.css?v=11">
+<link rel="stylesheet" href="claro-rr.css?v=1">
 </head>
-<body>
+<body class="rr-claro"><!-- tema-claro v1 -->
   <div class="bg-layer"></div>
   <div class="cursor" id="cursor"></div>
   <div class="cursor-ring" id="cursorRing"></div>
@@ -276,9 +278,9 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
   </footer>
 
   <script src="legislativo-base.js"></script>
-  <script src="ponal-base.js?v=20261013"></script>
+  <script src="ponal-base.js?v=20261224"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="ponal-graficos.js?v=20261013"></script>
+  <script src="ponal-graficos.js?v=20261224"></script>
   <script>
   /* ═════════════════════════ datos ═════════════════════════
      mindefensa.json   ← tools/ponal/build_mindefensa.py (Socrata, agregado)
@@ -389,7 +391,7 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
   }
   /* Quiebre de registro medido mes a mes y por departamento (sep-2026). */
   const QUIEBRE_MOD=PONAL.QUIEBRE_MOD;
-  const MOD_ORDEN=[['Sicariato',RED],['Grupos armados y enfrentamientos','#be185d'],['Riña',AMB],['Atraco',CYA],['Familia o pareja',VIO],['Otras','#475569'],['Por establecer','#334155']];
+  const MOD_ORDEN=[['Sicariato',RED],['Grupos armados y enfrentamientos','#be185d'],['Riña',AMB],['Atraco',CYA],['Familia o pareja',VIO],['Otras','#a7a2a2'],['Por establecer','#334155']];
   ST.modModo='pct';
   function modalidad(){
     const g=document.getElementById('s-mod-geo').value, H=ST.md.homicidio;
@@ -407,7 +409,7 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
     const A=g==='nac'?H.arma_medio:(H.arma_medio_ciudad[g]||{});
     const grp=k=>/FUEGO/.test(k)?'Arma de fuego':/BLANCA|CORTO/.test(k)?'Arma blanca':/CONTUNDENTE/.test(k)?'Contundente':'Otra';
     const AG={}; Object.entries(A).forEach(([k,v])=>{const gg=grp(k); AG[gg]=AG[gg]||{}; anios.forEach(y=>AG[gg][y]=(AG[gg][y]||0)+(+v[y]||0));});
-    const orden=[['Arma de fuego',RED],['Arma blanca',AMB],['Contundente',CYA],['Otra','#64748b']];
+    const orden=[['Arma de fuego',RED],['Arma blanca',AMB],['Contundente',CYA],['Otra','#888383']];
     const sa=orden.filter(([k])=>AG[k]).map(([k,c])=>({name:k,color:c,values:anios.map(y=>{const t=Object.values(AG).reduce((a,o)=>a+(o[y]||0),0);return t?100*(AG[k][y]||0)/t:null})}));
     lineas('c-arma',anios,sa,{pct:true,yMax:100,H:220,partialFrom:ANIO_PARCIAL});
     leyenda('l-arma',orden.filter(([k])=>AG[k]).map(([k,c])=>[k,c,1]));
@@ -449,8 +451,8 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
       L.push({name:'Cinco tipos de hurto juntos',color:BLU,dash:'5 4',w:1.6,values:anios.map(a=>{let t=0,f=0;HT.forEach(k=>{const x=(AA[k]||{})[a];if(x){t+=Object.values(x).reduce((s,v)=>s+v,0);f+=x.fuego||0}});return t?100*f/t:null})});
       L.push({name:'Hurto de motos con arma de fuego',color:CYA,dash:'2 3',w:1.6,values:anios.map(a=>pct('hurto_motos',a))});
     }
-    barrasLineas('c-arm',anios,{name:'Armas de fuego incautadas',color:'rgba(255,255,255,.22)',values:bars},L,{partial:[ANIO_PARCIAL]});
-    leyenda('l-arm',[['Armas incautadas (barras, eje izquierdo)','rgba(255,255,255,.3)'],...L.map(s=>[s.name+' (eje derecho)',s.color,1])]);
+    barrasLineas('c-arm',anios,{name:'Armas de fuego incautadas',color:'rgba(13,16,23,0.22)',values:bars},L,{partial:[ANIO_PARCIAL]});
+    leyenda('l-arm',[['Armas incautadas (barras, eje izquierdo)','rgba(13,16,23,0.3)'],...L.map(s=>[s.name+' (eje derecho)',s.color,1])]);
     const cl=Object.entries(A.clase).map(([k,v])=>({l:nice(k),v:(v['2025']||{}).s||0})).filter(x=>x.v).sort((a,b)=>b.v-a.v).slice(0,10);
     barrasH('b-arm-clase',cl,{c:'#94a3b8'});
     barrasH('b-arm-dep',A.depto_2025.slice(0,12).map(x=>({l:nice(x.d),v:x.n})),{c:'#94a3b8'});
@@ -482,8 +484,8 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
     barrasH('b-capcond',(L||[]).slice(0,15).map(x=>({l:x.k.replace(/^ART[IÍ]CULO\s*/i,'Art. ').replace(/\s+/g,' '),v:x.n,full:x.k})));
     const G=C.genero, GE=C.grupo_etario, aa=rango(2010,2026);
     const gk=Object.keys(G).sort((a,b)=>aa.reduce((s,y)=>s+((G[b][y]||{}).c||0),0)-aa.reduce((s,y)=>s+((G[a][y]||{}).c||0),0)).slice(0,3);
-    apiladas('c-capgen',aa,gk.map((k,i)=>({name:nice(k),color:[BLU,'#f472b6','#64748b'][i],values:aa.map(y=>(G[k][y]||{}).c||0)})),{pct:true,H:190,partial:[ANIO_PARCIAL]});
-    leyenda('l-capgen',gk.map((k,i)=>[nice(k),[BLU,'#f472b6','#64748b'][i]]));
+    apiladas('c-capgen',aa,gk.map((k,i)=>({name:nice(k),color:[BLU,'#f472b6','#888383'][i],values:aa.map(y=>(G[k][y]||{}).c||0)})),{pct:true,H:190,partial:[ANIO_PARCIAL]});
+    leyenda('l-capgen',gk.map((k,i)=>[nice(k),[BLU,'#f472b6','#888383'][i]]));
     const ek=Object.keys(GE).sort((a,b)=>aa.reduce((s,y)=>s+((GE[b][y]||{}).c||0),0)-aa.reduce((s,y)=>s+((GE[a][y]||{}).c||0),0)).slice(0,4);
     apiladas('c-capeta',aa,ek.map((k,i)=>({name:nice(k),color:PAL[i],values:aa.map(y=>(GE[k][y]||{}).c||0)})),{pct:true,H:190,partial:[ANIO_PARCIAL]});
     leyenda('l-capeta',ek.map((k,i)=>[nice(k),PAL[i]]));
@@ -541,7 +543,7 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
     if(capa) map.removeLayer(capa);
     PONAL.avisarSinMatch(ST.geo.features.map(f=>f.properties.name),res);
     const fv=v=>modo==='tasa'?(v==null?'—':v.toFixed(1).replace('.',',')):nf(v);
-    capa=L.geoJSON(ST.geo,{style:f=>{const d=res(f.properties.name),v=val[d];return{color:'#060810',weight:.8,fillColor:PONAL.color(v,max),fillOpacity:.9}},
+    capa=L.geoJSON(ST.geo,{style:f=>{const d=res(f.properties.name),v=val[d];return{color:'#fce8de',weight:.8,fillColor:PONAL.color(v,max),fillOpacity:.9}},
       onEachFeature:(f,l)=>{const d=res(f.properties.name);l.bindTooltip(`<b>${(pob.deptos[d]||{}).n||f.properties.name}</b><br>${ind.n} ${anio}${anio===ANIO_PARCIAL?' (ene-ago)':''}<br>${fv(val[d])}${modo==='tasa'?(ind.mujeres?' por 100.000 mujeres':' por 100.000 hab.'):''}`,{sticky:true})}}).addTo(map);
     if(!_bounds){ _bounds=capa.getBounds(); setTimeout(reencuadrar,0);
       if(window.ResizeObserver){ let w=0; _ro=new ResizeObserver(es=>{const nw=Math.round(es[0].contentRect.width); if(nw&&nw!==w){w=nw;reencuadrar()}}); _ro.observe(document.getElementById('map')); } }
@@ -626,5 +628,6 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
   })();
   </script>
   <script src="lang.js"></script>
+<script src="barra-rr.js?v=5" defer></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 """aclarar.py — pasa una página oscura del sitio a la identidad clara (dic-2026).
 
 Uso:  python3 tools/rediseno-claro/aclarar.py dia|invertir|c360 archivo [...]
+      python3 tools/rediseno-claro/aclarar.py css origen.css [destino.css]
 
 Parte SIEMPRE de la versión de git (`git show REF:archivo`, REF = variable
 BASE o HEAD) para poder repetirse mientras se ajusta. Una página ya publicada
@@ -13,6 +14,10 @@ con la marca `tema-claro` no se vuelve a convertir.
             casi negros, textos casi blancos) y se respetan los colores de dato.
   c360      Candidato 360 (.css, .html o .js): su paleta de papel verde pasa a
             la del sitio; los colores con significado no se tocan.
+  css       Una hoja compartida oscura. Con destino, la original no se toca:
+            así nació `legislativo-claro.css` de `legislativo-base.css`, que
+            siguen usando las páginas todavía oscuras (Mi Congreso, Ley de
+            Rescate…). Si cambia la base, hay que volver a generar la clara.
 """
 import colorsys, os, pathlib, re, subprocess, sys
 
@@ -21,6 +26,10 @@ BASE = os.environ.get('BASE', 'HEAD')
 MARCA = '<!-- tema-claro v1 -->'
 V_CLARO, V_BARRA_CSS, V_BARRA_JS = '1', '11', '5'
 V_C360 = '20261223'
+# hojas compartidas: la página convertida deja la oscura y enlaza la clara
+HOJAS_CLARAS = {'legislativo-base.css': 'legislativo-claro.css?v=1'}
+# hojas y scripts convertidos en su sitio: se les sube la versión
+V_SUBIR = {'ponal-graficos.css': '20261224', 'ponal-graficos.js': '20261224', 'ponal-base.js': '20261224'}
 
 PAPEL, TARJ, TINTA, SUAVE = (252, 232, 222), (255, 250, 247), (13, 16, 23), (90, 85, 88)
 AZUL = (27, 63, 208)
@@ -275,6 +284,18 @@ def convertir_c360(archivo):
     (RAIZ / archivo).write_text(t)
     print('  %-40s c360  (%d → %d bytes)' % (archivo, len(orig), len(t)))
 
+def convertir_css(origen, destino=None):
+    orig = subprocess.run(['git', 'show', '%s:%s' % (BASE, origen)], cwd=RAIZ, capture_output=True, text=True, check=True).stdout
+    if 'tema-claro' in orig:
+        print('  ya convertida en git, se deja:', origen); return
+    nota = '/* tema-claro v1 · %s. La conversión la hizo tools/rediseno-claro/aclarar.py */\n' % (
+        'GENERADA desde %s: no editar a mano, volver a generar' % origen if destino else 'paleta del sitio (dic-2026)')
+    t = nota + paleta(invertir(orig))
+    piel = pathlib.Path(__file__).with_name((destino or origen).replace('-claro', '').replace('.css', '-piel.css'))
+    if piel.exists(): t += piel.read_text()
+    (RAIZ / (destino or origen)).write_text(t)
+    print('  %-34s css → %s  (%d → %d bytes)' % (origen, destino or origen, len(orig), len(t)))
+
 def convertir(modo, archivo):
     if modo == 'c360': return convertir_c360(archivo)
     orig = subprocess.run(['git', 'show', '%s:%s' % (BASE, archivo)], cwd=RAIZ, capture_output=True, text=True, check=True).stdout
@@ -282,10 +303,16 @@ def convertir(modo, archivo):
         print('  ya convertida en git, se deja:', archivo); return
     t = modo_dia(invertir(orig)) if modo == 'dia' else paleta(invertir(orig))
     t = enlazar(t, modo == 'dia')
+    for vieja, nueva in HOJAS_CLARAS.items():
+        t = re.sub(re.escape(vieja) + r'(\?v=[\w-]+)?', nueva, t)
+    for f, v in V_SUBIR.items():
+        t = re.sub(re.escape(f) + r'\?v=[\w-]+', '%s?v=%s' % (f, v), t)
     (RAIZ / archivo).write_text(t)
     print('  %-34s %s  (%d → %d bytes)' % (archivo, modo, len(orig), len(t)))
 
 if __name__ == '__main__':
+    if len(sys.argv) >= 3 and sys.argv[1] == 'css':
+        convertir_css(*sys.argv[2:4]); sys.exit()
     if len(sys.argv) < 3 or sys.argv[1] not in ('dia', 'invertir', 'c360'):
         sys.exit(__doc__)
     for f in sys.argv[2:]: convertir(sys.argv[1], f)

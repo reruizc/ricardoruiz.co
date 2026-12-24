@@ -7,8 +7,8 @@
    Depende de legislativo-base.js (esc) y ponal-base.js (PONAL.BASE).
    Se carga después del <body> (crea el tooltip si falta). */
 const DATA_V='20260930';
-const AMB='#e0a03a', RED='#d1584e', BLU='#3d6fff', GRN='#4ade80', CYA='#22d3ee', VIO='#a78bfa', GRY='rgba(255,255,255,.35)';
-const PAL=['#e0a03a','#d1584e','#3d6fff','#22d3ee','#a78bfa','#4ade80','#f472b6','#94a3b8'];
+const AMB='#c47d0e', RED='#c43d32', BLU='#1b3fd0', GRN='#168a4a', CYA='#0e8fa8', VIO='#6d4fc4', GRY='rgba(13,16,23,.4)';   /* tonos para papel claro (dic-2026) */
+const PAL=['#c47d0e','#c43d32','#1b3fd0','#0e8fa8','#6d4fc4','#168a4a','#c9357f','#64748b'];
 const nf=n=>n==null||isNaN(n)?'—':Math.round(n).toLocaleString('es-CO');
 const pf=(n,d=1)=>n==null||isNaN(n)?'—':n.toFixed(d).replace('.',',')+'%';
 const nice=s=>String(s||'').toLowerCase().replace(/(^|\s|\/|\()([a-záéíóúñü])/g,(m,a,b)=>a+b.toUpperCase());
@@ -70,8 +70,8 @@ function lineas(id,labels,series,opts={}){
   let s=`<svg viewBox="0 0 ${W} ${H}">`+ejeY(max,H,P,W,fy);
   const paso=Math.ceil(labels.length/14);
   labels.forEach((l,i)=>{ if(i%paso===0||i===labels.length-1) s+=`<text x="${xs[i]}" y="${H-8}" text-anchor="middle">${l}</text>`; });
-  if(opts.partialFrom!=null){ const i=labels.indexOf(opts.partialFrom); if(i>=0) s+=`<rect x="${xs[i]-(xs[1]-xs[0])/2}" y="${P.t}" width="${W-P.r-xs[i]+(xs[1]-xs[0])/2}" height="${H-P.t-P.b}" fill="rgba(255,255,255,.035)"/>`; }
-  s+=`<line class="gl" x1="0" x2="0" y1="${P.t}" y2="${H-P.b}" stroke="rgba(255,255,255,.25)" style="display:none"/>`;
+  if(opts.partialFrom!=null){ const i=labels.indexOf(opts.partialFrom); if(i>=0) s+=`<rect x="${xs[i]-(xs[1]-xs[0])/2}" y="${P.t}" width="${W-P.r-xs[i]+(xs[1]-xs[0])/2}" height="${H-P.t-P.b}" fill="rgba(13,16,23,.045)"/>`; }
+  s+=`<line class="gl" x1="0" x2="0" y1="${P.t}" y2="${H-P.b}" stroke="rgba(13,16,23,.3)" style="display:none"/>`;
   series.forEach(se=>{
     let d='',on=false;
     se.values.forEach((v,i)=>{ if(v==null){on=false;return} d+=(on?'L':'M')+xs[i].toFixed(1)+','+y(v).toFixed(1); on=true; });
@@ -102,7 +102,7 @@ function apiladas(id,labels,series,opts={}){
     });
     if(i%Math.ceil(labels.length/16)===0||i===labels.length-1) s+=`<text x="${xs[i]}" y="${H-8}" text-anchor="middle">${l}</text>`;
   });
-  s+=`<line class="gl" x1="0" x2="0" y1="${P.t}" y2="${H-P.b}" stroke="rgba(255,255,255,.18)" style="display:none"/></svg>`;
+  s+=`<line class="gl" x1="0" x2="0" y1="${P.t}" y2="${H-P.b}" stroke="rgba(13,16,23,.25)" style="display:none"/></svg>`;
   el.innerHTML=s;
   const tx=labels.map((l,i)=>`<b>${l}</b> · total ${nf(tot[i])}<br>`+series.filter(se=>se.values[i]).map(se=>`<span style="color:${se.color}">■</span> ${se.name}: ${nf(se.values[i])} (${pf(tot[i]?100*se.values[i]/tot[i]:0)})`).join('<br>'));
   hoverCols(el,el.querySelector('svg'),xs,tx);
@@ -124,7 +124,7 @@ function barrasLineas(id,labels,barras,lineasS,opts={}){
     }
     if(i%Math.ceil(labels.length/17)===0||i===labels.length-1) s+=`<text x="${xs[i]}" y="${H-8}" text-anchor="middle">${l}${opts.partial&&opts.partial.includes(l)?'*':''}</text>`;
   });
-  s+=`<line class="gl" x1="0" x2="0" y1="${P.t}" y2="${H-P.b}" stroke="rgba(255,255,255,.2)" style="display:none"/>`;
+  s+=`<line class="gl" x1="0" x2="0" y1="${P.t}" y2="${H-P.b}" stroke="rgba(13,16,23,.28)" style="display:none"/>`;
   lineasS.forEach(se=>{
     let d='',on=false;
     se.values.forEach((v,i)=>{ if(v==null){on=false;return} d+=(on?'L':'M')+xs[i].toFixed(1)+','+yp(v).toFixed(1); on=true; });

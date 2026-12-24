@@ -79,11 +79,11 @@
   }
 
   /* Escala secuencial para el coropletas. Ámbar→rojo: es la paleta de
-     "intensidad" del sitio y se lee bien sobre el fondo #060810 (el azul
-     está tomado por lo electoral). */
-  const RAMPA=['#1d2233','#3a2f2a','#6b4a22','#a4681c','#d4791a','#e8933a','#f2b25e'];
+     "intensidad" del sitio (el azul está tomado por lo electoral). Desde el
+     estilo claro (dic-2026) va de pálido a oscuro: sobre papel, más casos = más tinta. */
+  const RAMPA=['#f7e3cf','#f4cf9f','#eeb062','#e08e2c','#c46d14','#9a520e','#6e3a0a'];
   function color(v,max){
-    if(!v) return 'rgba(255,255,255,.05)';
+    if(!v) return 'rgba(13,16,23,.05)';
     /* raíz cuadrada, no lineal: el delito se concentra tanto en Bogotá que
        una escala lineal deja el resto del país en un solo tono */
     const t=Math.min(1,Math.sqrt(v/Math.max(1,max)));
@@ -123,7 +123,7 @@
     const el=document.getElementById('sec-bar'); if(!el) return;
     if(!document.getElementById('ponal-sec-css')){
       const st=document.createElement('style'); st.id='ponal-sec-css';
-      st.textContent='.sec-back.actual{background:rgba(74,222,128,.14);border-color:#4ade80;color:var(--white);pointer-events:none}'+
+      st.textContent='.sec-back.actual{background:#0d1017;border-color:#0d1017;color:#fff;pointer-events:none}'+
         /* en el teléfono, cinco botones apilados ocupaban 172 px: van en una tira que se desliza */
         '@media(max-width:640px){#sec-bar{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:.2rem}#sec-bar::-webkit-scrollbar{display:none}#sec-bar .sec-back{white-space:nowrap;flex:0 0 auto}}';
       document.head.appendChild(st);
