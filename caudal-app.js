@@ -1711,6 +1711,7 @@
     modalCard.querySelectorAll('.gac-click').forEach(el=>el.onclick=()=>analizarGaceta(el.dataset.key,el.dataset.tipo));
     modalCard.querySelectorAll('.vn-head').forEach(el=>el.onclick=()=>toggleNominal(+el.dataset.vni,el));
     modalCard.querySelectorAll('.aut-clk').forEach(el=>el.onclick=()=>abrirCongresista(el.dataset.nombre));
+    if(window.CaudalFondo) CaudalFondo.montar(modalCard,f);   // ficha nueva, solo los leídos a fondo
   }
 
   // expande una votación → lista nominal por congresista, agrupada por voto
