@@ -310,7 +310,11 @@ async function cerrarSesion() {
    nivel sale de la corporación y del censo del territorio, no se escoge.
    Antes el modal vendía tres planes (Esencial · Con escucha · Completo) que el
    worker no distinguía. Ahora hay un producto con todo adentro, la escucha de
-   redes como añadido aparte y el acompañamiento por cotización.
+   redes como añadido aparte (dos planes fijos, los mismos en cualquier nivel)
+   y el acompañamiento por cotización.
+   ⚠️ El nivel tiene `id` (estable: lo que se guarda y la llave del link de
+   pago) y `num` (el número que se muestra, por orden de precio). En pantalla
+   va siempre `num`; al worker y a los links, `id`.
    Tres salidas además de pagar: la prueba gratis (una por cuenta, sin
    escucha), el acompañamiento y el WhatsApp con la candidatura en el mensaje. */
 function candidaturaParaPrecio() {
@@ -332,6 +336,10 @@ function candidaturaParaPrecio() {
 }
 const CORP_PRECIO = { jal: 'Junta Administradora Local', concejo: 'Concejo', alcaldia: 'Alcaldía', asamblea: 'Asamblea', gobernacion: 'Gobernación' };
 function linkDePago(llave) { const l = SESSION.planes?.links?.[llave]; return typeof l === 'string' && l ? l : ''; }
+/* «básica, + $500.000 al mes, o ampliada, + $1.000.000 al mes»: los dos planes de la tabla. */
+function textoEscucha(P) { return (P.ESCUCHA_PLANES || []).map(p => `${escHtml(p.nombre.replace(/^Escucha /, ''))}, + ${P.cop(p.mensual)} al mes`).join(', o ') || `+ ${P.cop(P.precioEscucha())} al mes`; }
+/* El número visible del nivel; una tabla vieja guardada en el navegador solo trae el id. */
+const numNivel = n => n.num || n.id;
 function abrirPaywall(motivo) {
   const modal = $('c360Paywall'), P = window.C360Precios; if (!modal || !P) return;
   const cand = candidaturaParaPrecio(), conCuenta = Boolean(SESSION.token);
@@ -348,16 +356,16 @@ function abrirPaywall(motivo) {
   if (cand) {
     const n = P.nivel(cand.nivel), acordado = SESSION.precioAcordado, enOferta = !acordado && P.campanaEnOferta();   /* con precio acordado solo hay mes a mes */
     const hasta = new Date(P.CAMPANA_HASTA + 'T12:00:00-05:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' });
-    cuerpo = `<p class="c360-nivel"><b>${escHtml([CORP_PRECIO[cand.corp], cand.lugar].filter(Boolean).join(' de '))}</b>${acordado ? ' · precio acordado contigo' : ` · nivel ${n.id}, ${escHtml(n.nombre.toLowerCase())}`}</p>`
+    cuerpo = `<p class="c360-nivel"><b>${escHtml([CORP_PRECIO[cand.corp], cand.lugar].filter(Boolean).join(' de '))}</b>${acordado ? ' · precio acordado contigo' : ` · nivel ${numNivel(n)}, ${escHtml(n.nombre.toLowerCase())}`}</p>`
       + `<div class="c360-plan-grid${enOferta ? ' dos' : ' uno'}">`
       + `<div class="c360-plan"><h3>Mes a mes</h3><div class="c360-plan-precio">${P.cop(acordado || n.mensual)}<small> al mes</small></div><p>${SESSION.planes?.cobro ? 'Se renueva solo. Lo cancelas cuando quieras' : 'Sin permanencia: lo cancelas cuando quieras'} y el acceso sigue hasta el final del mes pagado.</p>${boton('mensual', 'Pagar mes a mes')}</div>`
       + (enOferta ? `<div class="c360-plan destacado"><h3>Campaña completa</h3><div class="c360-plan-precio">${P.cop(n.campana)}<small> un solo pago</small></div><p>Pagas ocho meses y lo usas hasta el día de la elección, el ${hasta}.</p>${boton('campana', 'Pagar la campaña completa')}</div>` : '')
       + `</div>`
-      + `<p class="c360-anadido"><b>Escucha de redes, aparte: + ${P.cop(P.precioEscucha(n.id))} al mes.</b> ${escHtml(P.ESCUCHA_INCLUYE)} Se suma desde el panel de escucha cuando tu acceso esté activo.</p>`;
+      + `<p class="c360-anadido"><b>Escucha de redes, aparte: ${textoEscucha(P)}.</b> ${escHtml(P.ESCUCHA_INCLUYE)} Escoges el plan cuando tu acceso esté activo.</p>`;
   } else {
     cuerpo = `<table class="c360-niveles"><thead><tr><th>Nivel</th><th>Para quién</th><th>Al mes</th><th>Campaña completa</th></tr></thead><tbody>`
-      + P.NIVELES.map(n => `<tr><td><b>${n.id} · ${escHtml(n.nombre)}</b></td><td>${escHtml(n.quien)}</td><td>${P.cop(n.mensual)}</td><td>${P.cop(n.campana)}</td></tr>`).join('')
-      + `</tbody></table><p class="c360-anadido"><b>Escucha de redes, aparte:</b> ${P.cop(P.ESCUCHA[1])} al mes en los niveles 1 y 2, y ${P.cop(P.ESCUCHA[3])} en los niveles 3 y 4.</p>`;
+      + P.NIVELES.map(n => `<tr><td><b>${numNivel(n)} · ${escHtml(n.nombre)}</b></td><td>${escHtml(n.quien)}</td><td>${P.cop(n.mensual)}</td><td>${P.cop(n.campana)}</td></tr>`).join('')
+      + `</tbody></table><p class="c360-anadido"><b>Escucha de redes, aparte:</b> ${textoEscucha(P)}, en cualquier nivel.</p>`;
   }
   cuerpo += `<details class="c360-incluye"${cand ? '' : ' open'}><summary>Qué incluye, en todos los niveles</summary><ul class="c360-lista">${P.INCLUYE.map(i => `<li>${escHtml(i)}</li>`).join('')}</ul></details>`;
   $('c360PaywallPlanes').innerHTML = cuerpo;
@@ -739,7 +747,7 @@ function aplicarGate() {
       + (SESSION.vinculo && C360Cand.libre() ? ` <a href="${PAGINA}?cand=${C360Cand.libre()}">Agregar otra candidatura</a>.` : '');
     else if (SESSION.vinculo) intro.innerHTML = `Tu cuenta está vinculada a <b>${escHtml(vinculoDescripcion())}</b>. Cualquiera de las dos rutas abre esa candidatura; para cambiarla escribe a <a href="mailto:${escHtml(SESSION.soporte)}">${escHtml(SESSION.soporte)}</a>.`;
     /* Pagó un nivel menor al de su candidatura (el worker compara lo pagado con el vínculo). */
-    if (!PRUEBAS && SESSION.vinculo && SESSION.nivel && SESSION.nivel.cubre === false && window.C360Precios) intro.innerHTML += ` <b>Tu pago cubre el nivel ${SESSION.nivel.pagado} (${escHtml(C360Precios.nivel(SESSION.nivel.pagado).nombre)}) y esta candidatura es de nivel ${SESSION.nivel.necesario} (${escHtml(C360Precios.nivel(SESSION.nivel.necesario).nombre)}).</b> <a href="${escHtml(C360Precios.whatsapp({ tema: 'pago', nivel: SESSION.nivel.necesario }))}" target="_blank" rel="noopener">Escríbenos para ajustarlo</a>.`;
+    if (!PRUEBAS && SESSION.vinculo && SESSION.nivel && SESSION.nivel.cubre === false && window.C360Precios) intro.innerHTML += ` <b>Tu pago cubre el nivel ${numNivel(C360Precios.nivel(SESSION.nivel.pagado))} (${escHtml(C360Precios.nivel(SESSION.nivel.pagado).nombre)}) y esta candidatura es de nivel ${numNivel(C360Precios.nivel(SESSION.nivel.necesario))} (${escHtml(C360Precios.nivel(SESSION.nivel.necesario).nombre)}).</b> <a href="${escHtml(C360Precios.whatsapp({ tema: 'pago', nivel: SESSION.nivel.necesario }))}" target="_blank" rel="noopener">Escríbenos para ajustarlo</a>.`;
     intro.classList.toggle('hidden', !PRUEBAS && !SESSION.vinculo && !((SESSION.acceso || window.C360Cand?.lista.length) && window.C360Cand?.varias()));
     intro.classList.toggle('is-pruebas', PRUEBAS);
   }

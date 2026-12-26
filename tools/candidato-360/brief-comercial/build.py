@@ -19,7 +19,7 @@ dos dibujados a mano en el mismo estilo (assets/candidato-360/brief/*.svg).
 Identidad: la de Candidato 360 (papel, azul noche, verde azulado, coral), no
 el sistema visual v2 oscuro del sitio. Helvetica Neue del repo; Syne solo en
 el nombre. Los precios salen de candidato-360-precios.js, la ÚNICA tabla de
-precios del producto (13-dic-2026): cuatro niveles con todo el tablero, la
+precios del producto (13-dic-2026; 24-dic: cinco niveles y dos planes de escucha): niveles con todo el tablero, la
 escucha de redes como añadido y el acompañamiento por cotización. Este script
 la lee con Node, así que el PDF no puede decir otra cifra que la plataforma.
 
@@ -46,12 +46,13 @@ FECHA = f"{_MESES[_hoy.month - 1].capitalize()} de {_hoy.year}"
 
 # ── Precios: la tabla única del producto, leída de candidato-360-precios.js ──
 _P = json.loads(subprocess.run(
-    ["node", "-e", "const P=require('./candidato-360-precios.js');console.log(JSON.stringify({niveles:P.NIVELES,escucha:P.ESCUCHA,prueba:P.PRUEBA_DIAS}))"],
+    ["node", "-e", "const P=require('./candidato-360-precios.js');console.log(JSON.stringify({niveles:P.NIVELES,escucha:P.ESCUCHA_PLANES,prueba:P.PRUEBA_DIAS}))"],
     cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 cop = lambda n: "$" + f"{int(n):,}".replace(",", ".")
 NIVELES = _P["niveles"]
 DESDE = cop(NIVELES[0]["mensual"])
-ESCUCHA_A, ESCUCHA_B = cop(_P["escucha"]["1"]), cop(_P["escucha"]["3"])
+# Dos planes fijos, los mismos en cualquier nivel (24-dic-2026): básica y ampliada.
+ESCUCHA_A, ESCUCHA_B = (cop(p["mensual"]) for p in _P["escucha"])
 PRUEBA_DIAS = _P["prueba"]
 IMG = lambda n: f"file://{ROOT}/assets/candidato-360/{n}"
 
@@ -209,7 +210,7 @@ def ventajas_html():
 
 
 def precios_html():
-    filas = "".join(f"<tr><td><b>{n['id']} · {n['nombre']}</b><br><span class=\"quien\">{n['quien']}</span></td><td>{cop(n['mensual'])}</td><td>{cop(n['campana'])}</td></tr>" for n in NIVELES)
+    filas = "".join(f"<tr><td><b>{n['num']} · {n['nombre']}</b><br><span class=\"quien\">{n['quien']}</span></td><td>{cop(n['mensual'])}</td><td>{cop(n['campana'])}</td></tr>" for n in NIVELES)
     return f'<table class="tabla-precios"><thead><tr><th>Nivel y para quién</th><th>Al mes</th><th>Campaña completa</th></tr></thead><tbody>{filas}</tbody></table>'
 
 
@@ -316,7 +317,7 @@ HTML_DOC = f"""<!doctype html><html lang="es"><head><meta charset="utf-8"><style
       {precios_html()}
       <div class="formas">
         <div class="forma"><b>Campaña completa</b><em>Pagas ocho meses</em><p>Un solo pago y lo usas hasta el día de la elección, el 31 de octubre de 2027.</p></div>
-        <div class="forma star"><b>Escucha de redes</b><em>Añadido aparte</em><p>Las cuatro redes, una vez al día: + {ESCUCHA_A} al mes (niveles 1 y 2) o + {ESCUCHA_B} (3 y 4).</p></div>
+        <div class="forma star"><b>Escucha de redes</b><em>Añadido aparte</em><p>Las cuatro redes, todos los días, en dos planes: básica, + {ESCUCHA_A} al mes, o ampliada, + {ESCUCHA_B} al mes. El mismo precio en cualquier nivel.</p></div>
         <div class="forma"><b>Acompañamiento</b><em>Por cotización</em><p>Ricardo o alguien de su equipo revisa tu tablero contigo. Cupo limitado.</p></div>
       </div>
       

@@ -5,9 +5,9 @@
    la página de Planes y el worker leen de aquí. Si cambia un precio se cambia
    en este archivo y en ningún otro.
 
-   El catálogo (decisión de Ricardo, 13-dic-2026):
+   El catálogo (decisión de Ricardo, 13-dic-2026; concejos y escucha, 24-dic-2026):
      · Candidato 360   todo el tablero, por NIVEL (corporación + censo del territorio)
-     · Escucha de redes  añadido aparte: es lo único que cuesta plata por cuenta
+     · Escucha de redes  añadido aparte, en dos planes fijos que escoge el cliente
      · Acompañamiento  Ricardo o alguien de su equipo, por cotización
 
    El nivel no se escoge: se calcula con la corporación y el censo electoral
@@ -22,21 +22,65 @@
 (function (raiz) {
   'use strict';
 
-  const VERSION = '2027-01';
-  /* Precios en pesos colombianos, por mes, IVA incluido. Se revisan cada enero. */
+  const VERSION = '2027-01b';
+  /* Precios en pesos colombianos, por mes, IVA incluido. Se revisan cada enero.
+
+     ⚠️ `id` y `num` NO son lo mismo, y no se pueden volver a igualar:
+       · `id`  es la llave estable. Va en lo que ya está guardado (pago.nivel del
+               registro de acceso, `nivel` de cada candidatura con cobro
+               automático), en las llaves de los links de pago (n2_mensual) y en
+               la referencia de Wompi (c360n2). NUNCA se renumera: cambiarle el
+               significado a un id le cambia lo que pagó a quien ya pagó.
+       · `num` es el número que ve la persona («Nivel 3 · Ciudad») y el orden
+               por precio. Toda comparación «pagó menos de lo que necesita» va
+               por `cubre()`, que mira `num`; comparar ids está mal.
+     El nivel de 330.000 nació el 24-dic-2026 entre el 1 y el 2: por eso lleva
+     id 5 y num 2. La lista va ordenada por precio (la prueba lo exige). */
   const NIVELES = [
-    { id: 1, nombre: 'Local', mensual: 220000, campana: 1760000,
+    { id: 1, num: 1, nombre: 'Local', mensual: 220000, campana: 1760000,
       quien: 'Junta Administradora Local, concejo de un municipio con menos de 100.000 votantes o alcaldía de un municipio con menos de 25.000.' },
-    { id: 2, nombre: 'Ciudad', mensual: 880000, campana: 7040000,
-      quien: 'Concejo de una ciudad con 100.000 votantes o más, asamblea departamental o alcaldía de un municipio de 25.000 a 100.000.' },
-    { id: 3, nombre: 'Alcaldía y gobernación', mensual: 2200000, campana: 17600000,
+    { id: 5, num: 2, nombre: 'Ciudad intermedia', mensual: 330000, campana: 2640000,
+      quien: 'Concejo de una ciudad con 100.000 votantes o más, distinta de Bogotá, Medellín, Cali, Barranquilla y Cartagena.' },
+    { id: 2, num: 3, nombre: 'Ciudad', mensual: 880000, campana: 7040000,
+      quien: 'Concejo de Bogotá, Medellín, Cali, Barranquilla o Cartagena, asamblea departamental o alcaldía de un municipio de 25.000 a 100.000.' },
+    { id: 3, num: 4, nombre: 'Alcaldía y gobernación', mensual: 2200000, campana: 17600000,
       quien: 'Alcaldía de una ciudad de 100.000 a 500.000 votantes o gobernación de un departamento con menos de un millón.' },
-    { id: 4, nombre: 'Mayor', mensual: 4400000, campana: 35200000,
+    { id: 4, num: 5, nombre: 'Mayor', mensual: 4400000, campana: 35200000,
       quien: 'Alcaldía de Bogotá, Medellín, Cali, Barranquilla, Cartagena, Cúcuta o Bucaramanga, o gobernación de un departamento con un millón de votantes o más.' },
   ];
-  /* La escucha es un añadido por cuenta. En los niveles 3 y 4 el tope de lectura
-     es el doble. */
-  const ESCUCHA = { 1: 330000, 2: 330000, 3: 660000, 4: 660000 };
+  /* Las cinco ciudades cuyo concejo sigue en el nivel Ciudad (decisión de
+     Ricardo, 24-dic-2026), por código electoral: Bogotá, Medellín, Cali,
+     Barranquilla y Cartagena. Cúcuta y Bucaramanga también pasan de 500.000
+     votantes pero NO están: su concejo es Ciudad intermedia. */
+  const CIUDADES_PRINCIPALES = [['16', '001'], ['01', '001'], ['31', '001'], ['03', '001'], ['05', '001']];
+  /* La escucha de redes: dos planes fijos que escoge el cliente y que valen para
+     cualquier nivel (decisión de Ricardo, 24-dic-2026). Antes era un añadido
+     atado al nivel: 330.000 en los niveles 1 y 2 y 660.000 en el 3 y el 4.
+     `llave` es la del link de pago. ⚠️ `incluye` y `limites` del plan ampliado
+     son una PROPUESTA: el recolector (tools/candidato-360/escucha) todavía lee
+     a todas las cuentas igual, una vez al día. Ver candidato-360.md. */
+  const ESCUCHA_PLANES = [
+    { id: 'basica', llave: 'escucha_basica', nombre: 'Escucha básica', mensual: 500000,
+      resumen: 'Las cuatro redes una vez al día, con los comentarios clasificados.',
+      incluye: [
+        'X, Instagram, TikTok y Facebook: una lectura al día',
+        'Hasta tres temas de campaña, además de tus propias cuentas',
+        'Lo que se dice: qué se publica, quién te menciona y qué cuentas te amplifican',
+        'Lo que se siente: los comentarios de las publicaciones con más reacción y de las tuyas, clasificados a favor, en contra, neutro o ataque',
+      ],
+      limites: { lecturasDia: 1, temas: 3, publicacionesConComentarios: 3, comentariosPorPublicacion: 30 } },
+    { id: 'ampliada', llave: 'escucha_ampliada', nombre: 'Escucha ampliada', mensual: 1000000,
+      resumen: 'Dos lecturas al día y el doble de comentarios leídos.',
+      incluye: [
+        'Todo lo de la escucha básica',
+        'Dos lecturas al día en vez de una',
+        'El doble de comentarios leídos por publicación, para una lectura más firme de lo que se siente',
+      ],
+      limites: { lecturasDia: 2, temas: 3, publicacionesConComentarios: 3, comentariosPorPublicacion: 60 } },
+  ];
+  /* Compatibilidad: una copia vieja de candidato-360.js que el navegador tenga
+     guardada todavía lee ESCUCHA[nivel]. Quitar en febrero de 2027. */
+  const ESCUCHA = Object.fromEntries(NIVELES.map(n => [n.id, ESCUCHA_PLANES[0].mensual]));
   /* «Campaña completa» = ocho mensualidades, cubre hasta el día de la elección. */
   const CAMPANA_HASTA = '2027-10-31';
   const CAMPANA_OFERTA_HASTA = '2027-02-28';
@@ -57,7 +101,7 @@
     'Briefing en tu correo cada tres días',
     'Candi, tu guía dentro de la plataforma',
   ];
-  const ESCUCHA_INCLUYE = 'X, Instagram, TikTok y Facebook una vez al día: qué se dice de ti y de tus temas, quién lo dice y cómo lo reciben (a favor, en contra, neutro).';
+  const ESCUCHA_INCLUYE = 'X, Instagram, TikTok y Facebook todos los días: qué se dice de ti y de tus temas, quién lo dice y cómo lo reciben (a favor, en contra, neutro).';
   const ACOMPANAMIENTO = 'Ricardo o alguien de su equipo revisa tu tablero contigo: brief escrito a mano y sesión de estrategia. Se cotiza aparte y tiene cupo limitado.';
 
   /* TRAMOS:INICIO · generado por tools/candidato-360/precios/build_tramos.py (censo 2026) */
@@ -93,24 +137,30 @@ const TRAMOS = {
     if (!a) return false;
     return nombres.some(n => { const b = n.replace(/ D ?C$/, '').trim(); return a === b || a.endsWith(' DE ' + b) || b.endsWith(' DE ' + a); });
   }
-  /* Tramo de censo del municipio: 1 (menos de 25.000) a 4 (más de 500.000).
-     Con código electoral se va a la fija; con nombre, se exige que el
-     departamento no contradiga (hay 17 nombres repetidos con un municipio
-     pequeño de otro departamento: Armenia, Florencia, Granada…). Ante la duda,
-     el tramo más bajo. */
-  function tramoMunicipio({ dep, mun, munCod } = {}) {
+  /* La fila de TRAMOS del municipio, o null si no está (menos de 25.000
+     votantes) o no se puede saber cuál es. Con código electoral se va a la
+     fija; con nombre, se exige que el departamento no contradiga (hay 17
+     nombres repetidos con un municipio pequeño de otro departamento: Armenia,
+     Florencia, Granada…). Ante la duda, null: el tramo más bajo. */
+  function filaMunicipio({ dep, mun, munCod } = {}) {
     const d = /^\d+$/.test(String(dep == null ? '' : dep).trim()) ? dosDigitos(dep) : '';
     const m = tresDigitos(munCod);
-    if (d && m) { const f = TRAMOS.municipios.find(x => x[0] === d && x[1] === m); return f ? f[2] : 1; }
+    if (d && m) return TRAMOS.municipios.find(x => x[0] === d && x[1] === m) || null;
     const candidatos = TRAMOS.municipios.filter(x => mismoNombre(mun, x[3]));
-    if (!candidatos.length) return 1;
+    if (!candidatos.length) return null;
     const conDep = candidatos.filter(x => mismoDepartamento(dep, x[0]) === true);
-    if (conDep.length) return conDep[0][2];
+    if (conDep.length) return conDep[0];
     /* Sin departamento que confirme: solo vale si el nombre no es de los repetidos. */
     const sinContradecir = candidatos.filter(x => mismoDepartamento(dep, x[0]) !== false);
-    if (sinContradecir.length === 1 && !AMBIGUOS.has(norm(mun).replace(/ D ?C$/, '').trim())) return sinContradecir[0][2];
-    return 1;
+    if (sinContradecir.length === 1 && !AMBIGUOS.has(norm(mun).replace(/ D ?C$/, '').trim())) return sinContradecir[0];
+    return null;
   }
+  /* Tramo de censo del municipio: 1 (menos de 25.000) a 4 (más de 500.000). */
+  function tramoMunicipio(o) { const f = filaMunicipio(o); return f ? f[2] : 1; }
+  /* ¿Es una de las cinco ciudades principales? Misma búsqueda y mismas
+     salvaguardas del tramo: un nombre que no casa no es ninguna de las cinco. */
+  const esPrincipal = f => Boolean(f) && CIUDADES_PRINCIPALES.some(c => c[0] === f[0] && c[1] === f[1]);
+  function esCiudadPrincipal(o) { return esPrincipal(filaMunicipio(o)); }
   /* Nombres de la tabla que también llevan municipios pequeños de otro
      departamento (TRAMOS.ambiguos, generado). Sin departamento no se sabe cuál es. */
   const AMBIGUOS = new Set(TRAMOS.ambiguos || []);
@@ -144,8 +194,10 @@ const TRAMOS = {
       dep = dep || t.dep; munCod = munCod || t.munCod;
     }
     if (corp === 'gobernacion') return departamentoGrande(dep) ? 4 : 3;
-    const tramo = tramoMunicipio({ dep, mun, munCod });
-    if (corp === 'concejo') return tramo >= 3 ? 2 : 1;
+    const fila = filaMunicipio({ dep, mun, munCod }), tramo = fila ? fila[2] : 1;
+    /* Concejo: las cinco principales, Ciudad (id 2); las demás ciudades de
+       100.000 votantes o más, Ciudad intermedia (id 5); el resto, Local. */
+    if (corp === 'concejo') return tramo >= 3 ? (esPrincipal(fila) ? 2 : 5) : 1;
     if (corp === 'alcaldia') return tramo;
     return 1;
   }
@@ -153,22 +205,31 @@ const TRAMOS = {
   const PISO_POR_CORP = { jal: 1, concejo: 1, asamblea: 2, alcaldia: 1, gobernacion: 3 };
 
   const nivel = id => NIVELES.find(n => n.id === Number(id)) || NIVELES[0];
+  /* El id del nivel más caro: es el que se le anota a un precio acordado. */
+  const NIVEL_MAYOR = NIVELES[NIVELES.length - 1].id;
+  /* ¿Lo pagado (id) alcanza para lo que la candidatura necesita (id)? Por
+     orden de precio, no por id: el 5 vale menos que el 2. */
+  const cubre = (idPagado, idNecesario) => nivel(idPagado).num >= nivel(idNecesario).num;
   const cop = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-CO');
   /* Lo que se paga: `ciclo` es 'mensual' o 'campana'. La escucha siempre es mensual. */
   function precio(idNivel, ciclo = 'mensual') { const n = nivel(idNivel); return ciclo === 'campana' ? n.campana : n.mensual; }
-  const precioEscucha = idNivel => ESCUCHA[nivel(idNivel).id];
+  /* El plan de escucha por su id ('basica' | 'ampliada'). Lo que no sea un
+     plan —un número de nivel de una copia vieja, nada— es el básico. */
+  const planEscucha = id => ESCUCHA_PLANES.find(p => p.id === id) || ESCUCHA_PLANES[0];
+  const precioEscucha = id => planEscucha(id).mensual;
   function descuentoVolumen(candidaturas) { const v = VOLUMEN.find(x => Number(candidaturas) >= x.desde); return v ? v.descuento : 0; }
   const campanaEnOferta = (hoy = new Date()) => hoy <= new Date(CAMPANA_OFERTA_HASTA + 'T23:59:59-05:00');
-  /* La llave de cada link de pago: n2_mensual, n2_campana, escucha_a (niveles 1 y 2), escucha_b (3 y 4). */
+  /* La llave de cada link de pago: n2_mensual, n2_campana (con el id, no con el
+     número visible), escucha_basica y escucha_ampliada. */
   const llavePlan = (idNivel, ciclo) => `n${nivel(idNivel).id}_${ciclo === 'campana' ? 'campana' : 'mensual'}`;
-  const llaveEscucha = idNivel => (nivel(idNivel).id <= 2 ? 'escucha_a' : 'escucha_b');
+  const llaveEscucha = id => planEscucha(id).llave;
 
   /* WhatsApp con el mensaje armado, para que no haya que preguntar de qué
      candidatura se trata. `tema`: 'pregunta' | 'acompanamiento' | 'pago' | 'volumen'. */
   function whatsapp({ tema = 'pregunta', corp = '', lugar = '', nivel: idNivel = 0, nombre = '' } = {}) {
     const CORP = { jal: 'Junta Administradora Local', concejo: 'Concejo', alcaldia: 'Alcaldía', asamblea: 'Asamblea', gobernacion: 'Gobernación' }[corp] || '';
     const cand = [CORP, lugar].filter(Boolean).join(' de ');
-    const nv = idNivel ? ` (nivel ${nivel(idNivel).id} · ${nivel(idNivel).nombre})` : '';
+    const nv = idNivel ? ` (nivel ${nivel(idNivel).num} · ${nivel(idNivel).nombre})` : '';
     const detalle = [nombre && `Soy ${nombre}.`, cand && `Mi candidatura es ${cand}${nv}.`].filter(Boolean).join(' ');
     const abre = {
       pregunta: 'Hola, tengo una pregunta sobre Candidato 360.',
@@ -180,10 +241,10 @@ const TRAMOS = {
   }
 
   const API = {
-    VERSION, NIVELES, ESCUCHA, INCLUYE, ESCUCHA_INCLUYE, ACOMPANAMIENTO, VOLUMEN, PISO_POR_CORP,
+    VERSION, NIVELES, NIVEL_MAYOR, CIUDADES_PRINCIPALES, ESCUCHA_PLANES, ESCUCHA, INCLUYE, ESCUCHA_INCLUYE, ACOMPANAMIENTO, VOLUMEN, PISO_POR_CORP,
     CAMPANA_HASTA, CAMPANA_OFERTA_HASTA, PRUEBA_DIAS, WHATSAPP, SOPORTE, TRAMOS,
-    nivel, nivelDe, tramoMunicipio, departamentoGrande, territorioDeSlugs,
-    precio, precioEscucha, descuentoVolumen, campanaEnOferta, llavePlan, llaveEscucha, cop, whatsapp,
+    nivel, cubre, nivelDe, tramoMunicipio, esCiudadPrincipal, departamentoGrande, territorioDeSlugs,
+    precio, planEscucha, precioEscucha, descuentoVolumen, campanaEnOferta, llavePlan, llaveEscucha, cop, whatsapp,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else raiz.C360Precios = API;
