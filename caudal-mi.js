@@ -223,6 +223,7 @@ function hoyRumbos(){
    escribe un tema arriba, la tarjeta abre con esa búsqueda hecha. */
 const MODULOS=[
   {id:'congreso',    n:'Congreso y órgano legislativo',      s:'Proyectos, leyes y quién los empuja',   q:t=>t?'caudal-congreso.html?q='+t:'caudal-congreso.html'},
+  {id:'exigencias', img:'congreso', n:'Qué le exige el Congreso', s:'Obligaciones y plazos en trámite. Por ahora: telefonía, EPS y banca', q:()=>'caudal-exigencias.html'},
   {id:'regulatorio', n:'Superintendencias y comisiones',     s:'Actos y sanciones de los reguladores',  q:t=>t?'caudal.html?q='+t+'#regulatorio':'caudal.html#regulatorio'},
   {id:'medios',      n:'Medios nacionales y regionales',     s:'Ritmo y focos de la cobertura',          q:t=>t?'caudal-medios.html?q='+t:'caudal-medios.html'},
   {id:'datos',       n:'Datos abiertos y contratación',      s:'SECOP II en vivo',                       q:t=>t?'caudal-contratacion.html?q='+t:'caudal-contratacion.html'},
@@ -237,7 +238,7 @@ function modsPintar(){
   const box=$('hoy-modulos'); if(!box) return;
   const inp=$('hoy-mod-in'), v=(inp&&inp.value||'').trim(), t=encodeURIComponent(v);
   const grid=$('hoy-mod-grid'); if(!grid) return;
-  grid.innerHTML=MODULOS.map(m=>`<a class="hoy-mod" data-mod="${m.id}" href="${m.q(t)}" style="background-image:url('imagenes/caudal-${m.id}.jpg')">
+  grid.innerHTML=MODULOS.map(m=>`<a class="hoy-mod" data-mod="${m.id}" href="${m.q(t)}" style="background-image:url('imagenes/caudal-${m.img||m.id}.jpg')">
     <span class="hoy-mod-n">${esc(m.n)}</span><span class="hoy-mod-s">${v&&m.id!=='territorial'?'Buscar «'+esc(v)+'»':esc(m.s)}</span></a>`).join('');
   grid.querySelectorAll('[data-mod]').forEach(a=>a.addEventListener('click',ctxGuardar));
 }

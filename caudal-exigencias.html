@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Qué le exige el Congreso · Caudal</title>
+<link rel="preconnect" href="https://use.typekit.net" crossorigin />
+<link rel="stylesheet" href="https://use.typekit.net/mfr3kmf.css" />
+<link href="caudal-base.css?v=20261224g" rel="stylesheet" />
+<link rel="stylesheet" href="caudal-ui.css?v=20261224b" />
+<link rel="stylesheet" href="caudal-exigencias.css?v=20261225" />
+<style>
+  #view-exigencias{max-width:1240px;margin:0 auto}
+  #exig{padding:1.2rem 0 4rem; --papel:#eee}
+  #exig .filtros{top:46px; z-index:4}          /* debajo de la barra de Caudal, que es fija */
+  #exig .pry{scroll-margin-top:200px}
+  /* el panel vive dentro de <main>: al abrirse, main pasa por encima de la barra */
+  body.ex-abierto #app{position:relative; z-index:500}
+  #exig .velo{z-index:10} #exig .hoja{z-index:11}
+  @media(max-width:900px){#exig .filtros{position:static}}
+  .ex-elige{display:flex;flex-wrap:wrap;gap:.7rem 1rem;align-items:center;margin:1.2rem 0 0;font-size:1.05rem;color:#686868}
+  .ex-elige select{font:inherit;font-size:1.1rem;color:#262626;background:#fff;border:1px solid #cfcbc2;border-radius:99px;padding:.55rem 1.1rem;max-width:100%}
+  .ex-elige select:hover{border-color:#008074}
+  .ex-nota{font-size:1rem;color:#686868;margin:.7rem 0 0;max-width:70ch;line-height:1.5}
+  .ex-estado{font-size:1.15rem;color:#4a4a4a;padding:3rem 0}
+</style>
+</head>
+<body class="caudal-app">
+  <a class="skip-link" href="#app">Saltar al contenido</a>
+  <div class="cur" id="cur"></div><div class="cur-ring" id="curRing"></div>
+
+  <div class="gate" id="gate">
+    <div class="gate-text">Verificando acceso</div>
+    <div class="gate-bar"></div>
+  </div>
+
+  <nav id="topNav" hidden>
+    <div class="e-nav-left">
+      <span class="priv-badge">Privado</span>
+      <button class="e-btn-logout" id="navLogout" type="button">Salir</button>
+    </div>
+    <div class="cobrand-cluster">
+      <a class="cobrand-link" href="caudal.html" aria-label="Inicio de Caudal"><img class="cobrand" src="imagenes/marca/caudal-logo-papel.png" width="623" height="161" alt="Caudal · Cauce" /></a>
+      <div class="poweredby">
+        <span class="pb-txt">powered by</span>
+        <a href="index.html" class="logo-link">
+          <svg class="logo-bars rr-simbolo" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M3 3V21"/><path d="M11 3V14"/><path d="M19 3V7"/><path class="rr-alt" d="M19 17V21"/></svg>
+          <span class="logo-text">Ricardo Ruiz</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap" id="app" tabindex="-1" hidden>
+    <div id="view-exigencias">
+      <a class="pill-back" href="caudal-mi.html">Volver a Mi Caudal</a>
+      <div class="ex-elige"><label for="ex-tipo">Leer como</label><select id="ex-tipo"></select></div>
+      <p class="ex-nota" id="ex-nota" hidden></p>
+      <div id="exig"><p class="ex-estado" id="ex-estado" role="status">Cargando los proyectos…</p></div>
+      <div id="ex-muro"></div>
+    </div>
+    <div class="foot">
+      Caudal · una alianza entre <a href="index.html">RicardoRuiz.co</a> (tecnología y automatización) y <a href="https://cauce.co/" target="_blank" rel="noopener">Cauce</a> (asesoría en asuntos públicos y regulatorios).<br />
+      Análisis asistido por IA sobre datos oficiales. Borrador; el criterio experto es del analista.
+    </div>
+  </main>
+
+<script src="caudal-comun.js?v=20261223f"></script>
+<script>window.CAUDAL_VISTA_INICIAL='exigencias';</script>
+<script src="caudal-base.js?v=20261224d"></script>
+<script src="caudal-exigencias.js?v=20261225"></script>
+<script>
+/* Qué le exige el Congreso · la empresa del perfil decide el tipo de obligado.
+   Los datos salen de POST /caudal/exigencias (worker rr-auth), que recorta ahí
+   mismo lo que no se paga. En localhost se lee el archivo que deja
+   build_exigencias.py, salvo que se pida el worker con ?api=<url>.
+   Publicados desde el 25-dic-2026: operador móvil, EPS y banco. El resto espera revisión. */
+(function(){
+'use strict';
+window.initHome=window.initHome||function(){}; window.loadStats=window.loadStats||function(){}; reveal();
+const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname), Q=new URLSearchParams(location.search);
+const API=LOCAL&&Q.get('api')?Q.get('api'):'https://rr-auth.reruizc.workers.dev';
+const ARCHIVO=LOCAL&&!Q.get('api')?'Bases%20de%20datos/leyes-senado/dist/exigencias.json':'';
+const $=id=>document.getElementById(id);
+const fold=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+let tipo=Q.get('tipo')||'', cliente=null, X=null, turno=0;
+try{ cliente=JSON.parse(sessionStorage.getItem('caudal-ctx')||'null'); }catch(e){}
+
+/* Mismo contrato que el worker, para trabajar sin él en el computador. */
+async function delArchivo(t){
+  X=X||await (await fetch(ARCHIVO)).json();
+  const de=n=>{ const k=X.empresas[fold(n)]; return X.vistas[k]?k:null; };
+  let suyo=cliente?de(cliente.nombre):null;
+  if(!suyo&&cliente&&!X.empresas[fold(cliente.nombre)]){ const v={}; (cliente.nombres||[]).forEach(n=>{ const k=de(n); if(k) v[k]=(v[k]||0)+1; }); suyo=(Object.entries(v).sort((a,b)=>b[1]-a[1])[0]||[null])[0]; }
+  const elegido=X.vistas[t]?t:suyo, r={ok:true,acceso:true,corte:X.corte,orden:X.orden.map(id=>({id,nombre:X.vistas[id].nombre})),suyo,tipo:elegido};
+  if(!elegido) return r;
+  const v=X.vistas[elegido], o=v.proyectos.flatMap(p=>p.obl);
+  return Object.assign(r,{vista:v,proyectos:X.proyectos,resto:[],totales:{p:v.proyectos.length,o:o.length,z:o.filter(x=>x.plazo).length}});
+}
+async function delWorker(t){
+  const tk=localStorage.getItem('rr-token'), acc=(Q.get('acceso')||'').trim();
+  const r=await fetch(API+'/caudal/exigencias',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},tk?{Authorization:'Bearer '+tk}:{}),
+    body:JSON.stringify(Object.assign({tipo:t||undefined},cliente?{nombre:cliente.nombre,nombres:cliente.nombres}:{},acc?{_guest:acc}:{}))});
+  if(r.status===404||r.status===503) return {preparacion:true};
+  const d=await r.json(); if(!r.ok||!d.ok) throw new Error(d.detalle||''); return d;
+}
+function pintar(d){
+  const v=d.vista, suyo=cliente&&cliente.nombre&&d.suyo===d.tipo;
+  exigPintar($('exig'),{quien:suyo?cliente.nombre:v.quien, corte:d.corte, frentes:v.frentes, proyectos:v.proyectos.map(p=>Object.assign({},d.proyectos[p.id],p)),
+    fuera:v.fuera, tarjetas:v.tarjetas, tabla:v.tabla, reloj:v.reloj||[], reloj_sub:v.reloj_sub, movidas:v.movidas, auto:v.auto, totales:d.totales});
+  $('ex-muro').innerHTML=d.resto.length?muroLista(d.resto,c=>`<div class="sanc"><b>${esc(c)}</b></div>`,'proyecto','proyectos','Qué le exige el Congreso'):'';
+  $('ex-nota').hidden=!(cliente&&cliente.nombre);
+  if(cliente&&cliente.nombre) $('ex-nota').textContent=suyo?`${cliente.nombre} se lee como «${v.nombre}». Si no corresponde, cámbialo arriba.`:`Estás viendo «${v.nombre}», no a ${cliente.nombre}.`;
+}
+const avisa=t=>{ $('exig').innerHTML='<p class="ex-estado" role="status"></p>'; $('exig').firstChild.textContent=t; $('ex-muro').innerHTML=''; };
+async function abrir(t){
+  const yo=++turno; let d;
+  try{ d=await (ARCHIVO?delArchivo(t):delWorker(t)); }
+  catch(e){ if(yo===turno) avisa(e instanceof TypeError||e instanceof SyntaxError||!e.message?'No pudimos cargar los proyectos. Revisa tu conexión y recarga la página.':e.message); return; }
+  if(yo!==turno) return;
+  if(d.preparacion){ $('ex-tipo').parentNode.hidden=true; return avisa('Esta vista está en preparación.'); }
+  $('ex-tipo').innerHTML='<option value="" disabled>Escoge un tipo de empresa</option>'+d.orden.map(k=>`<option value="${esc(k.id)}">${esc(k.nombre)}</option>`).join('');
+  $('ex-tipo').value=d.tipo||''; tipo=d.tipo||'';
+  if(d.tipo) return pintar(d);
+  avisa(cliente&&cliente.nombre?`Todavía no tenemos la lectura para ${cliente.nombre}. Por ahora está para ${d.orden.map(k=>k.nombre).join(' · ')}: puedes abrir cualquiera arriba.`:'Escoge arriba un tipo de empresa y te mostramos qué le exigiría el Congreso.');
+}
+$('ex-tipo').onchange=e=>{ const u=new URL(location.href); u.searchParams.set('tipo',e.target.value); history.replaceState(null,'',u); abrir(e.target.value); };
+abrir(tipo);
+})();
+</script>
+</body>
+</html>
