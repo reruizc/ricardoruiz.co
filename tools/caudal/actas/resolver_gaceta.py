@@ -34,9 +34,13 @@ UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
 CK = '/tmp/_caudal_resolver_ck.txt'
 
 
-def _curl(args):
+class ImprentaCaida(RuntimeError):
+    """El servidor no respondió: no se sabe si la gaceta está publicada o no."""
+
+
+def _curl(args, espera=120):
     return subprocess.run(['/usr/bin/curl', '-s', '-A', UA] + args,
-                          capture_output=True, timeout=120).stdout.decode('utf-8', 'replace')
+                          capture_output=True, timeout=espera).stdout.decode('utf-8', 'replace')
 
 
 def _discover(html):
@@ -90,7 +94,15 @@ def _post(args_data):
 
 def resolver_gaceta(num, anio=None):
     num, anio = str(num), (str(anio) if anio else None)
-    idx = _curl(['-c', CK, f'{BASE}/index.xhtml'])
+    # «No contesta» y «no está publicada» son cosas distintas: lo primero lanza
+    # ImprentaCaida, lo segundo devuelve []. La página inicial tarda 1-3 s cuando
+    # el servidor está bien, así que 45 s sin respuesta es caída.
+    try:
+        idx = _curl(['-c', CK, f'{BASE}/index.xhtml'], espera=45)
+    except subprocess.TimeoutExpired:
+        idx = ''
+    if not idx.strip():
+        raise ImprentaCaida('svrpubindc.imprenta.gov.co no respondió')
     vs, id_num, id_ent, id_doc = _discover(idx)
     if not vs or not id_num:
         return []

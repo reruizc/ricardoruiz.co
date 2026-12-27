@@ -40,6 +40,8 @@ DT = 'formResumen:dataTableResumen'
 CK = '/tmp/_caudal_enum_ck.txt'
 ROWS = 100
 CHECKPOINT_PAGES = 20   # cada cuántas páginas se vuelca el índice a disco
+RC_PARCIAL = 75         # el cron lo declara con --rc-aviso: se conserva lo que había
+DIAS_GRACIA = 7         # más de esto sin leer la Imprenta ya es una falla y debe sonar
 
 ROW_RE = re.compile(
     r'<label[^>]*>(\d+)</label></td><td[^>]*><label[^>]*>([^<]*)'
@@ -152,8 +154,12 @@ def main():
 
     vs = fresh_vs(intentos=4)
     if not vs:
-        print('no pude leer ViewState (¿portal caído?)', file=sys.stderr)
-        sys.exit(1)
+        # La Imprenta se cae por horas y vuelve sola (12, 13, 21, 23, 25 y 26-dic-2026).
+        # El índice queda intacto; solo es falla si lleva días sin leerse.
+        dias = (time.time() - OUT.stat().st_mtime) / 86400 if OUT.exists() else 999
+        print(f'no pude leer ViewState (¿portal caído?) · la última lectura buena es de hace {dias:.1f} días',
+              file=sys.stderr)
+        sys.exit(RC_PARCIAL if dias <= DIAS_GRACIA else 1)
     post(vs, [(f'{DT}_filtering', 'true'), (f'{DT}_encodeFeature', 'true')])
 
     first = args.first

@@ -37,9 +37,11 @@ REPO = Path(__file__).resolve().parents[2]
 DIARIO = REPO / 'Bases de datos' / 'leyes-senado' / 'diario-camara'
 GACETAS = REPO / 'Bases de datos' / 'leyes-senado' / 'gacetas'
 BUCKET = 'caudal-legislativo'
+RC_PARCIAL = 75        # el cron lo declara con --rc-aviso: publicó, pero faltan gacetas
+CAIDAS_MAX = 2         # gacetas seguidas sin respuesta antes de dejar de preguntar
 
 sys.path.insert(0, str(REPO / 'tools' / 'caudal' / 'actas'))
-from resolver_gaceta import resolver_gaceta   # noqa: E402
+from resolver_gaceta import ImprentaCaida, resolver_gaceta   # noqa: E402
 from descargar_gaceta import descargar        # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import meta_radicados                         # noqa: E402
@@ -100,6 +102,7 @@ def main():
     (base / 'textos-txt').mkdir(parents=True, exist_ok=True)
 
     recs, con_texto, pendientes, pdf_bytes = [], 0, [], 0
+    caidas, sin_respuesta = 0, []
     for v in items:
         num_c = v.get('numero_camara', '')
         nombre = f'PLC-{slug(num_c)}'
@@ -117,13 +120,34 @@ def main():
         else:
             g = gacetas[0]                        # la 1ª citada = radicación
             rec['gaceta_radicado'] = g['key']
-            pdf = resolver_y_bajar(g)
-            if pdf is None:
-                rec['gaceta_pendiente'] = True    # gaceta citada pero no publicada
-                pendientes.append(f"{num_c} (gaceta {g['key']} sin publicar)")
+            pdf_dest = base / 'textos' / f'{nombre}.pdf'
+            txt_dest = base / 'textos-txt' / f'{nombre}.txt'
+            # (dic-2026) Una gaceta que no bajaba tumbaba la etapa ANTES de subir, y
+            # los radicados nuevos de Cámara se quedaban sin publicar por días. La
+            # gaceta es un adjunto: si la Imprenta no contesta, el proyecto sale sin
+            # ella y se completa en otra corrida. Tras CAIDAS_MAX seguidas no se
+            # pregunta más (cada intento espera el timeout); lo del caché sigue.
+            en_cache = GACETAS / f"gaceta_{g['num']}_{g['anio']}.pdf"
+            habia, pdf, cayo = en_cache.exists(), None, False
+            if caidas >= CAIDAS_MAX and not habia:
+                cayo = True
             else:
-                pdf_dest = base / 'textos' / f'{nombre}.pdf'
-                txt_dest = base / 'textos-txt' / f'{nombre}.txt'
+                try:
+                    pdf = resolver_y_bajar(g)
+                    if not habia:
+                        caidas = 0                # contestó, la tenga o no
+                except (ImprentaCaida, subprocess.TimeoutExpired) as e:
+                    caidas, cayo = caidas + 1, True
+                    if not habia:                 # un PDF cortado a mitad pasaría por bueno
+                        en_cache.unlink(missing_ok=True)
+                    print(f"  ! {num_c}: la Imprenta no respondió por la gaceta {g['key']} ({type(e).__name__})")
+            if cayo and pdf_dest.exists() and pdf_dest.stat().st_size > 1000:
+                pdf = pdf_dest                    # ya la habíamos publicado
+            if pdf is None:
+                rec['gaceta_pendiente'] = True    # citada pero no publicada, o sin respuesta
+                (sin_respuesta if cayo else pendientes).append(
+                    f"{num_c} (gaceta {g['key']}{'' if cayo else ' sin publicar'})")
+            else:
                 if pdf.resolve() != pdf_dest.resolve():
                     shutil.copy2(pdf, pdf_dest)
                 nchars, capa = extraer_texto(pdf_dest, txt_dest)
@@ -161,6 +185,9 @@ def main():
     print(f'· pendientes de gaceta  : {len(pendientes)}')
     if pendientes:
         print(f'    {", ".join(pendientes[:8])}{" …" if len(pendientes) > 8 else ""}')
+    if sin_respuesta:
+        print(f'· sin respuesta de la Imprenta: {len(sin_respuesta)}')
+        print(f'    {", ".join(sin_respuesta[:8])}{" …" if len(sin_respuesta) > 8 else ""}')
     print(f'· metadata local        : {meta_path.relative_to(REPO)}\n')
 
     if not args.upload:
@@ -172,6 +199,10 @@ def main():
         print('› ' + c)
         subprocess.run(c, shell=True, check=True)
     print('\n✓ subido a s3://' + BUCKET)
+    if sin_respuesta:
+        print(f'PARCIAL: publicado, pero la Imprenta no respondió por {len(sin_respuesta)} gacetas; '
+              'se completan en la próxima corrida')
+        sys.exit(RC_PARCIAL)
 
 
 if __name__ == '__main__':

@@ -86,8 +86,14 @@ def fetch_source(f, desde=None):
     while True:
         url = f"{base}?$limit={PAGE}&$offset={offset}&$order=:id{where}"
         data, err = curl_json(url)
+        # Socrata contesta los errores con 200 y un dict ({"error": true, "message": …}).
+        # El 23-dic-2026 la Junta de Contadores volvió privado su dataset: `rows.extend(dict)`
+        # guardó las CLAVES como filas, pisó el raw bueno y tumbó `supers_consolida`, así que
+        # el pilar entero dejó de publicarse cuatro días.
+        if not err and not isinstance(data, list):
+            err = f"respondió un error y no filas: {str((data or {}).get('message') if isinstance(data, dict) else data)[:160]}"
         if err:
-            print(f"  ! {f['slug']}: {err}", file=sys.stderr)
+            print(f"  ! {f['slug']}: {err} · se conserva la copia anterior", file=sys.stderr)
             return None
         if not data:
             break
@@ -97,8 +103,20 @@ def fetch_source(f, desde=None):
         offset += PAGE
         time.sleep(0.2)
     RAW.mkdir(parents=True, exist_ok=True)
-    (RAW / f"{f['slug']}.json").write_text(
-        json.dumps(rows, ensure_ascii=False), encoding='utf-8')
+    destino = RAW / f"{f['slug']}.json"
+    # Una cosecha completa que trae menos de la mitad que la anterior es una falla de la
+    # fuente, no una depuración: se conserva lo que había.
+    if not desde and destino.exists():
+        try:
+            previas = json.loads(destino.read_text(encoding='utf-8'))
+            previas = sum(isinstance(r, dict) for r in previas) if isinstance(previas, list) else 0
+        except json.JSONDecodeError:
+            previas = 0
+        if len(rows) < previas / 2:
+            print(f"  ! {f['slug']}: trajo {len(rows)} filas donde había {previas} · "
+                  "se conserva la copia anterior", file=sys.stderr)
+            return None
+    destino.write_text(json.dumps(rows, ensure_ascii=False), encoding='utf-8')
     print(f"  ok {f['slug']:22s} {len(rows):>6d} filas")
     return rows
 

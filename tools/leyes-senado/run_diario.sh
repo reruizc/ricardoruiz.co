@@ -265,7 +265,8 @@ etapa() {
           --desc "radicados de Cámara" \
           -- python3 tools/leyes-senado/harvest_camara.py
 
-    etapa --nombre camara_upload --critica --timeout 2400 \
+    # rc 75 = publicó, pero la Imprenta no respondió por alguna gaceta (dic-2026)
+    etapa --nombre camara_upload --critica --timeout 2400 --rc-aviso 75 \
           --desc "manifiesto de Cámara a S3 (resuelve y baja gacetas nuevas)" \
           -- python3 tools/leyes-senado/build_diario_camara_s3.py --upload
   else
@@ -519,7 +520,8 @@ etapa() {
   # articulado en la corrida siguiente.
   GAC_DESDE=$(python3 -c 'import datetime as d; print(d.date.today()-d.timedelta(days=45))')
   GAC_KEYS="$DIARIO/.gacetas_texto_keys.txt"
-  etapa --nombre gacetas_enumera --timeout 1200 \
+  # rc 75 = la Imprenta no responde y lo último leído tiene menos de 7 días
+  etapa --nombre gacetas_enumera --timeout 1200 --rc-aviso 75 \
         --desc "Gaceta del Congreso · enumera desde $GAC_DESDE" \
         -- python3 tools/caudal/actas/enumerar_gacetas.py --desde "$GAC_DESDE"
   etapa --nombre gacetas_texto --timeout 2400 \
@@ -727,7 +729,7 @@ etapa() {
   # si falla, el build usa el último raw/diario_oficial.json bueno y la
   # cobertura que ve el brief se queda honestamente en su última fecha leída.
   if [ $rc_ej -eq 0 ]; then
-    etapa --nombre ejecutivo_diario_oficial --timeout 1800 \
+    etapa --nombre ejecutivo_diario_oficial --timeout 1800 --rc-aviso 75 \
           --desc "decretos y leyes del Diario Oficial · últimos 10 días" \
           -- python3 tools/caudal/ejecutivo/harvest_diario_oficial.py fetch --dias 10
   else
@@ -749,7 +751,7 @@ etapa() {
   # gacetas (mismo host), así que baja aquí mismo las ediciones de los últimos
   # 10 días; lo ya leído sale del caché. El nombre `diario_oficial_*` la deja
   # fuera de la EC2 sin tocar su crontab.
-  etapa --nombre diario_oficial_fetch --timeout 1800 \
+  etapa --nombre diario_oficial_fetch --timeout 1800 --rc-aviso 75 \
         --desc "ediciones del Diario Oficial · últimos 10 días (Imprenta)" \
         -- python3 tools/caudal/ejecutivo/harvest_diario_oficial.py fetch --dias 10
   etapa --nombre diario_oficial_cache_sync --timeout 600 \

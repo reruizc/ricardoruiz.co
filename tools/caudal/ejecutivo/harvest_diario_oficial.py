@@ -766,9 +766,30 @@ def paginas_de(s, ed):
     return paginas
 
 
+RC_PARCIAL = 75        # el cron lo declara con --rc-aviso: se conserva lo que había
+DIAS_GRACIA = 7        # más de esto sin leer la Imprenta ya es una falla y debe sonar
+
+
+def _si_imprenta_caida(e):
+    """La Imprenta se cae por horas y vuelve sola. Lo leído queda intacto: solo es
+    falla si la última lectura buena tiene más de DIAS_GRACIA. Un error que no es de
+    conexión (cambió la página, la búsqueda no cuadra) se deja pasar tal cual."""
+    if 'curl rc=' not in str(e) and not isinstance(e, subprocess.TimeoutExpired):
+        return
+    dias = (time.time() - SALIDA.stat().st_mtime) / 86400 if SALIDA.exists() else 999
+    print(f'  la Imprenta no responde ({e}) · la última lectura buena es de hace {dias:.1f} días',
+          file=sys.stderr)
+    if dias <= DIAS_GRACIA:
+        sys.exit(RC_PARCIAL)
+
+
 def fetch(desde, hasta):
-    s = Sesion()
-    eds = listar(s, desde, hasta)
+    try:
+        s = Sesion()
+        eds = listar(s, desde, hasta)
+    except (RuntimeError, subprocess.TimeoutExpired) as e:
+        _si_imprenta_caida(e)
+        raise
     print(f'  {len(eds)} ediciones del {desde} al {hasta}')
     previas = {}
     if SALIDA.exists():

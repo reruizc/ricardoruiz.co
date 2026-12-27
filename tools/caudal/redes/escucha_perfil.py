@@ -13,14 +13,15 @@ TOKEN. `APIFY_TOKEN` del entorno o de `~/.config/caudal/redes.env` (chmod 600,
 fuera del repo) — el mismo archivo que ya espera `harvest_redes.py`. Sin token
 NUNCA falla: hace ensayo y sale con rc=0, así puede vivir en un cron.
 
-COSTO. Actor `kaitoeasyapi/twitter-x-data-tweet-scraper-pay-per-result-cheapest`.
-⚠️⚠️ MEDIDO el 16-sep sobre Cauce: `maxItems` es POR CONSULTA, no por corrida, y
-tiene piso de ~60 por página. Con maxItems=80 trajo 513 (~64 por tema); con 320 se
-disparó y el freno la cortó en 956. Por eso se manda el tope por tema.
-Costo real US$0,113 = US$0,22 por 1.000, no los 0,18 del catálogo. Con 8 temas son
-~US$0,11 al día y ~US$3,40 al mes por cliente. Por eso hay un FRENO: durante la
-corrida se mira cuántos ítems lleva el dataset y se aborta al pasar TOPE_DURO. El
-costo REAL de cada corrida se lee de Apify y queda en el JSON.
+COSTO. Actor `apidojo/tweet-scraper`, US$0,40 por 1.000 publicaciones. Reemplaza
+desde el 27-dic-2026 a `kaitoeasyapi/twitter-x-data-tweet-scraper…`, que Apify retiró
+(410 Gone): primero devolvía 0 ítems y desde el 19-dic la corrida terminaba en FAILED.
+Tres frenos: `maxItems` es de TODA la corrida, así que va UNA corrida por tema para que
+un tema ruidoso no se coma a los demás; cada corrida lleva `maxTotalChargeUsd`, que lo
+hace cumplir Apify; y durante la corrida se mira el dataset y se aborta al pasar
+TOPE_DURO. El costo REAL se lee de Apify y queda en el JSON.
+⚠️ Ese actor responde VACÍO sin razón algunas veces (medido el 19-dic): se reintenta.
+Y escribe ítems de relleno (`noResults`, `demo`) que no son publicaciones.
 
 TRES COSAS QUE NO HAY QUE OLVIDAR
 - Cero resultados no es «nadie habla del tema»: puede ser el actor caído o un
@@ -42,6 +43,7 @@ import time
 import unicodedata
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
@@ -53,11 +55,13 @@ SALIDA = REPO / 'Bases de datos' / 'leyes-senado' / 'redes' / 'escucha'
 S3_PREFIJO = 's3://caudal-legislativo/metadata/escucha'
 
 API = 'https://api.apify.com/v2'
-ACTOR = 'kaitoeasyapi/twitter-x-data-tweet-scraper-pay-per-result-cheapest'
-PRECIO_1K = 0.22              # USD por 1.000 publicaciones · MEDIDO 16-sep (catálogo dice 0,18)
-POR_CONSULTA = 64             # piso medido: lo que trae por consulta aunque se pida menos
-TOPE_DURO = 900               # ítems en el dataset: al pasarlo se aborta la corrida
-TOPE_POR_TEMA = 40            # se pide por consulta; el actor no baja de ~60
+ACTOR = 'apidojo/tweet-scraper'
+PRECIO_1K = 0.40              # USD por 1.000 publicaciones · tarifa publicada, igual en todos los planes
+TOPE_DURO = 200               # ítems en el dataset de UN tema: al pasarlo se aborta la corrida
+TOPE_POR_TEMA = 40            # se pide por consulta
+INTENTOS = 3                  # el actor a veces responde vacío sin razón
+PAUSA = 8                     # segundos entre intentos
+A_LA_VEZ = 3                  # corridas simultáneas
 TOPE_TOTAL = 400              # techo duro por corrida, pase lo que pase con los temas
 ESPERA_MAX = 420              # segundos; un actor colgado también cobra
 TOP_POR_TEMA = 8              # cuántas publicaciones por tema quedan en el JSON
@@ -142,8 +146,8 @@ def api(ruta, tok, metodo='GET', cuerpo=None, timeout=90):
     return d.get('data', d) if isinstance(d, dict) else d
 
 
-def correr(tok, entrada):
-    run = api(f"/acts/{ACTOR.replace('/', '~')}/runs", tok, 'POST', entrada)
+def correr(tok, entrada, max_usd):
+    run = api(f"/acts/{ACTOR.replace('/', '~')}/runs?maxTotalChargeUsd={max_usd:.3f}", tok, 'POST', entrada)
     inicio, estado = time.time(), run
     while estado.get('status') in ('READY', 'RUNNING'):
         if time.time() - inicio > ESPERA_MAX:
@@ -170,6 +174,29 @@ def correr(tok, entrada):
     if usd is None:
         usd = (estado.get('stats') or {}).get('usageTotalUsd')
     return (items if isinstance(items, list) else []), usd, estado.get('id')
+
+
+def escuchar_tema(tok, i, consulta, tope):
+    """Una consulta, con reintentos si viene vacía. Los ítems salen marcados con el
+    índice de su consulta. → dict(items, usd, runs, error)"""
+    out = {'items': [], 'usd': 0.0, 'runs': [], 'error': None}
+    entrada = {'searchTerms': [consulta['q']], 'maxItems': tope, 'sort': 'Latest'}
+    for intento in range(1, INTENTOS + 1):
+        try:
+            items, usd, run_id = correr(tok, entrada, tope * PRECIO_1K / 1000 + 0.01)
+        except (RuntimeError, OSError) as e:
+            out['error'] = str(e)[:200]
+        else:
+            out['error'] = None
+            buenos = [it for it in items if isinstance(it, dict) and not it.get('noResults') and not it.get('demo')]
+            out['runs'].append(run_id)
+            out['usd'] += max(usd or 0, len(buenos) * PRECIO_1K / 1000)
+            if buenos:
+                out['items'] = [{**it, 'searchTermIndex': i} for it in buenos]
+                break
+        if intento < INTENTOS:
+            time.sleep(PAUSA)
+    return out
 
 
 # ── Normalización ────────────────────────────────────────────────────────────
@@ -333,14 +360,13 @@ def main():
     if not qs:
         print(f'[escucha] {nombre}: el perfil no tiene temas ni empresas que escuchar')
         return 0
-    por_consulta = max(a.tope, POR_CONSULTA)
-    tope_total = min(TOPE_TOTAL, a.tope * len(qs))
-    estimado = por_consulta * len(qs) * PRECIO_1K / 1000
+    por_tema_tope = min(max(1, a.tope), max(1, TOPE_TOTAL // len(qs)))
+    estimado = por_tema_tope * len(qs) * PRECIO_1K / 1000
     juris = [fold(j) for j in (perfil.get('jurisdicciones') or [])]
     solo_colombia = (not juris) or juris == ['colombia']
 
-    print(f'[escucha] {nombre} · {len(qs)} consultas · {a.tope} por consulta (llegan ~{por_consulta}) · '
-          f'estimado US${estimado:.3f} por corrida (~US${estimado * 30:.2f} al mes) · freno en {TOPE_DURO}')
+    print(f'[escucha] {nombre} · {len(qs)} consultas · hasta {por_tema_tope} por consulta · '
+          f'máximo US${estimado:.3f} por corrida (~US${estimado * 30:.2f} al mes)')
     for c in qs:
         print(f'   · {c["q"]}')
 
@@ -350,9 +376,18 @@ def main():
         print(f'[escucha] ensayo ({motivo}): no se llamó a Apify')
         return 0
 
-    entrada = {'searchTerms': [c['q'] for c in qs], 'maxItems': max(20, a.tope), 'sort': 'Latest'}
     t0 = time.time()
-    items, usd, run_id = correr(tok, entrada)
+    with ThreadPoolExecutor(max_workers=A_LA_VEZ) as ex:
+        res = list(ex.map(lambda ic: escuchar_tema(tok, ic[0], ic[1], por_tema_tope), enumerate(qs)))
+    items = [it for r in res for it in r['items']]
+    usd = round(sum(r['usd'] for r in res), 5)
+    run_id = ','.join(x for r in res for x in r['runs'] if x)
+    fallidos = {c['tema']: r['error'] for c, r in zip(qs, res) if r['error']}
+    for tema, err in fallidos.items():
+        print(f'[escucha] ⚠ «{tema}» no se pudo leer: {err}')
+    if len(fallidos) == len(qs):
+        print('[escucha] ningún tema se pudo leer: el actor o la cuenta de Apify están fallando. NO se sube.')
+        return 1
     pubs, descartes = normalizar(items, qs, solo_colombia)
     por_tema, voces = resumir(pubs, qs)
     usd_real = usd if isinstance(usd, (int, float)) else None
@@ -362,7 +397,7 @@ def main():
         'generado': datetime.datetime.now().isoformat(timespec='seconds'),
         'ventana': {'desde': desde, 'hasta': hoy.isoformat(), 'dias': a.dias},
         'consultas': qs, 'solo_colombia': solo_colombia,
-        'n_bruto': len(items), 'n': len(pubs), 'descartes': descartes,
+        'n_bruto': len(items), 'n': len(pubs), 'descartes': descartes, 'temas_sin_leer': fallidos,
         'costo': {'apify_usd': usd_real, 'estimado_usd': round(len(items) * PRECIO_1K / 1000, 4),
                   'run_id': run_id, 'segundos': round(time.time() - t0)},
         'por_tema': por_tema, 'voces': voces,
