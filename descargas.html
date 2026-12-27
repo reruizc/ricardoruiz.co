@@ -904,7 +904,9 @@
 
   <script>
     // ─── S3 BASE URL ──────────────────────────────────────────────────────────
-    const S3_DEC = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/DESCARGAS/descargas_declaradosfin/';
+    // Los consolidados, los departamentos y los históricos están en un prefijo PRIVADO:
+    // el worker revisa la cuenta y el plan, y entrega un enlace de 15 minutos (/dl/firma).
+    const DEC = 'descargas_declaradosfin/';
     const S3_DESCARGAS = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/DESCARGAS/';
 
     // ─── ESCRUTINIO PRESIDENCIAL 1V 2026 (por puesto) ────────────────────────
@@ -985,6 +987,26 @@
 
 
     // ─── RENDER COMPLETE-FILE GRIDS ───────────────────────────────────────────
+    // Pide el enlace y baja el archivo. Devuelve lo que respondió el worker.
+    async function bajarPrivado(archivo, btn) {
+      const tok = localStorage.getItem('rr-token');
+      const antes = btn && btn.innerHTML;
+      if (btn) { btn.disabled = true; btn.textContent = 'Preparando…'; }
+      let d = { ok:false }, estado = 0;
+      try {
+        const res = await fetch('https://rr-auth.reruizc.workers.dev/dl/firma', {
+          method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':`Bearer ${tok || ''}` },
+          body: JSON.stringify({ archivo }) });
+        estado = res.status;
+        d = await res.json();
+      } catch(e) {}
+      if (btn) { btn.disabled = false; btn.innerHTML = antes; }
+      if (d.ok) { location.href = d.url; return d; }     // el enlace llega como adjunto: la página no cambia
+      if (estado === 401) { navTo({ preventDefault(){} }, 'login.html?next=descargas.html'); return d; }
+      if (d.reason === 'plan' && !archivo.startsWith('raw/')) abrirAvisoPlan();
+      else if (!d.reason) alert('No pudimos preparar la descarga. Inténtalo de nuevo en un momento.');
+      return d;
+    }
     function dlIcon() {
       return `<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 12l-4-4h2.5V3h3v5H12L8 12z"/><path d="M3 13h10v1.5H3z"/></svg>`;
     }
@@ -997,7 +1019,9 @@
       const el = document.getElementById(containerId);
       if (!el) return;
       const btn = it => window._conSesion
-        ? `<a class="dl-btn" href="${base}${it.archivo}" target="_blank" download>${dlIcon()} Descargar</a>`
+        ? (base === DEC
+          ? `<button type="button" class="dl-btn" onclick="bajarPrivado('${base}${it.archivo}', this)">${dlIcon()} Descargar</button>`
+          : `<a class="dl-btn" href="${base}${it.archivo}" target="_blank" download>${dlIcon()} Descargar</a>`)
         : `<a class="dl-btn dl-btn-registro" href="${REGISTRO_DESCARGAS}" onclick="navTo(event,'${REGISTRO_DESCARGAS}')">Regístrate gratis para descargar</a>`;
       el.innerHTML = items.map(it => `
         <div class="dl-card">
@@ -1014,8 +1038,8 @@
     function pintarDescargas() {
       renderGrid('grid-esc1v', ESC1V, S3_DESCARGAS);
       renderGrid('grid-cne', CNE_OFICIAL, S3_CNE);
-      renderGrid('grid-corp', CORP, S3_DEC);
-      renderGrid('grid-circ', CIRC, S3_DEC);
+      renderGrid('grid-corp', CORP, DEC);
+      renderGrid('grid-circ', CIRC, DEC);
       renderDeptGen();
     }
 
@@ -1094,11 +1118,11 @@
       if (!key) return;
       const label = DEPTOS_GEN.find(d => d.key === key)?.label || key;
       const rows = [
-        { label:'Todos (consolidado)',  sub:'Todas las corporaciones y circunscripciones', url:`${S3_DEC}por_departamento/${key}_DECLARADOS.xlsx` },
-        { label:'Senado',               sub:'Solo resultados Senado',                       url:`${S3_DEC}por_corporacion_depto/SENADO/${key}_DECLARADOS.xlsx` },
-        { label:'Cámara',               sub:'Solo resultados Cámara',                       url:`${S3_DEC}por_corporacion_depto/CAMARA/${key}_DECLARADOS.xlsx` },
-        CITREP_DEPTOS.has(key) && { label:'CITREP', sub:'Circunscripciones transitorias',  url:`${S3_DEC}por_corporacion_depto/CITREP/${key}_DECLARADOS.xlsx` },
-        { label:'Consultas',            sub:'Consultas presidenciales',                     url:`${S3_DEC}por_corporacion_depto/CONSULTAS/${key}_DECLARADOS.xlsx` },
+        { label:'Todos (consolidado)',  sub:'Todas las corporaciones y circunscripciones', archivo:`${DEC}por_departamento/${key}_DECLARADOS.xlsx` },
+        { label:'Senado',               sub:'Solo resultados Senado',                       archivo:`${DEC}por_corporacion_depto/SENADO/${key}_DECLARADOS.xlsx` },
+        { label:'Cámara',               sub:'Solo resultados Cámara',                       archivo:`${DEC}por_corporacion_depto/CAMARA/${key}_DECLARADOS.xlsx` },
+        CITREP_DEPTOS.has(key) && { label:'CITREP', sub:'Circunscripciones transitorias',  archivo:`${DEC}por_corporacion_depto/CITREP/${key}_DECLARADOS.xlsx` },
+        { label:'Consultas',            sub:'Consultas presidenciales',                     archivo:`${DEC}por_corporacion_depto/CONSULTAS/${key}_DECLARADOS.xlsx` },
       ].filter(Boolean);
       const pago = !!window._isPaidDl;
       const nota = pago ? '' : `<div class="dept-dl-note">La descarga por departamento está en los planes <b>Pro</b> y <b>Premium</b>. ${window._conSesion ? 'Con tu plan Básico descargas las secciones 01 a 04.' : `Con una <a href="${REGISTRO_DESCARGAS}" onclick="navTo(event,'${REGISTRO_DESCARGAS}')">cuenta gratis</a> descargas las secciones 01 a 04.`} <a href="pricing.html" onclick="navTo(event,'pricing.html')">Ver planes →</a></div>`;
@@ -1109,7 +1133,7 @@
             <span class="dept-dl-sub">${r.sub}</span>
           </div>
           ${pago
-            ? `<a class="dept-dl-btn" href="${r.url}" target="_blank" download>${dlIcon()} Descargar</a>`
+            ? `<button type="button" class="dept-dl-btn" onclick="bajarPrivado('${r.archivo}', this)">${dlIcon()} Descargar</button>`
             : `<button type="button" class="dept-dl-btn locked" onclick="abrirAvisoPlan()">Pro o Premium</button>`}
         </div>`).join('');
     }
@@ -1265,22 +1289,6 @@
       } catch(e) {}
       return window._dlState;
     }
-    async function dlConsume() {
-      const tok = localStorage.getItem('rr-token');
-      if (tok && window._userPlan !== 'full') {
-        try {
-          const res = await fetch(`${DL_API}/consume`, { method:'POST', headers:{ 'Authorization':`Bearer ${tok}` } });
-          if (res.ok || res.status === 403) {
-            const d = await res.json();
-            window._dlState = { used:d.used|0, quota:d.quota|0, source:'worker' };
-            return res.ok;
-          }
-        } catch(e) {}
-      }
-      try { localStorage.setItem(_dlLocalKey(), String(_dlLocalUsed() + 1)); } catch(e) {}
-      window._dlState = { used:window._dlState.used + 1, quota:window._dlState.quota, source:'local-fallback' };
-      return true;
-    }
     function rawRestantes() { return Math.max(0, window._dlState.quota - window._dlState.used); }
     function rawCanDownload() {
       if (window._isFullAccess || window._userPlan === 'full') return true;  // sin tope
@@ -1409,8 +1417,7 @@
       }
     }
 
-    // ─── DESCARGA DIRECTA · S3 ────────────────────────────────────────────────
-    const S3_RAW = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/DESCARGAS/raw/';
+    // ─── DESCARGA DE HISTÓRICOS ────────────────────────────────────────────────
 
     // Resuelve URL/archivo según granularidad (mesa|puesto) y formato (csv|xlsx|xlsx-zip).
     // Devuelve null si la combinación no existe.
@@ -1450,7 +1457,7 @@
         file = file.replace(/\.csv$/, '_BY_DEPTO.zip');
       }
       return {
-        url: S3_RAW + path,
+        archivo: 'raw/' + path,
         file,
         mb: a.mb,                          // peso del CSV mesa, de referencia
         formato: wantXlsxZip ? 'xlsx-zip' : (wantXlsx ? 'xlsx' : 'csv'),
@@ -1480,17 +1487,6 @@
         if (t) t.isPrimary = true;
       }
       return out;
-    }
-
-    function triggerDownload(url, file) {
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => a.remove(), 500);
     }
 
     // ─── CONFIRMATION MODAL ──────────────────────────────────────────────────
@@ -1526,16 +1522,14 @@
         <span style="color:var(--gold);font-size:11.5px;line-height:1.5">⚠ El Mesa · CSV NO se abre completo en Excel (límite de 1.048.576 filas — saldría «El archivo no está totalmente cargado»). Para Excel usa el ZIP por departamento; el CSV es para Python, R, Stata o Power BI.</span>
       `;
 
-      // La descarga sale en el mismo clic (si esperara al worker, el navegador
-      // la trataría como ventana emergente y la bloquearía); el consumo se
-      // registra enseguida y el banner se repinta con el saldo nuevo.
-      function commitDownload(target) {
-        const gratis = window._isFullAccess || window._userPlan === 'full' || hasFileGrant(catId, año);
-        if (!gratis && !rawCanDownload()) { closeConfirmModal(); openReqModal(catId, año, extra); return; }
-        triggerDownload(target.url, target.file);
+      // El worker decide y descuenta: aquí solo se pinta el saldo que devuelve.
+      async function commitDownload(target, btn) {
+        const d = await bajarPrivado(target.archivo, btn);
+        if (d.quota != null && window._userPlan !== 'full') window._dlState = { used:d.used|0, quota:d.quota|0, source:'worker' };
+        if (!d.ok && !d.reason) return;                  // falló: el cuadro sigue abierto para reintentar
         closeConfirmModal();
-        if (gratis) return;
-        dlConsume().then(() => renderCrudos());
+        if (d.reason) openReqModal(catId, año, extra);
+        renderCrudos();
       }
 
       // Render hasta 4 botones de descarga + cancelar.
@@ -1549,7 +1543,7 @@
         `).join('')}
       `;
       actions.querySelectorAll('button[data-idx]').forEach(btn => {
-        btn.onclick = () => commitDownload(opciones[+btn.dataset.idx].target);
+        btn.onclick = () => commitDownload(opciones[+btn.dataset.idx].target, btn);
       });
 
       overlay.classList.remove('hidden');
