@@ -36,6 +36,7 @@ Uso:
   python3 motor.py --worker http://localhost:8788        # contra un wrangler dev
 """
 import argparse
+import builtins
 import datetime as dt
 import hashlib
 import html as _html
@@ -48,6 +49,21 @@ import unicodedata
 import urllib.error
 import urllib.request
 from zoneinfo import ZoneInfo
+
+# El repo es público y cualquiera lee los registros de GitHub Actions: ahí no sale
+# ningún correo, ni a quién se le escribe, ni de qué trata su campaña. En el
+# computador se ve todo menos el correo.
+EN_ACTIONS = os.environ.get('GITHUB_ACTIONS') == 'true'
+_CORREO = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
+
+
+def print(*partes, **kw):                                        # noqa: A001
+    builtins.print(*(_CORREO.sub('[correo]', str(p)) for p in partes), **kw)
+
+
+def reservado(texto):
+    return '(reservado)' if EN_ACTIONS else texto
+
 
 WORKER = os.environ.get('C360_WORKER_URL', 'https://rr-auth.reruizc.workers.dev')
 API = os.environ.get('CAUDAL_API_URL', 'https://l3kmprdjkl.execute-api.us-east-1.amazonaws.com')
@@ -738,7 +754,7 @@ def render_ciclo(v, t, P, C, N, desde, hasta, primera, graf_dir=None, graf_url=N
             extra.append({'tipo': 'prensa', 'rotulo': 'Sus temas · ' + recortar(tema['idea'], 40), 'titulo': p['titulo'], 'url': p['url']})
     b = cc.armar(ciclo, v.get('captura') or {}, vinculo_lectura(v), desde, hasta, visitas=v.get('visitas') or {},
                  extra_prensa=extra, contratos=C['items'], normas=N['items'], primera=primera)
-    print(f'   lectura: {ciclo.get("ciudad") or "sin arquetipos"} · ' + (' · '.join(z['nombre'] for z in b['zonas']) or ciclo.get('motivo', '')))
+    print('   lectura: ' + reservado(f'{ciclo.get("ciudad") or "sin arquetipos"} · ' + (' · '.join(z['nombre'] for z in b['zonas']) or ciclo.get('motivo', ''))))
     # Gráficos (oct-27-2026): solo cuando se piden. `graf_url` es el prefijo con
     # el que el correo los busca (relativo para el borrador; una URL pública
     # cuando se publiquen para el envío real).
@@ -774,7 +790,7 @@ def procesar(v, args):
     b = v.get('briefing') or {}
     visto = b.get('visto') or {}
     toca, ultimo = le_toca(v, args.forzar)
-    etiqueta = f'{v["email"]} → {v.get("nombre") or "?"} · {t["corp_label"]} · {t["etiqueta"]}'
+    etiqueta = f'cuenta {v.get("_n", 1)}' if EN_ACTIONS else f'{v.get("nombre") or "?"} · {t["corp_label"]} · {t["etiqueta"]}'
     if not toca:
         print(f'· {etiqueta}: no le toca (último envío {ultimo})')
         return 'no-toca'
@@ -788,7 +804,7 @@ def procesar(v, args):
     print(f'· {etiqueta}: ventana {dias} días ({desde} → {hoy}){" · primera vez" if primera else ""}')
 
     prefs = preferencias_de(v)
-    print(f'   escucha: {" · ".join(prefs["medios"])}' + (f' · ideas: {" | ".join(prefs["ideas"])}' if prefs['ideas'] else ''))
+    print(f'   escucha: {" · ".join(prefs["medios"])}' + (' · ideas: ' + reservado(' | '.join(prefs['ideas'])) if prefs['ideas'] else ''))
     P = prensa(v, t, dias, visto, prefs)
     C = contratos(v, t, desde.isoformat(), visto)
     N = normativa(v, t, visto)
@@ -812,14 +828,14 @@ def procesar(v, args):
         print('   nada que decir: no se manda ni se mueve la fecha')
         return 'silencio'
     if args.dry_run:
-        print(f'   [dry-run] asunto: {asunto}')
+        print(f'   [dry-run] asunto: {reservado(asunto)}')
         return 'dry-run'
 
     r = worker('/c360/briefing/enviar', {'email': v['email'], 'para': v.get('correo') or v['email'], 'asunto': asunto, 'html': html, 'texto': texto})
     if not r.get('ok'):
         print(f'   ✗ envío rechazado: {r.get("error")}')
         return 'error'
-    print(f'   ✓ enviado a {r.get("para")} · {r.get("id") or ""} · asunto: {asunto}')
+    print(f'   ✓ enviado · {r.get("id") or ""} · asunto: {reservado(asunto)}')
 
     nuevo_visto = {
         'prensa': (list(visto.get('prensa') or []) + [p['id'] for p in P['usted'] + P['territorio'] + P['pais'] + [i for x in P['temas'] for i in x['items']]])[-MAX_VISTO_POR_SECCION:],
@@ -859,11 +875,12 @@ def main():
         if not vinculos:
             print(f'No hay vínculo con briefing encendido para {args.solo}')
     conteo = {}
-    for v in vinculos:
+    for n, v in enumerate(vinculos, 1):
+        v['_n'] = n
         try:
             r = procesar(v, args)
         except Exception as ex:   # un vínculo roto no puede tumbar a los demás
-            print(f'   ✗ {v.get("email")}: {type(ex).__name__}: {str(ex)[:200]}')
+            print(f'   ✗ cuenta {n}: {type(ex).__name__}: {str(ex)[:200]}')
             r = 'excepcion'
         conteo[r] = conteo.get(r, 0) + 1
     print('Resumen:', ', '.join(f'{k} {n}' for k, n in sorted(conteo.items())) or 'nada que hacer')

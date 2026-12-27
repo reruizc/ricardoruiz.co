@@ -32,6 +32,7 @@ Uso:
   python3 motor.py --solo correo@dominio.co               # una sola suscripción
 """
 import argparse
+import builtins
 import datetime as dt
 import html as _html
 import json
@@ -42,6 +43,21 @@ import unicodedata
 import urllib.error
 import urllib.request
 from zoneinfo import ZoneInfo
+
+# El repo es público y cualquiera lee los registros de GitHub Actions: ahí no sale
+# ningún correo, ni a quién se le escribe, ni de qué trata su campaña. En el
+# computador se ve todo menos el correo.
+EN_ACTIONS = os.environ.get('GITHUB_ACTIONS') == 'true'
+_CORREO = re.compile(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+')
+
+
+def print(*partes, **kw):                                        # noqa: A001
+    builtins.print(*(_CORREO.sub('[correo]', str(p)) for p in partes), **kw)
+
+
+def reservado(texto):
+    return '(reservado)' if EN_ACTIONS else texto
+
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', '..'))
 WORKER = os.environ.get('CAUDAL_WORKER_URL', 'https://rr-auth.reruizc.workers.dev')
@@ -477,8 +493,8 @@ def main():
     print(f'fuentes: {len(radicados)} radicados · {len(ordenes)} órdenes vigentes · {len(comisiones)} comisiones')
 
     enviados = silencios = errores = 0
-    for sub in subs:
-        etiqueta = f'{sub.get("correo")} → {sub.get("congresista")}'
+    for n, sub in enumerate(subs, 1):
+        etiqueta = f'suscripción {n}' if EN_ACTIONS else sub.get('congresista')
         electo = electo_de(sub, electos)
         if not electo:
             print(f'  ✗ {etiqueta}: el congresista no está en el listado de electos, se omite')
@@ -503,7 +519,7 @@ def main():
             open(ruta, 'w', encoding='utf-8').write(html_doc)
             print(f'    html → {ruta}')
         if a.dry_run:
-            print(f'  ○ {etiqueta}: [dry-run] "{asunto}" · {resumen}')
+            print(f'  ○ {etiqueta}: [dry-run] "{reservado(asunto)}" · {resumen}')
             continue
         try:
             r = worker('/micongreso/alertas/enviar', {'id': sub['id'], 'asunto': asunto, 'html': html_doc, 'texto': texto})
@@ -527,7 +543,7 @@ def main():
         except Exception as ex:
             print(f'  ! {etiqueta}: correo enviado pero el snapshot no se guardó ({ex}) — mañana puede repetir')
         enviados += 1
-        print(f'  ✓ {etiqueta}: "{asunto}" · {resumen} · resend {r.get("id")}')
+        print(f'  ✓ {etiqueta}: "{reservado(asunto)}" · {resumen} · resend {r.get("id")}')
 
     print(f'listo · enviados {enviados} · en silencio {silencios} · errores {errores}')
     return 1 if errores and not enviados and not silencios else 0

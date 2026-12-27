@@ -99,8 +99,10 @@ for (const c of cuentas) {
   const estimado = c.ultima?.costo ? Number(c.ultima.costo.apifyUsd || 0) + Number(c.ultima.costo.modeloUsd || 0) : COSTO_SUPUESTO;
   const { PERFIL, filasPosts } = planDe(c.vinculo);
   const redes = filasPosts.filter(f => !f.motivo).map(f => f.etiqueta).join(', ') || 'solo cuentas propias';
-  const fila = { email: c.email, quien: PERFIL.candidato, nombre: PERFIL.nombre };
-  console.log(`· ${c.email} → ${PERFIL.nombre || '?'} · ${PERFIL.candidato} · ${redes}`);
+  const fila = { cuenta: cuentas.indexOf(c) + 1 };
+  // Registro público en GitHub: ahí la cuenta va por número, sin correo ni nombre.
+  const quien = process.env.GITHUB_ACTIONS === 'true' ? `cuenta ${cuentas.indexOf(c) + 1}` : `${PERFIL.nombre || '?'} · ${PERFIL.candidato}`;
+  console.log(`· ${quien} · ${redes}`);
   if (!FORZAR && horasDesde(c.ultima?.generadoEn) < HORAS_MIN) { console.log(`   ya tiene lectura de hace ${horasDesde(c.ultima.generadoEn).toFixed(1)} h: se salta`); filas.push({ ...fila, estado: 'al día' }); continue; }
   if (c.gastoMes + estimado > TOPE_MES) { console.log(`   tope del mes: lleva ${usd(c.gastoMes)} de ${usd(TOPE_MES)}`); filas.push({ ...fila, estado: 'tope del mes' }); continue; }
   if (gastado + estimado > TOPE_CORRIDA) { console.log(`   tope de la corrida (${usd(gastado)} gastados): queda para mañana`); filas.push({ ...fila, estado: 'tope de la corrida' }); continue; }
@@ -129,8 +131,8 @@ for (const c of cuentas) {
 console.log(`\nCorrida: ${filas.filter(f => f.estado === 'guardada').length} guardadas · ${fallos} con fallo · ${usd(gastado)} gastados\n`);
 if (process.env.GITHUB_STEP_SUMMARY) {
   const md = [`### Escucha automática · ${new Date().toISOString().slice(0, 10)}`, '', `${usd(gastado)} gastados en esta corrida.`, '',
-    '| Cuenta | Candidatura | Estado | Costo | En el mes |', '|---|---|---|---|---|',
-    ...filas.map(f => `| ${f.email} | ${f.nombre || ''} · ${f.quien} | ${f.estado} | ${f.usd != null ? usd(f.usd) : '—'} | ${f.mes != null ? usd(f.mes) : '—'} |`)].join('\n');
+    '| Cuenta | Estado | Costo | En el mes |', '|---|---|---|---|',
+    ...filas.map(f => `| ${f.cuenta} | ${f.estado} | ${f.usd != null ? usd(f.usd) : '—'} | ${f.mes != null ? usd(f.mes) : '—'} |`)].join('\n');
   await appendFile(process.env.GITHUB_STEP_SUMMARY, md + '\n');
 }
 process.exit(fallos ? 1 : 0);
