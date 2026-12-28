@@ -1055,10 +1055,23 @@ header.topbar .nav-actions .solid{background:#1b3fd0;border:0;color:#fff;font:50
 .field input:not([type=radio]):not([type=checkbox]),.field select,.sugeridor input{border:1.5px solid var(--line);border-radius:12px;background-color:#fff;padding:13px 14px}
 .field input:focus,.field select:focus,.sugeridor input:focus{border-color:var(--green)}
 
-/* ¿Candidato o equipo? Misma tarjeta que el punto de partida, con sus fotos.
-   La foto termina donde empieza el texto: más ancha, el texto caía sobre las caras. */
-#rolOpciones .choice-visual{width:40%;mask-image:linear-gradient(90deg,#000 0 68%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,#000 0 68%,transparent 100%)}
-@media(max-width:600px){#rolOpciones .choice-visual{width:136px}}   /* ahí la columna de la foto es fija */
-.choice-visual.rol-candidato{background-image:url('portada/img/campana-puerta.webp');background-position:center 40%}
-.choice-visual.rol-equipo{background-image:url('portada/img/campana-equipo.webp');background-position:center 24%}
+/* Candidato o equipo / punto de partida: todo sale del ancho de la caja (cqi),
+   no de cortes fijos. La foto ocupa su columna y el texto empieza después: con
+   la foto más ancha que su columna, el texto caía sobre las caras. */
+:is(#partidaOpciones,#rolOpciones){container-type:inline-size}
+:is(#partidaTitulo,#rolTitulo){font-size:clamp(25px,6.2cqi,46px);text-wrap:balance}
+:is(#partidaOpciones,#rolOpciones)>p{font-size:clamp(14px,2.7cqi,17px);margin:0 0 clamp(14px,3.6cqi,26px);text-wrap:balance}
+:is(#partidaOpciones,#rolOpciones) .choice{--foto:clamp(100px,34cqi,290px);--aire:clamp(14px,4cqi,32px);grid-template-columns:var(--foto) minmax(0,1fr)!important;min-height:clamp(112px,min(27cqi,20svh),188px);margin-bottom:clamp(10px,2.4cqi,18px)}
+:is(#partidaOpciones,#rolOpciones) .choice:last-child{margin-bottom:0}
+:is(#partidaOpciones,#rolOpciones) .choice>span:nth-child(2){padding:14px var(--aire)!important}
+:is(#partidaOpciones,#rolOpciones) .choice b{font-size:clamp(18px,4.3cqi,28px)}
+:is(#partidaOpciones,#rolOpciones) .choice small{font-size:clamp(14px,2.7cqi,17px)}
+:is(#partidaOpciones,#rolOpciones) .choice-visual{width:var(--foto);background-position:center;-webkit-mask-image:linear-gradient(90deg,#000 0 72%,transparent 100%);mask-image:linear-gradient(90deg,#000 0 72%,transparent 100%)}
+#intro:is([data-stage="options"],[data-stage="role"]) #choicePanel{min-height:0}
+#rolOpciones .choice-visual.rol-candidato{background-image:url('portada/img/campana-puerta.webp');background-position:center 40%}
+#rolOpciones .choice-visual.rol-equipo{background-image:url('portada/img/campana-equipo.webp');background-position:center 24%}
 .route-profile .avatar{flex:none}
+/* Estas dos fotos traen a la persona a la izquierda: centradas, en celular le cortaban la cara. */
+#partidaOpciones .choice-visual{background-position:left center}
+/* Ventana mediana y celular: si las secciones no caben enteras al lado de «Volver», bajan a su propia fila. */
+@media(max-width:860px){body .topbar .rr-secc{flex:1 1 max-content!important}}
