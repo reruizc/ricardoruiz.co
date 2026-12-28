@@ -458,13 +458,18 @@ function hoySenales(){
     ? nota+'<div class="sig-list">'+lista.map(hoySig).join('')+'</div>'
     : '<div class="cob-note" style="margin:0">Sin señales de alta prioridad en este radar. Toca un rumbo para ver todo lo que trae.</div>';
 }
-/* ══ Quieto hasta el 16 de febrero ═══════════════════════════════════════
-   Los proyectos leídos a fondo que le tocan a ESTA empresa (lo decide el worker con
-   su tipo; la lista por tipo está escrita a mano en lecturas_empresas.py). Van como
-   alerta baja porque el Congreso está en receso y nada se vota antes del 16 de febrero
-   (art. 138; el 16 de marzo es solo en año de elecciones al Congreso); desde el 1 de
-   febrero suben a media, igual que en la Lambda (_bajar_por_receso). No entran a la Rosa ni a su lectura. */
-const VUELVE='2027-02-01', FIN_LEG='2027-06-21'; let HOY_TODOS=false;
+/* ══ Lo que afecta a tu empresa o sector, de alta a baja ══════════════════════════════════════
+   Regulaciones de ESTA empresa (o de su sector) según qué tan cerca están de aplicarse
+   (criterio de Ricardo, 28-dic-2026):
+     alta  · ya es ley y algo suyo está por empezar, falta reglamentarlo o empezó hace menos de 90 días;
+     media · le falta un debate, la conciliación o la firma; o es ley y ya se está aplicando;
+     baja  · sigue en trámite con dos debates o más por delante.
+   Los avisos los decide el worker por nombre de empresa (publicar_lecturas.py: `f` = debates que
+   faltan, `d` = desde cuándo aplica, 9999 = falta un paso). No entran a la Rosa ni a su lectura. */
+const VUELVE='2027-02-16', FIN_LEG='2027-06-21', TOCA_VER={};
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const hoyCO=()=>new Date().toLocaleDateString('sv',{timeZone:'America/Bogota'});
+const enDias=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/864e5);
 // Título oficial sin la fórmula de entrada ni la de salida, y sin mayúscula sostenida
 function marzoTit(t){
   t=String(t||'').replace(/\s+/g,' ').trim().replace(/^por\s+(?:medio\s+)?(?:de\s+)?(?:la|el|del|lo)\s+cual(?:es)?,?\s*/i,'').replace(/[,;.]?\s+(?:y\s+)?se\s+dictan\s+otras\s+disposiciones.*$/i,'').replace(/[.\s]+$/,'');
@@ -474,38 +479,64 @@ function marzoTit(t){
        .replace(/corte constitucional|superintendencia de subsidio familiar|colombia|mi casa ya/g,x=>x.replace(/(^|\s)(?!de\b)([a-z])/g,(m,a,b)=>a+b.toUpperCase()));
   return t.charAt(0).toUpperCase()+t.slice(1);
 }
-async function hoyMarzo(mine){
-  const box=$('hoy-marzo'), hoy=new Date().toLocaleDateString('sv',{timeZone:'America/Bogota'});
-  if(!box||!window.CaudalFondo||hoy>=FIN_LEG) return;
-  const cl=(HOY_D&&HOY_D.cliente)||{}, nom=x=>typeof x==='string'?x:(x&&x.nombre)||'';
-  let d=null;
-  try{ d=await CaudalFondo.indice({nombre:$('hoy-cliente').textContent||cl.nombre,nombres:[].concat(cl.empresas||[],cl.competencia||[]).map(nom).filter(Boolean)}); }catch(e){}
-  if(mine!==hoyRev) return;
-  // Los del radar que eran alta y bajaron por el receso (`nucleo`): los más suyos, de
-  // primeros. El número va sin ceros ni siglo para no repetir uno que ya se leyó a fondo.
+function tocaCuando(d,hoy){
+  if(d==='9999') return 'Falta reglamentar o listar';
+  const n=enDias(d,hoy), f=`${+d.slice(8)} de ${MESES[+d.slice(5,7)-1]}${d.slice(0,4)===hoy.slice(0,4)?'':' de '+d.slice(0,4)}`;
+  return n<=0?'Ya rige':n>60?f:`${f}<small>${n===1?'Mañana':`En ${n} días`}</small>`;
+}
+const tocaFaltan=f=>f===0?'Falta la firma o la conciliación':f===1?'Le falta un debate':f===4?'Le faltan los 4 debates':f>1?`Le faltan ${f} debates`:'En trámite';
+async function hoyToca(box,pide,vale,radar){
+  const hoy=hoyCO(); let d=null;
+  if(!box||!window.CaudalFondo) return;
+  try{ d=await CaudalFondo.indice(pide); }catch(e){}
+  if(!vale()) return;
+  const T=(d&&d.pendientes)||[], tr=hoy<FIN_LEG?T.filter(x=>!x.ley):[];
+  // Una misma obligación puede venir por dos tipos de empresa: se deja una
+  const vis=new Set(), ley=T.filter(x=>x.ley).filter(x=>!vis.has(x.una)&&vis.add(x.una));
+  // Los del radar que eran alta y bajaron por el receso (`nucleo`), si no se leyeron a fondo.
   const llave=(cam,n)=>(cam?'C':'S')+String(n||'').replace(/^0+/,'').replace(/\/20(\d\d)$/,'/$1');
-  const ya=new Set(((d&&d.pendientes)||[]).map(x=>llave(x.k[0]==='C',x.k.replace(/^C/,''))));
-  const R=((HOY_D&&HOY_D.congreso)||[]).filter(x=>x.nucleo&&x.num&&!ya.has(llave(x.num_de==='camara',x.num))).map(x=>{
-    const cam=x.num_de==='camara', num=String(x.num).replace(/\/20(\d\d)$/,'/$1'), com=marzoTit(x.comision||'');
-    return {k:(cam?'C':'')+num, to:x.titulo, una:marzoTit(x.titulo), t:'', num:num+(cam?' Cámara':' Senado'), et:com?'Comisión '+com:'En trámite', r:1}; });
-  const P=[...R.slice(0,3),...((d&&d.pendientes)||[]).filter(x=>!x.g),...R.slice(3),...((d&&d.pendientes)||[]).filter(x=>x.g)];
-  if(!P.length){ box.replaceChildren(); return; }
-  const niv=hoy<VUELVE?'bajo':'medio';
-  const fila=x=>{
+  const pasos=new Map(Object.entries((d&&d.pasos)||{}).map(([k,f])=>[llave(k[0]==='C',k.replace(/^C/,'')),f]));
+  const ya=new Set(tr.map(x=>llave(x.k[0]==='C',x.k.replace(/^C/,''))));
+  const R=(hoy<FIN_LEG&&radar||[]).filter(x=>x.nucleo&&x.num&&!ya.has(llave(x.num_de==='camara',x.num))).map(x=>{
+    const cam=x.num_de==='camara', num=String(x.num).replace(/\/20(\d\d)$/,'/$1'), k=(cam?'C':'')+num, com=marzoTit(x.comision||'');
+    return {k, f:pasos.get(llave(cam,num)), to:x.titulo, una:marzoTit(x.titulo), num:num+(cam?' Cámara':' Senado'), et:com?'Comisión '+com:'', r:1}; });
+  // dentro de cada nivel, primero lo más propio del cliente; lo de cualquier empresa, al final
+  const P=[...R.slice(0,3),...tr.filter(x=>!x.g),...R.slice(3),...tr.filter(x=>x.g)];
+  const L=Map.groupBy?Map.groupBy(ley,x=>x.ley):ley.reduce((m,x)=>m.set(x.ley,[...(m.get(x.ley)||[]),x]),new Map());
+  const leyes=[...L.values()].map(xs=>({xs, n:xs.some(x=>x.d==='9999'||enDias(hoy,x.d)<90)?'alto':'medio'}));
+  const G={alto:leyes.filter(x=>x.n==='alto'),medio:[...leyes.filter(x=>x.n==='medio'),...P.filter(x=>x.f<=1)],bajo:P.filter(x=>!(x.f<=1))};
+  if(!G.alto.length&&!G.medio.length&&!G.bajo.length){ box.replaceChildren(); return; }
+  const id=box.id, V=TOCA_VER[id]={};
+  const orden=xs=>{ const w=x=>x.d==='9999'?2:x.d>hoy?0:1; return [...xs].sort((a,b)=>w(a)-w(b)||a.d.localeCompare(b.d)); };
+  const S={paga:'Cuesta más',haz:'Por hacer',baja:'A favor'};
+  const linea=x=>`<li class="toca-l"><span class="toca-c">${tocaCuando(x.d,hoy)}</span><div><b>${esc(x.una)}</b>`
+    +`<span class="toca-m">${pide.sector&&!x.g?esc(x.u)+' · ':''}${S[x.s]||''}</span>${x.o?`<p>${esc(x.o)}</p>`:''}<details><summary>Artículo ${esc(x.a)}</summary><q>${esc(x.c)}</q></details></div></li>`;
+  const mas=(k,n,abre,cierra)=>`<button type="button" class="btn-g hoy-ver" data-toca="${k}" aria-expanded="${!!V[k]}">${V[k]?cierra:abre}</button>`;
+  const tLey=({xs,n},i)=>{
+    const p=orden(xs.filter(x=>!x.g)), g=orden(xs.filter(x=>x.g)), kp=n+i+'p', kg=n+i+'g', x=xs[0];
+    return `<div class="sig ${n} toca-ley"><div class="sig-body"><div class="sig-title">${esc(x.t)}</div><div class="sig-tags"><span>${esc(x.num)}</span></div>`
+      +(p.length?`<ul>${(V[kp]?p:p.slice(0,3)).map(linea).join('')}</ul>`:'<p class="cob-note">No trae nada propio de este negocio. Aplica lo de cualquier empresa.</p>')
+      +(p.length>3?mas(kp,0,`Ver ${p.length-3} más`,'Ver menos'):'')
+      +(g.length?mas(kg,0,`Lo que le toca a cualquier empresa (${g.length})`,'Ocultar lo de cualquier empresa')+(V[kg]?`<ul>${g.map(linea).join('')}</ul>`:''):'')+`</div></div>`; };
+  const tPl=(x,n)=>{
     const cam=x.k[0]==='C', url='caudal.html?pl='+(cam?'':'S')+x.k.replace('/','-')+'&t='+encodeURIComponent(x.to||x.t);
-    return `<div class="sig ${niv}"><span class="sig-lvl">${HOY_NIV[niv]}</span><div class="sig-body"><div class="sig-title"><a href="${esc(url)}">${esc(x.una)}</a></div>`
-      + `<div class="sig-tags">${x.t?`<span>${esc(x.t)}</span><span>· `:'<span>'}${esc(x.num)}</span><span>· ${esc(x.et)}</span></div></div></div>`;
-  };
-  const propios=P.filter(x=>!x.g).length, corto=(propios-Math.max(0,R.length-3))||3;   // primero lo suyo; el resto, plegado
+    return `<div class="sig ${n}"><div class="sig-body"><div class="sig-title"><a href="${esc(url)}">${esc(x.una)}</a></div>`
+      +`<div class="sig-tags">${[x.t&&x.t.length>120?x.t.slice(0,120).replace(/\s+\S*$/,'')+'…':x.t,x.num,x.f===undefined||x.f===null?(x.et||'En trámite'):tocaFaltan(x.f),pide.sector&&!x.g?x.u:''].filter(Boolean).map(t=>`<span>${esc(t)}</span>`).join('<span>·</span>')}</div></div></div>`; };
+  const CAB={alto:['Alta','Ya es ley'],medio:['Media','A un paso de ser ley'],bajo:['Baja','En trámite']};
   const pintar=()=>{
-    const V=HOY_TODOS?P:P.slice(0,corto);
-    box.innerHTML=`<h3 class="hoy-marzo-t">${niv==='bajo'?'Quieto hasta el 16 de febrero':'Se puede votar en este periodo'}</h3><p class="cob-note" style="margin:0 0 .6rem">${niv==='bajo'
-        ?'El Congreso está en receso. Estos proyectos te tocan y siguen vivos.':'Estos proyectos te tocan y siguen vivos.'}</p><div class="sig-list">${V.map(fila).join('')}</div>`
-      + (P.length>corto?`<button type="button" class="btn-g hoy-ver" data-marzo>${HOY_TODOS?'Ver menos':propios?`Ver ${P.length-corto} más${R.length>3?'':' que le tocan a cualquier empresa'}`:`Ver los ${P.length}`}</button>`:'');
-    box.querySelectorAll('a').forEach(a=>a.addEventListener('click',ctxGuardar));
-    const b=box.querySelector('[data-marzo]'); if(b) b.onclick=()=>{ HOY_TODOS=!HOY_TODOS; pintar(); };
+    box.innerHTML='<h3 class="toca-t">Lo que afecta a tu empresa o sector</h3>'+['alto','medio','bajo'].map(n=>{
+      const xs=G[n]; if(!xs.length) return '';
+      const l=xs.filter(x=>x.xs), pl=xs.filter(x=>!x.xs), prop=pl.filter(x=>!x.g).length, c=Math.min(3,prop||3), k=n+'pl';
+      return `<h4 class="toca-n ${n}">${CAB[n][0]}<span>${n==='bajo'&&hoy>'2026-12-16'&&hoy<VUELVE?'En trámite. El Congreso vuelve el 16 de febrero':CAB[n][1]}</span></h4><div class="sig-list">${l.map(tLey).join('')}${(V[k]?pl:pl.slice(0,c)).map(x=>tPl(x,n)).join('')}</div>`
+        +(pl.length>c?mas(k,0,pl.slice(c).every(x=>x.g)?`Los ${pl.length-c} que le tocan a cualquier empresa`:`Ver ${pl.length-c} más`,'Ver menos'):''); }).join('');
+    box.querySelectorAll('.sig-title a').forEach(a=>a.addEventListener('click',ctxGuardar));
+    box.querySelectorAll('[data-toca]').forEach(b=>b.onclick=()=>{ const q=b.dataset.toca; V[q]=!V[q]; pintar(); box.querySelector(`[data-toca="${q}"]`)?.focus({preventScroll:true}); });
   };
   pintar();
+}
+function hoyTocaCliente(mine){
+  const cl=(HOY_D&&HOY_D.cliente)||{}, nom=x=>typeof x==='string'?x:(x&&x.nombre)||'';
+  return hoyToca($('hoy-toca'),{nombre:$('hoy-cliente').textContent||cl.nombre,nombres:[].concat(cl.empresas||[],cl.competencia||[]).map(nom).filter(Boolean)},()=>mine===hoyRev,HOY_D&&HOY_D.congreso);
 }
 function hoyTitular(l){
   // El titular de la lectura. Si el modelo no lo trajo, se usa el Norte, que
@@ -522,7 +553,7 @@ async function hoyCargar(ctx, opt={}){
   HOY_CTX=ctx; HOY_L=null; if(!opt.mantener){ HOY_RUMBO=''; HOY_ACT=0; HOY_VER=false; }
   $('hoy').hidden=false;
   $('hoy-estado').textContent='';
-  if(!opt.mantener){ HOY_TODOS=false; $('hoy-marzo').replaceChildren(); $('hoy-alertas').hidden=true; $('hoy-alertas-b').hidden=true; $('hoy-aviso-normas').replaceChildren();
+  if(!opt.mantener){ $('hoy-toca').replaceChildren(); $('hoy-alertas').hidden=true; $('hoy-alertas-b').hidden=true; $('hoy-aviso-normas').replaceChildren();
     $('hoy-lectura').replaceChildren(); $('hoy-rumbos').replaceChildren();
     $('hoy-senales').innerHTML=mar(['Leyendo el Congreso y los reguladores…','Escuchando la prensa y las redes…','Buscando consultas abiertas y eventos…']); }
   let req;
@@ -557,7 +588,7 @@ async function hoyCargar(ctx, opt={}){
   if(mine!==hoyRev) return;
   if(d&&d.error){ $('hoy-estado').textContent=d.error; return; }
   // 1 · lo que no depende del modelo, ya
-  HOY_D=d; hoyRumbos(); hoySenales(); alertasPintar(); hoyMarzo(mine);
+  HOY_D=d; hoyRumbos(); hoySenales(); alertasPintar(); hoyTocaCliente(mine);
   // 2 · el titular
   if(d.lectura&&!d.lectura.error) return hoyTitular(d.lectura);
   if(!d.lectura_key){ $('hoy-estado').textContent='Abre la Rosa completa para la lectura del analista.'; return; }
@@ -586,6 +617,7 @@ function hoySondear(key, mine){
 async function loadSector(){
   const mine=++revision,c=state.cuenta;
   $('sector-title').textContent='Tu sector: '+(state.sectores[c.sector]||c.sector);
+  $('sector-toca').replaceChildren(); if(state.acceso) hoyToca($('sector-toca'),{sector:c.sector},()=>mine===revision);
   $('sector-status').textContent='Consultando las señales de tu sector…';$('refresh').disabled=true;
   $('metrics').replaceChildren();$('signals').replaceChildren();$('topics').replaceChildren();
   try{
