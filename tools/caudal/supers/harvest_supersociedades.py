@@ -249,6 +249,7 @@ PAUSA = 0.35        # cortesía con el portal
 CAIDA_FRACCION   = 0.2   # se cosechó <20% de lo anterior → el índice se cayó
 CAIDA_MIN_PREV   = 20    # por debajo de esto no se juzga: en una categoría de 4
                          # actos perder 3 es ruido del portal, no una caída
+CAIDA_FALLA_DIAS = 7     # hasta aquí una caída es aviso (rc 75); después, falla
 CAIDA_AVISO_DIAS = 30    # una copia buena que dura un mes ya no es un bache
 
 # --- taxonomía del buscador interno (leída de los onclick, ago-2026) ---------
@@ -1237,9 +1238,97 @@ def rescatar(archivo=None, aplicar=False):
     return prev
 
 
+# ------------------------------------------------ paso Mac → S3 → EC2
+#
+# (dic-2026) El portal no le contesta a la IP de la EC2 y sí al Mac. El Mac lee
+# y deja el raw en S3; la EC2, que consolida el pilar, lo toma de ahí.
+S3_RAW = 's3://caudal-legislativo/raw/supers'
+RC_AVISO = 75
+
+
+def _s3(*args):
+    return subprocess.run(['aws', 's3', 'cp', *args, '--only-show-errors'],
+                          capture_output=True, text=True, timeout=240)
+
+
+def _baja_tmp(nombre):
+    """Baja un raw de S3 a un temporal. None si no se pudo leer."""
+    tmp = RAW / f'{nombre}.s3tmp'
+    r = _s3(f'{S3_RAW}/{nombre}', str(tmp))
+    if r.returncode != 0:
+        print(f'  ! no se pudo bajar {nombre}: {r.stderr.strip()[:200]}', file=sys.stderr)
+        return None
+    return tmp
+
+
+def _lee(path):
+    d = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(d.get('registros'), list):
+        raise ValueError(f'{path.name} no trae la lista de registros')
+    return d
+
+
+def subir():
+    """raw → S3. Una cosecha recortada (<90% de la publicada) no la pisa."""
+    n = len(_lee(OUT_JSON)['registros'])
+    tmp = _baja_tmp(OUT_JSON.name)
+    if tmp is None:
+        return 1                     # sin comparar no se pisa la copia compartida
+    try:
+        prev = len(_lee(tmp)['registros'])
+    finally:
+        tmp.unlink(missing_ok=True)
+    if n < prev * 0.9:
+        print(f'  {n} registros contra {prev} en S3: no se sube')
+        return 1
+    for f in (OUT_JSON, CACHE_NODOS):
+        if f.exists():
+            r = _s3(str(f), f'{S3_RAW}/{f.name}', '--content-type', 'application/json')
+            if r.returncode != 0:
+                print(f'  ! no subió {f.name}: {r.stderr.strip()[:200]}', file=sys.stderr)
+                return 1
+    print(f'  subido: {n} registros (antes {prev})')
+    return 0
+
+
+def bajar():
+    """S3 → raw, solo si es más nueva que la local. Si falla, queda la local."""
+    RAW.mkdir(parents=True, exist_ok=True)
+    tmp = _baja_tmp(OUT_JSON.name)
+    if tmp is None:
+        return 1
+    try:
+        d = _lee(tmp)
+        n, gen = len(d['registros']), str(d.get('_generado') or '')
+        prev = _lee(OUT_JSON) if OUT_JSON.exists() else {'registros': []}
+        if n < len(prev['registros']) * 0.9:
+            print(f'  {n} registros en S3 contra {len(prev["registros"])} locales: queda la local')
+            return 1
+        if gen >= str(prev.get('_generado') or ''):
+            tmp.replace(OUT_JSON)
+        print(f'  {n} registros · leídos del portal el {gen or "?"}')
+    finally:
+        tmp.unlink(missing_ok=True)
+    dias = _dias_desde(gen)
+    if dias is not None and dias > CAIDA_FALLA_DIAS:
+        print(f'  ⚠ la lectura tiene {dias} días: revisar la etapa sociedades_portal_* del Mac')
+        return RC_AVISO
+    return 0
+
+
+def _rc_fetch(payload):
+    """0 si el portal contestó · 75 si se publica con copia buena · 1 si ya son
+    más de CAIDA_FALLA_DIAS. Antes una caída total salía con 0 y no se veía."""
+    caida = payload.get('_cola_normativa_caida')
+    if not caida:
+        return 0
+    dias = _dias_desde(caida.get('desde'))
+    return 1 if dias is not None and dias > CAIDA_FALLA_DIAS else RC_AVISO
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[1])
-    ap.add_argument('cmd', choices=['probe', 'fetch', 'test', 'rescatar'])
+    ap.add_argument('cmd', choices=['probe', 'fetch', 'test', 'rescatar', 'subir', 'bajar'])
     ap.add_argument('--solo', choices=['normativa', 'proyectos'],
                     help='cosecha una sola cola (conserva la otra en disco)')
     ap.add_argument('--max-pages', type=int, default=MAX_PAGES)
@@ -1250,7 +1339,11 @@ def main():
     if a.cmd == 'probe':
         probe()
     elif a.cmd == 'fetch':
-        fetch(solo=a.solo, max_pages=a.max_pages)
+        sys.exit(_rc_fetch(fetch(solo=a.solo, max_pages=a.max_pages)))
+    elif a.cmd == 'subir':
+        sys.exit(subir())
+    elif a.cmd == 'bajar':
+        sys.exit(bajar())
     elif a.cmd == 'rescatar':
         rescatar(archivo=a.archivo, aplicar=a.aplicar)
     else:

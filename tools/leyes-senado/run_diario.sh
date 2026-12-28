@@ -34,6 +34,7 @@
 #   control_fetch/build/upload  harvest_jurisprudencia.py  Corte Constitucional (una vez al día)
 #   anla_fetch/build          harvest_anla.py             Gaceta Ambiental (pilar Regulatorio)
 #   supers_fetch_sic_circulares / supers_fetch_supersalud_registro   (nov-2026) dos fuentes que no se cosechaban
+#   sociedades_portal_* / supersociedades_baja   (dic-2026) lee el Mac, la EC2 toma la copia de S3
 #   supers_consolida          harvest_supers.py normalize las 12 fuentes del pilar en un dataset
 #   supers_build_s3           build_s3.py                 el slim que lee la Lambda
 #   supers_verifica           verificar_consolidado.py    piso por fuente ANTES de publicar
@@ -653,9 +654,22 @@ etapa() {
   # Supersociedades tiene dos colas y la que importa refrescar a diario es la de
   # PROYECTOS: sus ventanas de comentarios duran entre 4 y 15 días, así que un
   # rastreo semanal se perdería la mitad.
-  etapa --nombre supersociedades_fetch --timeout 900 \
+  # (dic-2026) El portal no le contesta a la IP de la EC2: allá esta etapa se
+  # colgaba 900 s en cada corrida y el dato quedó quieto el 2-dic. Lee el Mac
+  # (`sociedades_portal_*`, nombre que el CAUDAL_ETAPAS de la EC2 no incluye) y
+  # la EC2 toma la copia de S3 (`supersociedades_baja`, que el Mac excluye).
+  # rc 75 = el portal no contestó completo y se conserva la última copia buena.
+  etapa --nombre sociedades_portal_fetch --timeout 1800 --rc-aviso 75 \
         --desc "Supersociedades · normativa y proyectos en consulta" \
         -- python3 tools/caudal/supers/harvest_supersociedades.py fetch
+  # Se sube aunque la lectura haya fallado: el raw en disco sigue siendo bueno, y
+  # con el buscador caído los proyectos en consulta sí llegan. `subir` trae su piso.
+  etapa --nombre sociedades_portal_sube --timeout 600 \
+        --desc "Supersociedades · copia para la EC2 → S3 (piso 90 %)" \
+        -- python3 tools/caudal/supers/harvest_supersociedades.py subir
+  etapa --nombre supersociedades_baja --timeout 600 --rc-aviso 75 \
+        --desc "Supersociedades · copia que leyó el Mac ← S3" \
+        -- python3 tools/caudal/supers/harvest_supersociedades.py bajar
 
   # ⚠ `normalize` y `build_s3` consolidan las DOCE fuentes del pilar, no solo
   # ANLA: leen todos los `raw/*.json` que haya en disco. Eso es lo correcto (el
