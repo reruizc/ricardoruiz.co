@@ -116,6 +116,8 @@
     return t.toLowerCase().replace(/(^|[\s(\-·/])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase()).replace(MENUDAS, w => w.toLowerCase()).replace(/^(\w)/, c => c.toUpperCase());
   }
 
+  /* La prensa escribe «Gobernación del Quindío»: «de Quindío» entre comillas no trae nada. */
+  const deDep = d => norm(d) === 'QUINDIO' ? 'del Quindío' : `de ${d}`;
   function territorioDe(v = SESION.vinculo) {
     const c = v?.campana || {};
     let corp = String(c.corp || '').toLowerCase();
@@ -138,8 +140,8 @@
     return {
       corp, corpLabel: CORP_LABEL[corp] || 'Candidatura', depNombre, mun, munLimpio, loc, esBogota, departamental, base,
       etiqueta: departamental ? depNombre : ((corp === 'jal' && loc ? `${oracion(loc)} · ` : '') + base),
-      entidad: departamental ? `Gobernación de ${depNombre}` : `Alcaldía de ${base}`,
-      cuerpo: departamental ? `Asamblea de ${depNombre}` : `Concejo de ${base}`,
+      entidad: departamental ? `Gobernación ${deDep(depNombre)}` : `Alcaldía de ${base}`,
+      cuerpo: departamental ? `Asamblea ${deDep(depNombre)}` : `Concejo de ${base}`,
     };
   }
 
@@ -149,11 +151,28 @@
     const q = [];
     if (t.departamental) q.push(`"${t.depNombre}"`, `"${t.entidad}"`, `"${t.cuerpo}"`);
     else {
-      if (t.corp === 'jal' && t.loc) q.push(`"${oracion(t.loc)}" ${t.base}`);
-      q.push(`"${t.entidad}"`, `"${t.cuerpo}"`);
-      if (!t.esBogota) q.push(`"${t.base}"`);
+      /* Un municipio con nombre ambiguo va con su departamento, y además se
+         le pregunta uno por uno a los medios de la zona. */
+      const Z = zonaDe(t), dep = Z ? ` ${Z.nombre}` : '';
+      if (t.corp === 'jal' && t.loc) q.push(`"${oracion(t.loc)}" ${t.base}${dep}`);
+      q.push(`"${t.entidad}"${dep}`, `"${t.cuerpo}"${dep}`);
+      if (!t.esBogota) q.push(`"${t.base}"${dep}`);
+      if (Z) Z.sitios.forEach(s => q.push(`"${t.base}" site:${s}`));
     }
     return q;
+  }
+  /* candidato-360-data/prensa-local.js: departamentos cuyos municipios se
+     llaman como otra cosa (hoy, el Quindío). Sin el archivo, todo sigue igual. */
+  function zonaDe(t) { return t.departamental || t.esBogota ? null : window.C360PrensaLocal?.[norm(t.depNombre)] || null; }
+  /* ¿El titular habla de ESTE municipio y no del país, el alias o el otro
+     departamento que se llama igual? `medio` puede faltar: ahí decide el texto. */
+  function esDeLaZona(n, t, medio) {
+    const Z = zonaDe(t); if (!Z) return true;
+    const mun = norm(t.munLimpio);
+    if ((Z.trampas[mun] || []).some(x => n.includes(x))) return false;
+    if (!Z.estrictos.includes(mun)) return true;
+    const m = norm(medio);
+    return Z.medios.some(x => m.includes(x)) || Z.senas.some(x => n.includes(x));
   }
   /* ── Lo que habla todo el mundo ─────────────────────────────────────────
      No hay un «top» que pedir: Google News entrega titulares por consulta, no
@@ -211,10 +230,11 @@
      En Bogotá, Medellín o Cali el nombre de la ciudad aparece en cualquier cosa
      —el clima, una vacante, un partido—, así que ahí se exige la localidad o un
      actor institucional; en un municipio pequeño basta el nombre. */
-  function puntajeLocal(titulo, t, locales) {
+  function puntajeLocal(titulo, t, locales, medio = '') {
     const n = ' ' + norm(titulo) + ' ';
     if (RUIDO_TITULAR.test(n)) return 0;
     if (!locales.some(x => n.includes(x))) return 0;
+    if (!esDeLaZona(n, t, medio)) return 0;
     let p = 0;
     if (t.corp === 'jal' && t.loc && toks(t.loc).some(x => n.includes(x))) p += 3;
     if (INSTITUCIONAL.some(k => n.includes(k))) p += 2;
@@ -240,12 +260,12 @@
     'EL COLOMBIANO', 'EL PAIS', 'EL HERALDO', 'EL UNIVERSAL', 'VANGUARDIA', 'LA OPINION', 'EL NUEVO SIGLO', 'EL NUEVO DIA', 'LA PATRIA', 'EL PILON',
     'DIARIO DEL MAGDALENA', 'DIARIO DEL HUILA', 'DIARIO DEL SUR', 'LA CRONICA', 'EL MERIDIANO', 'DIARIO OCCIDENTE', 'EL DIARIO', 'Q HUBO', 'QHUBO', 'ADN',
     'CITY TV', 'CITYTV', 'CANAL 1', 'CANAL UNO', 'TELEANTIOQUIA', 'TELECARIBE', 'TELEPACIFICO', 'TELEMEDELLIN', 'CANAL CAPITAL', 'EXTRA', 'EL INFORMADOR',
-    'LA NACION', 'EL PERIODICO', 'DINERO', 'VALORA ANALITIK', 'NOTICIAS UNO', 'RED MAS', 'CM&', 'CMI'];
+    'LA NACION', 'EL PERIODICO', 'CRONICA DEL QUINDIO', 'TELECAFE', 'DINERO', 'VALORA ANALITIK', 'NOTICIAS UNO', 'RED MAS', 'CM&', 'CMI'];
   const MEDIOS_ALTERNATIVOS = ['LA SILLA VACIA', 'LAS2ORILLAS', 'LAS 2 ORILLAS', 'CUESTION PUBLICA', 'VORAGINE', 'CEROSETENTA', '070', 'MUTANTE', 'PARES',
     'PAZ Y RECONCILIACION', 'RUTAS DEL CONFLICTO', 'COLOMBIACHECK', 'COLOMBIA CHECK', 'LA LIGA CONTRA EL SILENCIO', 'RAZON PUBLICA', 'KIENYKE', 'PULZO',
     'INFOBAE', 'VERDAD ABIERTA', 'CONSONANTE', 'BAUDO', 'MANIFIESTA', 'VOLCANICAS', 'LA COLA DE RATA', 'HACEMOS MEMORIA', 'PERIFERIA', 'DE LA URBE',
     'MINUTO30', 'MINUTO 30', 'CONFIDENCIAL COLOMBIA', 'CONTAGIO RADIO', 'PACIFISTA', 'EL UNICORNIO', 'CAMBIO', 'LOS DANIELES', 'AGENDA PROPIA',
-    'EL CUARTO MOSQUETERO', 'LA NUEVA PRENSA', 'PUBLIMETRO', 'CANAL TRECE', 'ALPONIENTE', 'AL PONIENTE', 'LA ORIGINAL', 'ANALISIS URBANO'];
+    'EL CUARTO MOSQUETERO', 'LA NUEVA PRENSA', 'PUBLIMETRO', 'CANAL TRECE', 'ALPONIENTE', 'AL PONIENTE', 'LA ORIGINAL', 'ANALISIS URBANO', 'EL QUINDIANO', 'LA CUYABRA'];
   function tipoMedio(medio) {
     /* Google News trae unos por nombre («La República») y otros por dominio
        («LaRepublica.co»): se compara también sin espacios. */
@@ -398,6 +418,6 @@
   }
 
   global.C360Panel = { SESION, api, caudal, arrancar, guardarEscucha, territorio, lugar, nombreCandidatura, nombrePublico, muro, $, esc, num,
-    territorioDe, consultasTerritorio, consultasNacionales, agruparPorCobertura, terminosLocales, esAdmin, soltarVinculo, terminosPersona, puntajeLocal, mencionaPersona, oracion, norm, toks,
+    territorioDe, consultasTerritorio, zonaDe, consultasNacionales, agruparPorCobertura, terminosLocales, esAdmin, soltarVinculo, terminosPersona, puntajeLocal, mencionaPersona, oracion, norm, toks,
     tipoMedio, escalaLabel, completarCampana };
 })(window);

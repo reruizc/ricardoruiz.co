@@ -106,7 +106,7 @@
       for (const r of d.resultados || []) {
         const tit = r.titulo || '', key = P.norm(tit).slice(0, 90);
         if (!key || vistos.has(key)) continue;
-        const local = P.puntajeLocal(tit, t, locales) > 0, suyo = P.mencionaPersona(tit, personas);
+        const local = P.puntajeLocal(tit, t, locales, r.medio) > 0, suyo = P.mencionaPersona(tit, personas);
         if (!(esNombre ? suyo : (local || suyo))) continue;
         vistos.add(key);
         items.push({ titulo: tit, medio: r.medio || '', url: r.url || '', fecha: r.fecha || '', suyo });
@@ -420,7 +420,7 @@
     const top = pr.unidades.slice(0, 3);
     const lis = top.map(u => {
       const libres = u.barrios.filter(b => b.castigo === 1).slice(0, 3).map(b => titulo(b.nombre));
-      return `<li><b>${esc(titulo(u.nombre))}</b> · ${pct(u.share)} de la prioridad<small>${libres.length ? `Barrios por visitar: ${esc(lista(libres))}.` : 'Ya visitaste sus barrios clave.'}${u.visitados ? ` ${num(u.visitados)} visitado${u.visitados === 1 ? '' : 's'} hace poco.` : ''}</small></li>`;
+      return `<li><b>${esc(L?.ciudad === 'quindio' ? u.nombre : titulo(u.nombre))}</b> · ${pct(u.share)} de la prioridad<small>${libres.length ? `Barrios por visitar: ${esc(lista(libres))}.` : 'Ya visitaste sus barrios clave.'}${u.visitados ? ` ${num(u.visitados)} visitado${u.visitados === 1 ? '' : 's'} hace poco.` : ''}</small></li>`;
     }).join('');
     const arq = rel.find(r => r.act != null) || rel[0];
     const f = arq && L ? L.ficha(arq.id) : null;
@@ -433,8 +433,8 @@
       ${L ? `<ol class="ciclo-top">${lis}</ol>${decir}</div><div>
       <div class="ciclo-mapa" id="crmCicloMapa"></div>
       <div class="ciclo-ley"><span>prioridad</span>${RAMPA.map(c => `<i style="background:${c};margin:0"></i>`).join('')}<span>de menos a más</span><span><i class="vis"></i>visitado (${num(nVis)})</span></div>
-      </div></div>` : `</div></div><p class="ciclo-nota">Cuando tu ciudad tenga arquetipos por barrio (hoy Bogotá, Medellín y Cartagena), acá aparece el mapa de zonas a priorizar.</p>`}
-      <p class="ciclo-nota">La prioridad junta tres cosas: dónde viven los arquetipos que la agenda de estos días mueve, cuánto rindes con cada uno y si ya visitaste el barrio (toca un barrio en el mapa para marcarlo; lo ve todo tu equipo y lo usa el briefing por correo). Describe el territorio, no a las personas.${L?.ciudad === 'bogota' ? ' En Bogotá, qué tema mueve a cada arquetipo es criterio del equipo.' : ''}${R?.fecha ? ` Redes leídas el ${esc(new Date(R.fecha).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }))}.` : ''}</p>`;
+      </div></div>` : `</div></div><p class="ciclo-nota">Cuando tu ciudad tenga arquetipos por barrio (hoy Bogotá, Medellín, Cartagena y el Quindío), acá aparece el mapa de zonas a priorizar.</p>`}
+      <p class="ciclo-nota">La prioridad junta tres cosas: dónde viven los arquetipos que la agenda de estos días mueve, cuánto rindes con cada uno y si ya visitaste el barrio (toca un barrio en el mapa para marcarlo; lo ve todo tu equipo y lo usa el briefing por correo). Describe el territorio, no a las personas.${['bogota', 'quindio'].includes(L?.ciudad) ? ` En ${L.ciudad === 'bogota' ? 'Bogotá' : 'el Quindío'}, qué tema mueve a cada arquetipo es criterio del equipo.` : ''}${R?.fecha ? ` Redes leídas el ${esc(new Date(R.fecha).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }))}.` : ''}</p>`;
     if (L) {
       MAPA = null; CAPA = null;
       pintarMapa($('crmCicloMapa'), L, pr, (code, nom) => {

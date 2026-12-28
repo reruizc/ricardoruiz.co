@@ -15,8 +15,8 @@ con tres fuentes:
 Solo se publican nombre, cargo y dónde: nada de cédulas (el repo es público).
 
 ⚠ Pendiente: las atípicas 2025-2026 (Bucaramanga, Tunja, Cartago, Girón…)
-cambiaron al alcalde de 2023; aquí sigue el de 2023. Ninguna es de las cuatro
-ciudades revisadas.
+cambiaron al alcalde de 2023; aquí sigue el de 2023. Ninguna es de los
+municipios revisados.
 
   python3 tools/candidato-360/contendientes/build_cargos.py
 """
@@ -31,7 +31,12 @@ S3 = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso
 NOMBRAMIENTOS = os.path.join(RAIZ, 'Bases de datos', 'nombramientos', 'nombramientos-2026.json')
 SALIDA = os.path.join(RAIZ, 'candidato-360-data', 'cargos-actuales.js')
 # Municipios (código electoral) donde la lista ya se revisó a mano y se excluye.
-REVISADAS = {'16001': 'Bogotá', '01001': 'Medellín', '31001': 'Cali', '05001': 'Cartagena'}
+REVISADAS = {'16001': 'Bogotá', '01001': 'Medellín', '31001': 'Cali', '05001': 'Cartagena',
+             # Quindío (dic-28-2026): los doce alcaldes de 2023 y el gobernador siguen en el
+             # cargo según La Crónica del Quindío y El Quindiano, sep-dic 2026.
+             '26001': 'Armenia', '26005': 'Buenavista', '26010': 'Calarcá', '26020': 'Circasia',
+             '26025': 'Córdoba', '26030': 'Filandia', '26040': 'Génova', '26050': 'La Tebaida',
+             '26060': 'Montenegro', '26070': 'Pijao', '26080': 'Quimbaya', '26090': 'Salento'}
 NO_CANDIDATOS = re.compile(r'VOTO|BLANCO|NULO|NO MARCAD', re.I)
 # Quien falleció no compite en ningún territorio (a diferencia de los cargos,
 # que solo se excluyen en REVISADAS). Nombre con al menos tres palabras: el

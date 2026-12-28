@@ -289,14 +289,14 @@
 
 <script src="platform-config.js"></script>
 <script src="data-client.js"></script>
-<script src="candidato-360-cand.js?v=20261223"></script><script src="candidato-360-panel.js?v=20261225"></script>
+<script src="candidato-360-cand.js?v=20261223"></script><script src="candidato-360-data/prensa-local.js?v=20261228"></script><script src="candidato-360-panel.js?v=20261228"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="partidos-bloques.js?v=20261102"></script>
-<script src="candidato-360-electorado.js?v=20261222"></script>
-<script src="candidato-360-endoso.js?v=20261223"></script>
-<script src="candidato-360-arq-lectura.js?v=20261224"></script>
-<script src="candidato-360-geoprensa.js?v=20260927"></script>
-<script src="candidato-360-arquetipos.js?v=20261027"></script>
+<script src="candidato-360-electorado.js?v=20261228"></script>
+<script src="candidato-360-endoso.js?v=20261228"></script>
+<script src="candidato-360-arq-lectura.js?v=20261228"></script>
+<script src="candidato-360-geoprensa.js?v=20261228"></script>
+<script src="candidato-360-arquetipos.js?v=20261228"></script>
 <script src="candidato-360-saliencia.js?v=20261019"></script>
 <script>
 (function () {
@@ -833,13 +833,13 @@
         if (vistos.has(k)) continue;
         vistos.add(k);
         if (P.mencionaPersona(titulo, personas)) { usted.push(item); continue; }
-        const pts = P.puntajeLocal(titulo, t, locales);
+        const pts = P.puntajeLocal(titulo, t, locales, item.medio);
         if (pts) territorio.push({ ...item, pts });
       }
     });
     /* Lo que ya salió como suyo o como local no se repite arriba: en el bloque
        del país estorba, y abajo es donde le sirve. */
-    const nacional = P.agruparPorCobertura(pais.filter(it => !vistos.has(P.norm(it.titulo).slice(0, 90)) && !P.mencionaPersona(it.titulo, personas) && !P.puntajeLocal(it.titulo, t, locales))).slice(0, 3);
+    const nacional = P.agruparPorCobertura(pais.filter(it => !vistos.has(P.norm(it.titulo).slice(0, 90)) && !P.mencionaPersona(it.titulo, personas) && !P.puntajeLocal(it.titulo, t, locales, it.medio))).slice(0, 3);
     usted.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
     territorio.sort((a, b) => (b.pts - a.pts) || String(b.fecha).localeCompare(String(a.fecha)));
     pintarTerritorio(t, usted, esc_.nacional ? nacional : [], territorio, fallos, todas.length, esc_);

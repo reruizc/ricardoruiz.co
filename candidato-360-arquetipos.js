@@ -14,7 +14,8 @@
       habla. Esto sirve en CUALQUIER territorio.
 
    2. `TERRITORIOS` — cuánto pesa cada familia en un electorado concreto. Hoy
-      Medellín y Cartagena (proyección 2027 por barrio) y Bogotá (voto 2023);
+      Medellín y Cartagena (proyección 2027 por barrio), Bogotá y los doce
+      municipios del Quindío (voto 2023);
       Cartagena y Bogotá traen sus propios ocho arquetipos. **Para sumar un
       territorio nuevo basta una entrada acá**: el panel de escucha la toma
       sola y pasa de «perfil de referencia» a «agenda ponderada por su
@@ -87,6 +88,10 @@
   const S3_CTG = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/bases+de+datos/Proyecto+DC/arquetipos-cartagena';
   const S3_BOG = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output/arquetipos-bogota';
 
+  const S3_QUI = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output/arquetipos-quindio';
+  const QUINDIO = { ARMENIA: '001', BUENAVISTA: '005', CALARCA: '010', CIRCASIA: '020', CORDOBA: '025', FILANDIA: '030', GENOVA: '040', 'LA TEBAIDA': '050', MONTENEGRO: '060', PIJAO: '070', QUIMBAYA: '080', SALENTO: '090' };
+  const munQuindio = t => QUINDIO[norm(t?.munLimpio || t?.base)] || '';
+
   const TERRITORIOS = [
     /* Cartagena trae su PROPIA taxonomía: ocho arquetipos de Nury, no las
        cinco familias de arriba. Por eso `cargar` devuelve también `familias`,
@@ -134,6 +139,29 @@
         return { pesos: { ...(d.share?.[corp] || {}) }, familias };
       },
     },
+    /* Quindío (dic-28-2026): los doce municipios. La tipología es del
+       departamento y los pesos son los del MUNICIPIO de la campaña (puestos.w ×
+       mezcla), que es a quien se le habla. Sensibilidad: criterio del equipo. */
+    {
+      id: 'quindio', nombre: 'Quindío', heuristica: true,
+      fuente: 'Arquetipos de comportamiento electoral del Quindío, voto 2023',
+      calza: t => !t.departamental && norm(t.depNombre) === 'QUINDIO' && Boolean(munQuindio(t)),
+      clave: t => `${munQuindio(t)}:${t?.corp === 'alcaldia' ? 'alcaldia' : 'concejo'}`,
+      cargar: async t => {
+        const corp = t?.corp === 'alcaldia' ? 'alcaldia' : 'concejo', mun = munQuindio(t);
+        const r = await fetch(`${/[?&]arqlocal=1/.test(global.location?.search || '') ? 'Bases%20de%20datos/arquetipos-quindio/publicar' : S3_QUI}/arquetipos-quindio.json?v=20261228`);
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const d = await r.json(), pesos = {}; let total = 0;
+        Object.values(d.barrios).filter(b => b.mun === mun && b.w).forEach(b => { total += b.w; Object.entries(b[corp.charAt(0)]?.m || {}).forEach(([id, p]) => { pesos[id] = (pesos[id] || 0) + b.w * p; }); });
+        Object.keys(pesos).forEach(id => { pesos[id] /= total || 1; });
+        const familias = (d.orden?.[corp] || []).map(slug => {
+          const f = d.familias[slug];
+          return { slug, color: f.color, nombre: f.nombre, largo: f.nombre, tagline: f.lema, sens: f.sens || {}, heuristica: true,
+            decide: f.decide || '', oficio: f.oficio || '', perfil: f.quien || '', sube: '', baja: '', palancas: [], tematicas: [] };
+        });
+        return { pesos, familias, nombre: d.municipios?.[mun]?.n };
+      },
+    },
     {
       id: 'medellin', nombre: 'Medellín',
       fuente: 'Proyección 2027 por barrio · cartografía emocional de Medellín 2015-2027',
@@ -162,7 +190,7 @@
     /* Bogotá lee una tipología por corporación: la caché va por territorio y clave. */
     const id = def.clave ? `${def.id}:${def.clave(t)}` : def.id;
     if (!cache.has(id)) cache.set(id, def.cargar(t).then(r => (r && r.pesos && typeof r.pesos === 'object' && !Array.isArray(r.pesos) && r.familias)
-      ? { territorio: def, pesos: r.pesos, familias: r.familias }
+      ? { territorio: r.nombre ? { ...def, nombre: r.nombre } : def, pesos: r.pesos, familias: r.familias }
       : { territorio: def, pesos: r, familias: null }).catch(() => null));
     return cache.get(id);
   }

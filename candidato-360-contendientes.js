@@ -620,7 +620,7 @@
   async function cargar(campana, deps = {}) {
     const baseUrl = deps.baseUrl || S3, corp = campana.corp || '';
     const alcance = deps.alcance;
-    const leerMesas = deps.mesasDe || (url => jsonDe(url).then(d => d.mesas || []));
+    const leerMesas = deps.mesasDe || (url => jsonDe(url).then(d => global.C360Electorado?.mesasHoy ? C360Electorado.mesasHoy(d.mesas || [], url) : d.mesas || []));
     const leerTotales = deps.totalesDe || (n => jsonDe(`${baseUrl}/totales-puesto/${n}.json`).then(d => d.puestos || {}));
     const E = global.C360Endoso;
     const dentro = deps.dentro || (alcance && E ? m => E.enAlcance(m, alcance) : null);
@@ -686,7 +686,7 @@
       if (alcance && alcance.tipo !== 'localidad') {
         const porArchivo = new Map();
         [...candidatasNuevas].forEach(c => { const f = matrizDeSlug(c.slug); if (f) { if (!porArchivo.has(f)) porArchivo.set(f, []); porArchivo.get(f).push(c); } });
-        const leidos = await enTandas([...porArchivo.keys()].map(f => () => jsonDe(`${matrizBase}/${f}`).then(d => ({ f, d }))), 4);
+        const leidos = await enTandas([...porArchivo.keys()].map(f => () => jsonDe(`${matrizBase}/${f}`).then(d => global.C360Electorado?.matrizHoy ? C360Electorado.matrizHoy(d, f.match(/-(\d{4})\//)?.[1]) : d).then(d => ({ f, d }))), 4);
         leidos.filter(Boolean).forEach(({ f, d }) => {
           const M = matrizDesdeArchivos([{ d, mun: d.mme }]);
           porArchivo.get(f).forEach(c => {

@@ -23,7 +23,7 @@
 
    No toca el DOM. En Node se usa pasándole `banco` y las lecturas a `evaluar`. */
 (function (global) {
-  const BANCO_URL = 'candidato-360-data/estrategia-banco.json?v=20261214';
+  const BANCO_URL = 'candidato-360-data/estrategia-banco.json?v=20261228';
   const ARRAIGO_URL = 'candidato-360-data/arraigo-concejo-bogota-2023.json?v=20261019';
   /* Una ciudad medida es una entrada aquí. La de Cartagena trae además `ciudad`:
      cómo se ganó el Concejo, para quien todavía no tiene votos propios. */
@@ -79,9 +79,11 @@
   /* ── 2. Qué arquetipos de la matriz corresponden a esta lectura ──────────
      La matriz tiene una fila por código (CMN, PRO…). Cada código dice de qué
      ciudad, de qué corte y con qué id lo trae C360ArqLectura. */
+  /* «quindio-030» (Filandia) usa las filas del modelo «quindio». */
+  const modelo = ciudad => String(ciudad || '').split('-')[0];
   function codigos(banco, ciudad, corte) {
     const out = {};
-    Object.entries(banco.arquetipos || {}).forEach(([cod, a]) => { if (a.ciudad === ciudad && String(a.corte) === String(corte)) out[a.id] = cod; });
+    Object.entries(banco.arquetipos || {}).forEach(([cod, a]) => { if (a.ciudad === modelo(ciudad) && String(a.corte) === String(corte)) out[a.id] = cod; });
     return out;
   }
   /* El corte que se lee: en Bogotá, la tipología de la corporación de la
@@ -300,7 +302,7 @@
   function evaluar(e) {
     const banco = e.banco, F = fase(banco, e.fecha);
     const todaviaNo = motivo => ({ estado: 'todavia-no', motivo, fase: F, advertencias: banco.advertencias });
-    if (!e.ciudad) return todaviaNo('Los arquetipos —cómo vota cada barrio— existen por ahora para Bogotá, Medellín y Cartagena. Cuando existan para tu ciudad, la estrategia se arma sola.');
+    if (!e.ciudad) return todaviaNo('Los arquetipos —cómo vota cada barrio— existen por ahora para Bogotá, Medellín, Cartagena y los doce municipios del Quindío. Cuando existan para el tuyo, la estrategia se arma sola.');
     if (!CORP_CIUDAD.includes(e.corp)) return todaviaNo('La estrategia por arquetipos se arma para campañas de ciudad (Concejo, Alcaldía y JAL). Una campaña departamental se juega en todo el departamento y los arquetipos son de una ciudad: todavía no.');
     const L = e.L, LT = e.LT || e.L;
     if (!L?.total || !LT?.total) return todaviaNo('No pudimos cruzar la votación con los barrios de la ciudad.');
@@ -320,7 +322,7 @@
     return {
       estado: 'ok', fase: F, ciudad: e.ciudad, corp: e.corp, corte, lente: e.lente, recorte: LT.recorte || null,
       arquetipos: arqs, pesos: pesos(arqs), principios: orden,
-      /* Filas que redactó el equipo y nadie ha validado (hoy, las 8 de Cartagena). */
+      /* Filas que redactó el equipo y nadie ha validado (hoy, Cartagena y Quindío). */
       matrizSinValidar: Object.values(cod).some(c => banco.arquetipos?.[c]?.fuente === 'equipo-sin-validar'),
       /* Cuánto de la votación cae en arquetipos sin fila en la matriz. */
       sinFila: { share: r3(arqs.filter(a => a.sinFila).reduce((s, a) => s + a.share, 0)), nombres: arqs.filter(a => a.sinFila).map(a => a.nombre) }, territorio: territorio(banco, arqs, { L, LT, corte }),

@@ -137,7 +137,7 @@
       nombresMunicipios(geo, null);
       out = { modo: 'depto', lugar: t.depNombre, geo, code: munDe, name: p => p.mpio_cnmbr || 'Municipio', propia: null, unidadLabel: ['municipio', 'municipios'] };
     } else {
-      const cfg = E.ciudadDe(campana.municipio);
+      const cfg = E.ciudadDe(campana.municipio, campana.departamento);
       const mun3 = pad(await E.codigoMunicipio(dep, campana.municipio).catch(() => '') || (t.esBogota ? '001' : ''), 3);
       if (cfg) {
         let geo = await E.json(`${S3}/mapas-2026/Ciudades-COM-LOC/${cfg.path}`);
