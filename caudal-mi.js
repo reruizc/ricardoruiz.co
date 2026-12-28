@@ -452,6 +452,37 @@ function hoySenales(){
     ? nota+'<div class="sig-list">'+lista.map(hoySig).join('')+'</div>'
     : '<div class="cob-note" style="margin:0">Sin señales de alta prioridad en este radar. Toca un rumbo para ver todo lo que trae.</div>';
 }
+/* ══ Quieto hasta marzo ══════════════════════════════════════════════════
+   Los proyectos leídos a fondo que le tocan a ESTA empresa (lo decide el worker con
+   su tipo; la lista por tipo está escrita a mano en lecturas_empresas.py). Van como
+   alerta baja porque el Congreso está en receso y nada se vota antes del 16 de marzo;
+   desde el 1 de marzo suben a media. No entran a la Rosa ni a su lectura. */
+const VUELVE='2027-03-01', FIN_LEG='2027-06-21'; let HOY_TODOS=false;
+async function hoyMarzo(mine){
+  const box=$('hoy-marzo'), hoy=new Date().toLocaleDateString('sv',{timeZone:'America/Bogota'});
+  if(!box||!window.CaudalFondo||hoy>=FIN_LEG) return;
+  const cl=(HOY_D&&HOY_D.cliente)||{}, nom=x=>typeof x==='string'?x:(x&&x.nombre)||'';
+  let d=null;
+  try{ d=await CaudalFondo.indice({nombre:$('hoy-cliente').textContent||cl.nombre,nombres:[].concat(cl.empresas||[],cl.competencia||[]).map(nom).filter(Boolean)}); }catch(e){}
+  if(mine!==hoyRev) return;
+  const P=(d&&d.pendientes)||[]; if(!P.length){ box.replaceChildren(); return; }
+  const niv=hoy<VUELVE?'bajo':'medio';
+  const fila=x=>{
+    const cam=x.k[0]==='C', url='caudal.html?pl='+(cam?'':'S')+x.k.replace('/','-')+'&t='+encodeURIComponent(x.to||x.t);
+    return `<div class="sig ${niv}"><span class="sig-lvl">${HOY_NIV[niv]}</span><div class="sig-body"><div class="sig-title"><a href="${esc(url)}">${esc(x.una)}</a></div>`
+      + `<div class="sig-tags"><span>${esc(x.t)}</span><span>· ${esc(x.num)}</span><span>· ${esc(x.et)}</span></div></div></div>`;
+  };
+  const propios=P.filter(x=>!x.g).length, corto=propios||3;            // primero lo suyo; lo de cualquier empresa, plegado
+  const pintar=()=>{
+    const V=HOY_TODOS?P:P.slice(0,corto);
+    box.innerHTML=`<h3 class="hoy-marzo-t">${niv==='bajo'?'Quieto hasta marzo':'Se puede votar en este periodo'}</h3><p class="cob-note" style="margin:0 0 .6rem">${niv==='bajo'
+        ?'El Congreso está en receso. Estos proyectos te tocan y siguen vivos.':'Estos proyectos te tocan y siguen vivos.'}</p><div class="sig-list">${V.map(fila).join('')}</div>`
+      + (P.length>corto?`<button type="button" class="btn-g hoy-ver" data-marzo>${HOY_TODOS?'Ver menos':propios?`Ver ${P.length-corto} más que le tocan a cualquier empresa`:`Ver los ${P.length}`}</button>`:'');
+    box.querySelectorAll('a').forEach(a=>a.addEventListener('click',ctxGuardar));
+    const b=box.querySelector('[data-marzo]'); if(b) b.onclick=()=>{ HOY_TODOS=!HOY_TODOS; pintar(); };
+  };
+  pintar();
+}
 function hoyTitular(l){
   // El titular de la lectura. Si el modelo no lo trajo, se usa el Norte, que
   // es la lectura del contexto — nunca se inventa una frase.
@@ -467,7 +498,7 @@ async function hoyCargar(ctx, opt={}){
   HOY_CTX=ctx; HOY_L=null; if(!opt.mantener){ HOY_RUMBO=''; HOY_ACT=0; HOY_VER=false; }
   $('hoy').hidden=false;
   $('hoy-estado').textContent='';
-  if(!opt.mantener){ $('hoy-alertas').hidden=true; $('hoy-alertas-b').hidden=true; $('hoy-aviso-normas').replaceChildren();
+  if(!opt.mantener){ HOY_TODOS=false; $('hoy-marzo').replaceChildren(); $('hoy-alertas').hidden=true; $('hoy-alertas-b').hidden=true; $('hoy-aviso-normas').replaceChildren();
     $('hoy-lectura').replaceChildren(); $('hoy-rumbos').replaceChildren();
     $('hoy-senales').innerHTML=mar(['Leyendo el Congreso y los reguladores…','Escuchando la prensa y las redes…','Buscando consultas abiertas y eventos…']); }
   let req;
@@ -502,7 +533,7 @@ async function hoyCargar(ctx, opt={}){
   if(mine!==hoyRev) return;
   if(d&&d.error){ $('hoy-estado').textContent=d.error; return; }
   // 1 · lo que no depende del modelo, ya
-  HOY_D=d; hoyRumbos(); hoySenales(); alertasPintar();
+  HOY_D=d; hoyRumbos(); hoySenales(); alertasPintar(); hoyMarzo(mine);
   // 2 · el titular
   if(d.lectura&&!d.lectura.error) return hoyTitular(d.lectura);
   if(!d.lectura_key){ $('hoy-estado').textContent='Abre la Rosa completa para la lectura del analista.'; return; }
