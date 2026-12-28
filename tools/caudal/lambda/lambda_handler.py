@@ -731,6 +731,33 @@ def _sectores_del_cliente(s, emps_vig):
     return sect, quien
 
 
+# La extracción le pone «financiero» a proyectos que solo hablan de plata: el
+# sistema de cuentas del sector salud, el estatuto de los contadores, el registro
+# de tarjetas SIM. De ahí cruzaban con bancos y con Binance (dic-2026: 204/26
+# Cámara). Cuando viene acompañado de otros sectores, «financiero» solo cuenta si
+# el texto obliga a alguien del sector o se lo encarga a su supervisor.
+_FINANCIERO_RE = re.compile(
+    r'financier|bancari|\bbancos?\b|\bcredito|asegurador|comisionista|fiduciari|pension|cobranza|sistemas? de pago'
+    r'|servicios de pago|tarjetas? de credito|mercado de valores|activos virtuales|cripto|\bgmf\b|ministerio de hacienda')
+
+
+def _sectores_ciertos(art):
+    """Los sectores de una extracción, sin el «financiero» que no se sostiene.
+    Sin sujetos ni obligaciones no hay con qué juzgar: se deja como vino."""
+    ap = art.get('aplica_a') or {}
+    sec = ap.get('sectores') or []
+    if 'financiero' not in sec or len(sec) < 2:
+        return sec
+    quien = [str(x) for x in (ap.get('sujetos') or [])]
+    quien += [str(o.get('sobre_quien') or '') for o in (art.get('obligaciones') or []) if isinstance(o, dict)]
+    if not any(quien):
+        return sec
+    quien += [str(v.get('entidad') or '') for v in (art.get('vigilancia') or []) if isinstance(v, dict)]
+    # la aseguradora del SOAT es un pagador de salud, no el sujeto de una ley financiera
+    txt = re.sub(r'asegurador\w* (del|de) soat', '', _fold_q(' | '.join(quien)))
+    return sec if _FINANCIERO_RE.search(txt) else [x for x in sec if x != 'financiero']
+
+
 def _enriquecer_senales_congreso(senales, sect_cliente, quien_vigila):
     """Le pega a cada señal del Congreso lo que dice su articulado, y marca las
     que le APLICAN al cliente (cruce sector del articulado × vigiladas/sector
@@ -747,9 +774,12 @@ def _enriquecer_senales_congreso(senales, sect_cliente, quien_vigila):
         if not art:
             continue
         comp = _articulado_compacto(art)
+        crudos, comp['sectores'] = comp['sectores'], _sectores_ciertos(art)
         sg['articulado'] = comp
         n_art += 1
         inter = sorted(set(comp['sectores']) & sect_cliente)
+        if len(comp['sectores']) < len(crudos) and not inter and set(crudos) & sect_cliente:
+            sg['ajeno'] = True       # solo cruzaba por ese «financiero»: sale del radar
         if not inter:
             continue
         n_aplica += 1
@@ -6597,6 +6627,11 @@ def handler(event, context):
         except Exception as e:
             print(f'[cliente] articulado FAIL: {type(e).__name__}: {e}')
             n_art = n_aplica = 0
+        # lo ajeno sale y su cupo no se rellena: el siguiente de la lista suele ser
+        # más ruido (a Binance le entraba la tarifa estudiantil de transporte)
+        rc['senales'] = [x for x in rc['senales'] if not x.get('ajeno')]
+        n_art = sum(1 for x in rc['senales'] if x.get('articulado'))
+        n_aplica = sum(1 for x in rc['senales'] if x.get('te_aplica'))
         # --- vigiladas · identidad (perfil) --------------------------------
         # Se resuelven ANTES que el sector para poder descontar duplicados: una
         # sanción a Bancolombia es a la vez "del sector financiero" y "de tu
