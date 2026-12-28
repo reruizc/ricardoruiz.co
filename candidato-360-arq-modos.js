@@ -390,7 +390,7 @@
         ${cp.temas ? `<p><span>Temas que lo mueven:</span> ${esc(cp.temas)}.</p>` : ''}
       </div>
       <p class="aq-v-nota">En ${esc(lugar(b.unidad))}, ${locIgual} de ${loc.length} barrios tienen el mismo arquetipo dominante en ${esc(X.cortes ? X.corteArt(a) : a)}.</p>
-      <button type="button" class="ghost aq-v-cerrar" id="aqVerCerrar">← Ver la ciudad</button>`;
+      <button type="button" class="ghost aq-v-cerrar" id="aqVerCerrar">Ver la ciudad</button>`;
     $('aqVerCerrar').onclick = () => { S.verSel = null; pintarVer(); };
   }
 

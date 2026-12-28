@@ -57,7 +57,7 @@
     location.href = existe && !enCrm ? `${location.pathname}?cand=${v}` : `candidato-360.html?cand=${v}${existe ? '&abrir=1' : ''}`;
   }
   const est = document.createElement('style');
-  est.textContent = '.nav-cand{font:600 13px Manrope,sans-serif;max-width:270px;padding:7px 10px;border:1px solid rgba(16,34,56,.28);background:#fffdf8;color:#102238;border-radius:0;cursor:pointer;text-overflow:ellipsis}@media(max-width:700px){.nav-cand{max-width:46vw}}';
+  est.textContent = '.nav-cand{font:500 15px elza,"Helvetica Neue",Helvetica,Arial,sans-serif;max-width:270px;padding:8px 11px;border:1.5px solid #ecccc0;background:#fffaf7;color:#0d1017;border-radius:12px;cursor:pointer;text-overflow:ellipsis}@media(max-width:700px){.nav-cand{max-width:46vw}}';
   document.head.append(est);
 
   global.C360Cand = { url, recibir, selector, ir, sufijo, varias, libre, etiqueta, get n() { return n; }, get conPago() { return conPago; }, get cupo() { return cupo; }, get lista() { return lista; } };
