@@ -87,8 +87,8 @@
   };
   VISTAS.arquetipos = {
     titulo: 'Los arquetipos de tu territorio',
-    texto: 'Aquí ves cómo vota cada barrio donde están tus votos: el arquetipo que manda, cómo se reparte tu votación entre todos, el mapa barrio por barrio y la ficha de cada arquetipo. En Medellín y Cartagena comparas 2023 con 2027; en Bogotá, el Concejo con la Alcaldía. Si todavía no tienes votos en la ciudad, lo que ves es la ciudad, no tú.',
-    saludo: 'Los arquetipos no son grupos de gente: son la manera en que un barrio decide el voto —una emoción en Medellín y Cartagena, una costumbre medida en Bogotá—. Por eso el mismo barrio puede cambiar de arquetipo entre una elección y otra. Úsalos para decidir cómo hablar, no a quién.',
+    texto: 'Aquí ves cómo vota cada barrio donde están tus votos: el arquetipo que manda, cómo se reparte tu votación entre todos, el mapa barrio por barrio y la ficha de cada arquetipo. En Medellín y Cartagena comparas 2023 con 2027; en Bogotá y el Quindío, el Concejo con la Alcaldía. Si todavía no tienes votos en la ciudad, lo que ves es la ciudad, no tú.',
+    saludo: 'Los arquetipos no son grupos de gente: son la manera en que un barrio decide el voto —una emoción en Medellín y Cartagena, una costumbre medida en Bogotá y el Quindío—. Por eso el mismo barrio puede cambiar de arquetipo entre una elección y otra. Úsalos para decidir cómo hablar, no a quién.',
     chips: ['¿Qué es un arquetipo?', '¿Por qué 2027 es una simulación?', '¿Cómo le hablo al arquetipo que manda?']
   };
   VISTAS.diad = {
@@ -162,7 +162,7 @@
      El `saludo` de cada vista es uno y fijo. Los TEMAS dependen de la campaña
      que la persona armó —corporación, partido o firmas, si cambia de
      corporación, la ciudad— y de qué módulos existen para su territorio
-     (arquetipos en Medellín, Cartagena y Bogotá, barrios solo donde hay
+     (arquetipos en Medellín, Cartagena, Bogotá y el Quindío, barrios solo donde hay
      cartografía, firmas solo en cargo uninominal por firmas).
 
      Cada tema: { id, si(p) → ¿aplica?, texto(p), chip?, mod?, cambio? }
@@ -243,7 +243,9 @@
     p.ciudad = p.departamental ? '' : ciudadDeTexto(p.lugar);
     p.ciudadNombre = CIUDAD_NOMBRE[p.ciudad] || '';
     p.cargo = CORP_NOMBRE[p.corp] || 'tu corporación';
-    p.arquetipos = p.ciudad === 'MEDELLIN' || p.ciudad === 'CARTAGENA' || p.ciudad === 'BOGOTA';
+    /* El Quindío se lee por departamento: los doce municipios tienen arquetipos. */
+    p.quindio = !p.departamental && / QUINDIO /.test(` ${normT(p.lugar)} `);
+    p.arquetipos = p.quindio || p.ciudad === 'MEDELLIN' || p.ciudad === 'CARTAGENA' || p.ciudad === 'BOGOTA';
     p.barrios = !!p.ciudad;                       /* las cuatro con cartografía barrial en el CRM */
     p.firmas = p.uninominal && p.aval === 'firmas';
     p.sinPartido = p.aval === 'firmas' || p.aval === 'indeciso';
@@ -335,8 +337,10 @@
         texto: () => 'Cartagena tiene ocho arquetipos propios, no los de Medellín, y cada barrio es una mezcla de ellos. Ojo: 2023 es proyección y 2027 es simulación.' },
       { id: 'arq-bogota', mod: '#crmArquetipos', si: p => p.ciudad === 'BOGOTA',
         texto: p => `En Bogotá los arquetipos no salen de un estudio de emociones: salen de cómo vota cada barrio. Hay una tipología para el Concejo y otra para la Alcaldía, y la de ${p.corp === 'alcaldia' ? 'la Alcaldía' : 'el Concejo'} va primero porque es la tuya.` },
+      { id: 'arq-quindio', mod: '#crmArquetipos', si: p => p.quindio,
+        texto: p => `En el Quindío los arquetipos salen de cómo vota cada puesto, medido igual en los doce municipios. Hay una tipología para el Concejo y otra para la Alcaldía, y la de ${p.corp === 'alcaldia' ? 'la Alcaldía' : 'el Concejo'} va primero porque es la tuya.` },
       { id: 'arq-no', mod: '#crmArquetipos', si: p => !p.arquetipos,
-        texto: () => 'Los arquetipos hoy existen para Medellín, Cartagena y Bogotá. Para tu territorio, lo que más te dice a quién hablarle es el perfil del votante, la tarjeta de al lado.' },
+        texto: () => 'Los arquetipos hoy existen para Medellín, Cartagena, Bogotá y el Quindío. Para tu territorio, lo que más te dice a quién hablarle es el perfil del votante, la tarjeta de al lado.' },
       { id: 'electorado', mod: '#crmPerfil', si: () => true,
         texto: p => `Ahí ves a quién puede votar, no solo a quién votó: el censo de 2026 por sexo y edad en tus puestos${p.sinPartido ? ', medido con tu familia política' : ''}. Empieza por los perfiles que salen marcados como viables.` },
       { id: 'firmas-mod', mod: '#crmFirmas', si: p => p.firmas,
@@ -376,8 +380,10 @@
         texto: () => 'En Cartagena cada barrio es una mezcla de ocho arquetipos, así que tus votos se reparten entre varios. La ficha trae las palancas de cada uno: úsalas para escoger el tono.' },
       { id: 'bogota', si: p => p.ciudad === 'BOGOTA',
         texto: () => 'En Bogotá el mismo barrio vota distinto cada tarjetón: puede ser de gestión al Concejo y de voto útil a la Alcaldía. Mira las dos columnas. Y «Barrio de gestión» quiere decir que ahí ya hay alguien con red: si eres nueva o nuevo, entra por alianza.' },
+      { id: 'quindio', si: p => p.quindio,
+        texto: () => 'Compara tu municipio con el resto del Quindío: donde se aparta del departamento está lo que tu campaña no puede copiar de otra. Si tu municipio tiene uno o dos puestos, la lectura es del pueblo completo.' },
       { id: 'otra-ciudad', si: p => !p.arquetipos,
-        texto: () => 'Tu campaña no es en Medellín, Cartagena ni Bogotá, que son las ciudades con arquetipos. Lo que ves acá es la ciudad, no tu territorio.' }
+        texto: () => 'Tu campaña no es en Medellín, Cartagena, Bogotá ni el Quindío, que son los lugares con arquetipos. Lo que ves acá es la ciudad, no tu territorio.' }
     ],
     diad: [
       { id: 'fuente-territorio', si: p => p.salto || !p.historial,
@@ -427,6 +433,13 @@
     if (typeof ajustarSuelo === 'function') ajustarSuelo();
   }
   let abierto = false, entroYa = false, enVuelo = false, vistaPintada = '';
+  /* Candi NO habla sola (28-dic-2026, pedido de Ricardo): ningún cuadro de
+     diálogo aparece sin que la persona la llame. Ni saludo, ni comentario por
+     pantalla o por tarjeta, ni aviso de cálculo, ni `Candi.decir` de una
+     página. Sigue ahí, sentada; al tocarla se abre el panel, que trae la guía,
+     el consejo de esa pantalla y los temas de la campaña. Con el panel ya
+     abierto sí responde ahí mismo. En `true` vuelve todo lo de antes. */
+  const HABLA_SOLA = false;
   /* ─── La memoria de la sesión ──────────────────────────────────────────
      Cada módulo es una página aparte, así que sin esto Candi entraba
      caminando y decía «¡Hola! Soy Candi…» en cada clic del tablero (pedido de
@@ -505,6 +518,7 @@
        copia el globo (texto y visibilidad), así que todo lo que hoy dice el
        globo sale ahí sin tocar a quien lo dice. */
     barra.addEventListener('click', abrir);
+    escena.append(zonaToque());
     new MutationObserver(pintarBarra).observe(globo, { attributes: true, attributeFilter: ['hidden'], childList: true, characterData: true, subtree: true });
     addEventListener('resize', pintarBarra);
     pintarBarra();
@@ -546,10 +560,19 @@
       clearTimeout(enSeleccion._t); enSeleccion._t = setTimeout(alCambiarSeleccion, 450);
     };
     document.addEventListener('change', enSeleccion);
-    relojGenerales = setInterval(tocaGeneral, 10000);
+    if (HABLA_SOLA) relojGenerales = setInterval(tocaGeneral, 10000);
     window.addEventListener('pagehide', destruir, { once: true });
   }
   let relojGenerales = 0;
+  /* Tocar a Candi abre el panel. La zona cubre su cuerpo y no el cuadro entero
+     de la escena, que es transparente y no puede robarle clics al CRM. Es solo
+     para el puntero: con teclado o lector está el botón «Pregúntame». */
+  function zonaToque() {
+    const z = document.createElement('span');
+    z.className = 'candi-toque'; z.title = 'Preguntarle a Candi';
+    z.addEventListener('click', () => { if (!abierto) abrir(); });
+    return z;
+  }
 
   /* Al cambiar de pantalla dentro de la misma página (portada → buscador →
      ruta → CRM) Candi comenta la nueva, una vez por sesión. Volver a la
@@ -564,7 +587,7 @@
     vistaComentada = v;
     vigilarTarjetas();
     if (document.getElementById('candiBusqueda') && v === 'existing') { ocultarGlobo(); return; }
-    if (!presentada || abierto || calculando) return;
+    if (!HABLA_SOLA || !presentada || abierto || calculando) return;
     const texto = VISTAS[v]?.saludo;
     /* Un comentario de la pantalla anterior no se queda colgado sobre la nueva. */
     if (!texto || yaDicha(v)) { if (!globo.hidden && globo.dataset.aviso !== 'calculo') ocultarGlobo(); return; }
@@ -581,6 +604,7 @@
        siempre a la mano. Es la versión accesible de los comentarios. */
     const lista = temas.slice(0, 5);
     guia.innerHTML = `<h3>${esc(g.titulo)}</h3><p>${esc(g.texto)}</p>` +
+      (g.saludo ? `<p class="candi-consejo">${esc(g.saludo)}</p>` : '') +
       (lista.length ? `<div class="candi-temas"><h4>Para tu campaña</h4><ul>${lista.map(t => `<li>${esc(t.dicho)}</li>`).join('')}</ul></div>` : '');
     const sugeridas = [...new Set([...(g.chips || []), ...temas.map(t => t.chip).filter(Boolean)])].slice(0, 6);
     chips.innerHTML = sugeridas.map(c => `<button type="button" class="candi-chip">${esc(c)}</button>`).join('');
@@ -612,7 +636,7 @@
     const p = perfil();
     if (p.vista !== 'candidateRoute' && p.vista !== 'new') return;
     if (abierto) pintarGuia();
-    if (!presentada || calculando) return;
+    if (!HABLA_SOLA || !presentada || calculando) return;
     const t = temasDe(p).find(x => x.cambio && !temaDicho(x));
     if (t) comentar(t);
   }
@@ -626,7 +650,7 @@
      el CRM aparece; antes sus tarjetas están ocultas y no hay qué observar. */
   let obsTarjetas = null;
   function vigilarTarjetas() {
-    if (obsTarjetas || typeof IntersectionObserver !== 'function' || contexto().vista !== 'crm') return;
+    if (!HABLA_SOLA || obsTarjetas || typeof IntersectionObserver !== 'function' || contexto().vista !== 'crm') return;
     const relojes = new Map();
     obsTarjetas = new IntersectionObserver(entradas => entradas.forEach(e => {
       clearTimeout(relojes.get(e.target));
@@ -873,6 +897,7 @@
     const el = document.createElement('div');
     el.className = 'candi-bone-atenta';
     Object.assign(el.style, { left: x + 'px', width: size + 'px', height: size + 'px' });
+    el.append(zonaToque());
     tira.append(el);
     rincon = { el, x, m: new CandiAtletica(el) };
     rincon.m.idle().catch(() => {});
@@ -893,6 +918,7 @@
     }
     vigilarTarjetas();
     vistaComentada = contexto().vista;
+    if (!HABLA_SOLA) { memoria.presentada = true; recordar(); if (calculando) avisarCalculo(); return; }
     if (abierto || globo.dataset.visto === '1') { if (calculando) avisarCalculo(); return; }
     const primera = !memoria.presentada;
     const vista = saludoDeVista(), vistaId = contexto().vista;
@@ -922,7 +948,7 @@
   let saludoDicho = false;
   function saludoDeVista() { return VISTAS[contexto().vista]?.saludo || ''; }
   function decirSaludoDeVista() {
-    if (saludoDicho || abierto || !saludoDeVista() || yaDicha(contexto().vista)) return false;
+    if (!HABLA_SOLA || saludoDicho || abierto || !saludoDeVista() || yaDicha(contexto().vista)) return false;
     saludoDicho = true; marcarDicha(contexto().vista);
     globo.querySelector('#candiGloboTexto').textContent = saludoDeVista();
     globo.dataset.aviso = ''; globo.dataset.visto = ''; globo.hidden = false;
@@ -943,6 +969,7 @@
   let calculando = false, presentada = false, avisoActual = AVISO_CALCULO;
   function avisarCalculo() {
     if (abierto) { burbuja('ella', `<p>${esc(avisoActual)}</p>`); pensarYa(); return; }
+    if (!HABLA_SOLA) return pensarYa();      /* piensa, sin cuadro */
     globo.querySelector('#candiGloboTexto').textContent = avisoActual;
     globo.dataset.aviso = 'calculo';
     globo.hidden = false;
@@ -974,7 +1001,7 @@
   function decir(texto, ms = 16000) {
     if (!globo || !texto) return false;
     if (abierto) { burbuja('ella', `<p>${esc(texto)}</p>`); return true; }
-    if (calculando) return false;
+    if (!HABLA_SOLA || calculando) return false;
     globo.querySelector('#candiGloboTexto').textContent = texto;
     globo.dataset.aviso = ''; globo.dataset.visto = ''; globo.hidden = false;
     clearTimeout(mostrarGlobo._t);

@@ -400,7 +400,7 @@
      código de hoy, o quedan pintados en otro barrio. Un puesto que ya no existe
      va a una zona sin puestos («97»): suma al total y no se ubica en ninguna
      parte. `origen` = slug o URL de la candidatura; de ahí sale el año. */
-  const ARMENIA_JS = 'candidato-360-data/puestos-2019-armenia.js?v=20261228';
+  const ARMENIA_JS = 'candidato-360-data/puestos-2019-armenia.js?v=20261229';
   let armeniaPromesa = null;
   const mapaArmenia = () => global.C360PuestosArmenia2019 ? Promise.resolve(global.C360PuestosArmenia2019) : (armeniaPromesa ||= new Promise((ok, no) => {
     const t = document.createElement('script'); t.src = ARMENIA_JS; t.onload = () => ok(global.C360PuestosArmenia2019 || {}); t.onerror = () => { armeniaPromesa = null; no(new Error('puestos de Armenia')); }; document.head.appendChild(t);

@@ -358,23 +358,23 @@
 .ciclo-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:22px;align-items:start}
 @media(max-width:850px){.ciclo-cols{grid-template-columns:1fr}}
 .ciclo{margin:14px 0 4px;border-top:1px solid rgba(255,255,255,.14);padding-top:12px}
-.ciclo-kicker{font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#87c79f;margin:0 0 6px}
+.ciclo-kicker{font:500 13px var(--mono);color:#87c79f;margin:0 0 6px}
 .ciclo-txt{font-size:13.5px;line-height:1.5;margin:0 0 10px}
 .ciclo-mapa{height:380px;background:#f4f0e8;border:1px solid rgba(255,255,255,.14);position:relative;z-index:0;isolation:isolate}
 .ciclo-mapa .leaflet-container{background:#f4f0e8}
-.ciclo-ley{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:10px var(--mono);opacity:.75;margin:6px 0 10px}
+.ciclo-ley{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font:12.5px var(--mono);opacity:.75;margin:6px 0 10px}
 .ciclo-ley i{display:inline-block;width:12px;height:9px;margin-right:3px;vertical-align:middle}
 .ciclo-ley .vis{border:1.5px dashed #87c79f;width:10px;height:7px}
 .ciclo-top{list-style:none;padding:0;margin:0 0 8px;counter-reset:z}
 .ciclo-top li{counter-increment:z;padding:8px 0;border-top:1px solid rgba(255,255,255,.12);font-size:13px}
 .ciclo-top li:first-child{border-top:0}
-.ciclo-top li::before{content:counter(z);font:700 11px var(--mono);color:#fff;background:#b9431f;display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;margin-right:8px}
+.ciclo-top li::before{content:counter(z);font:700 12.5px var(--mono);color:#fff;background:#b9431f;display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;margin-right:8px}
 .ciclo-top small{display:block;opacity:.72;margin:3px 0 0 26px}
 .ciclo-decir{background:rgba(255,255,255,.07);border-left:3px solid #87c79f;padding:8px 10px;font-size:12.5px;margin:6px 0 10px}
 .ciclo-redes{font-size:12.5px;opacity:.85;margin:6px 0 10px}
 .ciclo a{color:#9fd8b5}
-.ciclo-nota{font-size:11px;opacity:.65;margin:6px 0 0}
-.ciclo-tip{font-size:12px}
+.ciclo-nota{font-size:12.5px;opacity:.65;margin:6px 0 0}
+.ciclo-tip{font-size:12.5px}
 .ciclo-cargando{font-size:12.5px;opacity:.7}
 .ciclo-tip{color:#14161f}`;
     document.head.appendChild(s);

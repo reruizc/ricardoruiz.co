@@ -23,7 +23,7 @@
 
    No toca el DOM. En Node se usa pasándole `banco` y las lecturas a `evaluar`. */
 (function (global) {
-  const BANCO_URL = 'candidato-360-data/estrategia-banco.json?v=20261228';
+  const BANCO_URL = 'candidato-360-data/estrategia-banco.json?v=20261229';
   const ARRAIGO_URL = 'candidato-360-data/arraigo-concejo-bogota-2023.json?v=20261019';
   /* Una ciudad medida es una entrada aquí. La de Cartagena trae además `ciudad`:
      cómo se ganó el Concejo, para quien todavía no tiene votos propios. */

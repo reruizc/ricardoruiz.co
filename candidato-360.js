@@ -340,16 +340,24 @@ function linkDePago(llave) { const l = SESSION.planes?.links?.[llave]; return ty
 function textoEscucha(P) { return (P.ESCUCHA_PLANES || []).map(p => `${escHtml(p.nombre.replace(/^Escucha /, ''))}, + ${P.cop(p.mensual)} al mes`).join(', o ') || `+ ${P.cop(P.precioEscucha())} al mes`; }
 /* El número visible del nivel; una tabla vieja guardada en el navegador solo trae el id. */
 const numNivel = n => n.num || n.id;
+/* La cuenta ya tiene al menos otra candidatura además de la que está abierta. */
+function agregaOtra() { return Boolean(window.C360Cand?.lista.some(c => c.n !== C360Cand.n)); }
 function abrirPaywall(motivo) {
   const modal = $('c360Paywall'), P = window.C360Precios; if (!modal || !P) return;
   const cand = candidaturaParaPrecio(), conCuenta = Boolean(SESSION.token);
+  /* Quien ya tiene una candidatura y agrega otra: ni prueba gratis (el worker la
+     niega, es una por cuenta) ni el aviso de que su plan del sitio va aparte. */
+  const agrega = agregaOtra();
   /* Una prueba o cortesía vencida tiene su propio mensaje: «todavía no tienes
      acceso» confundía a quien ya lo tuvo. */
   const vencio = SESSION.fuente === 'vencido' && SESSION.expiraEn ? new Date(SESSION.expiraEn) : null;
   const textoVencido = vencio && !isNaN(vencio) ? `Tu acceso de prueba terminó el ${vencio.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}. Actívalo para seguir con tu candidatura; lo que configuraste se conserva.` : '';
+  $('c360PaywallRegla').innerHTML = agrega
+    ? '<b>Cada candidatura va aparte.</b> Tiene su propio tablero y su propio pago. Una vez agregada no se cambia por otra persona desde la plataforma; la corporación y el territorio sí los ajustas cuando quieras.'
+    : '<b>Una cuenta, una candidatura.</b> Cada cuenta se vincula a una sola persona y no se cambia desde la plataforma; la corporación y el territorio sí los ajustas cuando quieras.';
   $('c360PaywallTitle').textContent = cand ? 'Activa tu candidatura.' : 'Un precio según tu candidatura.';
   $('c360PaywallMotivo').textContent = motivo || textoVencido || (cand
-    ? 'Con el acceso se abre todo el tablero: el detalle por barrio y por puesto, y todos los módulos. Tu cuenta queda vinculada a esta candidatura.'
+    ? `Con el acceso se abre todo el tablero: el detalle por barrio y por puesto, y todos los módulos. ${agrega ? 'Se agrega a tu cuenta, sin tocar las que ya tienes' : 'Tu cuenta queda vinculada a esta candidatura'}.`
     : 'El precio depende de a qué te lanzas y del tamaño de tu territorio. Elige tu candidatura y te mostramos el tuyo.');
   const boton = (ciclo, texto) => `<button type="button" class="wall-btn primary" onclick="elegirPlan('${ciclo}')">${conCuenta ? texto : 'Crear cuenta y activar'}</button>`;
   let cuerpo;
@@ -371,8 +379,8 @@ function abrirPaywall(motivo) {
   $('c360PaywallPlanes').innerHTML = cuerpo;
   /* Quien ya paga Pro o Premium en ricardoruiz.co suele creer que esto viene incluido. */
   const planSitio = String(SESSION.user?.plan || '').toLowerCase();
-  const avisoPlan = ['pro', 'premium'].includes(planSitio) ? `<p class="c360-aviso-plan">Tu plan ${planSitio === 'pro' ? 'Pro' : 'Premium'} de ricardoruiz.co es el de los datos electorales y el Laboratorio. Candidato 360 es un producto aparte y se activa aquí.</p>` : '';
-  const puedeProbar = !SESSION.acceso && SESSION.fuente !== 'vencido';
+  const avisoPlan = !agrega && ['pro', 'premium'].includes(planSitio) ? `<p class="c360-aviso-plan">Tu plan ${planSitio === 'pro' ? 'Pro' : 'Premium'} de ricardoruiz.co es el de los datos electorales y el Laboratorio. Candidato 360 es un producto aparte y se activa aquí.</p>` : '';
+  const puedeProbar = !agrega && !SESSION.acceso && SESSION.fuente !== 'vencido';
   const wa = P.whatsapp({ tema: 'pregunta', corp: cand?.corp, lugar: cand?.lugar, nivel: cand?.nivel });
   $('c360PaywallBotones').innerHTML = avisoPlan
     + (puedeProbar ? `<button type="button" class="wall-btn" onclick="pedirPrueba()">Probar ${P.PRUEBA_DIAS} días gratis</button>` : '')
@@ -464,7 +472,11 @@ async function guardarVinculo(payload) {
   if (r.status === 409) { SESSION.vinculo = r.data.vinculo || SESSION.vinculo; return { ok: false, existente: true }; }
   if (r.status === 403) { SESSION.acceso = false; return { ok: false, sinAcceso: true }; }
   if (!r.ok) return { ok: false, error: r.data?.error || `HTTP ${r.status}` };
-  SESSION.vinculo = r.data.vinculo; borrarPendiente(); return { ok: true };
+  SESSION.vinculo = r.data.vinculo; borrarPendiente();
+  /* La lista del selector cambió: sin releerla, la recién vinculada seguía
+     saliendo como «Candidatura nueva» hasta recargar. */
+  try { const me = await apiC360('/c360/me'); if (me.ok) { window.C360Cand?.recibir(me.data); pintarNav(); } } catch {}
+  return { ok: true };
 }
 let CAMPANA_ACTUAL = null;
 /* Lo que la persona escribió o escogió en el CRM y ningún formulario de ruta
@@ -742,7 +754,7 @@ function aplicarGate() {
   const intro = $('introVinculo');
   if (intro) {
     if (PRUEBAS) intro.innerHTML = `<b>Modo pruebas · cuenta de administración.</b> La restricción de «un solo candidato» está levantada: puedes abrir cualquier candidatura por las dos rutas y nada se guarda en el servidor.${SESSION.vinculo && !SESSION.vinculo.local ? ` El vínculo real de la cuenta sigue siendo <b>${escHtml(vinculoDescripcion())}</b> y las páginas de medios y redes lo leen de ahí: <button type="button" class="enlace-boton" onclick="borrarVinculoPropio()">borrarlo de la cuenta</button>.` : ''} Para ver la página como la ve un cliente, abre <a href="${PAGINA}?pruebas=0">${PAGINA}?pruebas=0</a>.`;
-    else if (window.C360Cand?.varias()) intro.innerHTML = (SESSION.vinculo ? `Candidatura abierta: <b>${escHtml(vinculoDescripcion())}</b>. <a href="${PAGINA}?cand=${C360Cand.n}&abrir=1">Entrar</a>.` : `Candidatura nueva: con «Siguiente» se escoge la persona y la campaña.${SESSION.acceso ? '' : ' Se paga aparte: el precio depende del cargo y del territorio, y lo ves antes de pagar.'}`)
+    else if (window.C360Cand?.varias()) intro.innerHTML = (SESSION.vinculo ? `Candidatura abierta: <b>${escHtml(vinculoDescripcion())}</b>. <a href="${PAGINA}?cand=${C360Cand.n}&abrir=1">Entrar</a>.` : `Candidatura nueva: con «Siguiente» se escoge la persona y la campaña.${SESSION.acceso ? '' : SESSION.precioAcordado && window.C360Precios ? ` Se paga aparte: ${C360Precios.cop(SESSION.precioAcordado)} al mes, para cualquier cargo.` : ' Se paga aparte: el precio depende del cargo y del territorio, y lo ves antes de pagar.'}`)
       + C360Cand.lista.filter(c => c.n !== C360Cand.n).map(c => ` <a href="${PAGINA}?cand=${c.n}&abrir=1">Abrir ${escHtml(C360Cand.etiqueta(c))}</a>.`).join('')
       + (SESSION.vinculo && C360Cand.libre() ? ` <a href="${PAGINA}?cand=${C360Cand.libre()}">Agregar otra candidatura</a>.` : '');
     else if (SESSION.vinculo) intro.innerHTML = `Tu cuenta está vinculada a <b>${escHtml(vinculoDescripcion())}</b>. Cualquiera de las dos rutas abre esa candidatura; para cambiarla escribe a <a href="mailto:${escHtml(SESSION.soporte)}">${escHtml(SESSION.soporte)}</a>.`;
@@ -805,7 +817,7 @@ function aplicarGateRuta() {
     aviso.className = 'c360-vitrina';
     (form.querySelector('.paso-pie') || boton)?.before(aviso);
   }
-  aviso.innerHTML = `<p>Sin cuenta puedes ver el CRM en vista previa: mapa, historial, proyección y meta de votos. El detalle por barrio y los módulos —briefing, escucha, arquetipos, perfil del votante— se abren con el acceso activo, que deja tu cuenta vinculada a <b>este candidato</b>.</p>`;
+  aviso.innerHTML = `<p>${SESSION.token ? 'Primero ves' : 'Sin cuenta puedes ver'} el CRM en vista previa: mapa, historial, proyección y meta de votos. El detalle por barrio y los módulos —briefing, escucha, arquetipos, perfil del votante— se abren con el acceso activo, que ${agregaOtra() ? '<b>agrega esta candidatura</b> a tu cuenta' : 'deja tu cuenta vinculada a <b>este candidato</b>'}.</p>`;
 }
 /* Oct-26-2026 (pedido de Ricardo, probando como usuario externo): la
    candidatura nueva ya NO se tapa. Igual que la ruta con historial, sin cuenta
@@ -825,7 +837,7 @@ function aplicarGateNuevo() {
     aviso.className = 'c360-vitrina';
     box.querySelector('.new-wizard')?.after(aviso);
   }
-  aviso.innerHTML = `<p>Puedes armar tu candidatura sin cuenta y verla en vista previa. Los módulos se abren con el acceso activo, que vincula tu cuenta a <b>esta candidatura</b>.</p>`;
+  aviso.innerHTML = agregaOtra() ? '<p>Primero la ves en vista previa, sin pagar. Los módulos se abren con el acceso activo, que <b>agrega esta candidatura</b> a tu cuenta.</p>' : `<p>Puedes armar tu candidatura ${SESSION.token ? '' : 'sin cuenta '}y verla en vista previa. Los módulos se abren con el acceso activo, que vincula tu cuenta a <b>esta candidatura</b>.</p>`;
 }
 
 /* ─── 4. Índice electoral y pantalla de espera ───────────────────────────── */
@@ -2587,7 +2599,7 @@ function pintarVitrina() {
     banda = document.createElement('div'); banda.id = 'crmVitrinaBanda'; banda.className = 'c360-vitrina crm-vitrina-banda';
     crm.querySelector('.dash-head')?.after(banda);
   }
-  banda.innerHTML = `<p><b>Vista previa.</b> Esto es lo que ve tu campaña: el historial, la proyección y la meta. El detalle por barrio y los módulos se abren con el acceso activo, que deja tu cuenta vinculada a <b>este candidato</b>.</p><button type="button" onclick="abrirPaywall()">Activar mi candidatura</button>`;
+  banda.innerHTML = `<p><b>Vista previa.</b> Esto es lo que ve tu campaña: el historial, la proyección y la meta. El detalle por barrio y los módulos se abren con el acceso activo, que ${agregaOtra() ? '<b>agrega esta candidatura</b> a tu cuenta' : 'deja tu cuenta vinculada a <b>este candidato</b>'}.</p><button type="button" onclick="abrirPaywall()">Activar mi candidatura</button>`;
   candadoDetalle();
 }
 /* El detalle (barrios o puestos) existe cuando crmBarrioLayer está en el mapa.
@@ -2660,7 +2672,7 @@ async function launchCRM(event) {
   } else guardarCampana(campana);
   CAMPANA_ACTUAL = campana;
 
-  $('crmBack').textContent = '← Cambiar corporación'; $('crmBack').onclick = () => showScreen('candidateRoute');
+  $('crmBack').textContent = 'Cambiar corporación'; $('crmBack').onclick = () => showScreen('candidateRoute');
   $('crmInitials').textContent = initials(nombreCorto(crmCandidate.nombre)); $('crmName').textContent = nombreCorto(crmCandidate.nombre);
   $('crmTarget').textContent = `Candidatura 2027 · ${corporation}${territory ? ` · ${territory}` : ''}`;
   $('crmPartidaTit').textContent = 'Tu historial, conectado a la nueva campaña.';
@@ -2700,7 +2712,7 @@ async function abrirCRMNuevo() {
   crmCandidate = null;
   const c = n.campana, lugar = [c.localidad, c.municipio, c.departamentoNombre].filter(Boolean).map(NOMBRE_BONITO).join(' · ');
   const indeciso = c.avales === 'indeciso', partido = indeciso ? '' : (n.partido || c.partido || '');
-  $('crmBack').textContent = '← Inicio'; $('crmBack').onclick = () => showScreen('intro');
+  $('crmBack').textContent = 'Inicio'; $('crmBack').onclick = () => showScreen('intro');
   $('crmInitials').textContent = initials(nombreCorto(n.nombre)); $('crmName').textContent = nombreCorto(n.nombre);
   $('crmTarget').textContent = `Candidatura 2027 · ${CRM_CORPORATIONS[c.corp]} · ${lugar}`;
   {

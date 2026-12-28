@@ -22,18 +22,20 @@
   const tit = s => String(s || '').toLowerCase().replace(/(^|[\s(\-.])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y) /g, m => m.toLowerCase());
 
   const est = document.createElement('style');
-  est.textContent = `.cp-fondo{position:fixed;inset:0;z-index:99000;display:grid;place-items:center;padding:16px;background:rgba(6,14,28,.66);overflow:auto;cursor:auto}
-.cp{width:min(480px,100%);background:#fffdf8;color:#102238;padding:28px;font:400 16px/1.5 "Helvetica Neue",Manrope,Helvetica,Arial,sans-serif;box-shadow:0 24px 70px rgba(0,0,0,.35)}
-.cp h2{font-size:25px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:0 0 4px;text-transform:none;color:inherit}
-.cp p{margin:0 0 14px;font-size:16px;color:inherit}.cp .cp-sub{color:#4a5a70}
-.cp dl{margin:18px 0;border-top:1px solid #d5d8dd}.cp dl div{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-bottom:1px solid #d5d8dd}
-.cp dt{color:#4a5a70}.cp dd{margin:0;text-align:right;font-weight:600}
-.cp:focus{outline:none}.cp label{display:grid;grid-template-columns:20px 1fr;gap:11px;font:400 15px/1.45 inherit;font-family:inherit;font-weight:400;font-size:15px;line-height:1.45;text-transform:none;letter-spacing:normal;color:inherit;margin:0 0 18px;cursor:pointer}.cp input{width:18px;height:18px;margin:2px 0 0;accent-color:#0047ff}
-.cp a{color:#0039cc;text-decoration:underline}.cp-b{display:flex;flex-wrap:wrap;gap:10px}
-.cp button{font:600 16px/1 inherit;font-family:inherit;padding:14px 20px;border:1px solid #102238;background:transparent;color:#102238;cursor:pointer;border-radius:0}
-.cp button.si{background:#0047ff;border-color:#0047ff;color:#fff}.cp button.no{background:#a3182b;border-color:#a3182b;color:#fff}.cp button:disabled{opacity:.45;cursor:not-allowed}
-.cp button:focus-visible,.cp a:focus-visible{outline:2px solid #0047ff;outline-offset:3px}.cp .cp-mal{color:#a3182b;font-weight:500}.cp .cp-mal:empty{display:none}
-@media(max-width:480px){.cp{padding:22px 18px}.cp-b button{flex:1 1 100%}}`;
+  est.textContent = `.cp-fondo{position:fixed;inset:0;z-index:99000;display:grid;place-items:center;padding:16px;background:rgba(13,16,23,.5);overflow:auto;cursor:auto;animation:cp-velo .2s ease both}
+@keyframes cp-velo{from{opacity:0}}@keyframes cp-entra{from{opacity:0;transform:translateY(14px)}}
+.cp{width:min(500px,100%);background:#fffaf7;color:#0d1017;padding:30px;border-radius:28px;font:400 17px/1.5 elza,"Helvetica Neue",Helvetica,Arial,sans-serif;box-shadow:0 20px 60px #0d101733;animation:cp-entra .4s cubic-bezier(.2,.8,.2,1) both}
+.cp h2{font:600 29px/1.08 inherit;font-family:inherit;font-size:29px;font-weight:600;line-height:1.08;letter-spacing:-.035em;margin:0 0 5px;text-transform:none;color:inherit}
+.cp p{margin:0 0 14px;font-size:17px;color:inherit}.cp .cp-sub{color:#5a5558}
+.cp dl{margin:18px 0;border-top:1px solid #ecccc0}.cp dl div{display:flex;justify-content:space-between;gap:18px;padding:11px 0;border-bottom:1px solid #ecccc0}
+.cp dt{color:#5a5558}.cp dd{margin:0;text-align:right;font-weight:600}
+.cp:focus{outline:none}.cp label{display:grid;grid-template-columns:20px 1fr;gap:11px;font-family:inherit;font-weight:400;font-size:16px;line-height:1.45;text-transform:none;letter-spacing:normal;color:inherit;margin:0 0 18px;cursor:pointer}.cp input{width:18px;height:18px;margin:3px 0 0;accent-color:#1b3fd0}
+.cp a{color:#1b3fd0;text-decoration:underline}.cp-libre{margin:0 0 18px;padding:15px 18px;background:#f1c655;border-radius:16px}.cp-libre b{display:block;font-size:19px;font-weight:600;line-height:1.25}.cp .cp-libre p{margin:4px 0 0;font-size:16px}.cp-b{display:flex;flex-wrap:wrap;gap:10px}
+.cp button{font-family:inherit;font-weight:500;font-size:17px;line-height:1;padding:15px 22px;border:1.5px solid #ecccc0;background:transparent;color:#0d1017;cursor:pointer;border-radius:99px;transition:background .2s}.cp button:hover{background:#fbeee7}
+.cp button.si{background:#1b3fd0;border-color:#1b3fd0;color:#fff}.cp button.si:hover{background:#1632a8}.cp button.no{background:#a3182b;border-color:#a3182b;color:#fff}.cp button.no:hover{background:#861020}.cp button:disabled{opacity:.45;cursor:not-allowed}
+.cp button:focus-visible,.cp a:focus-visible{outline:3px solid #1b3fd0;outline-offset:3px}.cp .cp-mal{color:#a3182b;font-weight:500}.cp .cp-mal:empty{display:none}
+@media(prefers-reduced-motion:reduce){.cp,.cp-fondo{animation:none}}
+@media(max-width:480px){.cp{padding:24px 20px;border-radius:22px}.cp-b button{flex:1 1 100%}}`;
   document.head.append(est);
 
   let caja = null, volverFoco = null;
@@ -81,7 +83,8 @@
       <dl><div><dt>${mes ? 'Cada mes' : 'Campaña completa'}</dt><dd>${cop(orden.valor)}</dd></div><div><dt>Pagas hoy</dt><dd>${hoy}</dd></div>
       ${cambio ? `<div><dt>Próximo cobro</dt><dd>${fecha(orden.proximo)}</dd></div>` : mes ? `<div><dt>Se renueva</dt><dd>Solo, cada mes</dd></div>` : `<div><dt>Acceso</dt><dd>Hasta la elección</dd></div>`}</dl>
       ${orden.desde && !cambio ? `<p>Este mes empieza a contar el ${fecha(orden.desde)}, cuando termina tu acceso actual.</p>` : ''}
-      <label><input type="checkbox" id="cpAcepto"><span>${mes ? `Autorizo el cobro automático de ${cop(orden.valor)} cada mes. Me avisan 3 días antes y puedo cancelar cuando quiera desde mi panel.` : `Autorizo un solo pago de ${cop(orden.valor)}.`} Acepto el <a href="${TERMINOS}" target="_blank" rel="noopener">reglamento</a> y el <a href="${DATOS}" target="_blank" rel="noopener">tratamiento de datos</a> de Wompi, que procesa el pago.</span></label>
+      ${mes ? `<div class="cp-libre"><b>Cancela cuando quieras</b><p>Lo haces en tu panel, sin llamar ni dar explicaciones. Conservas el acceso hasta el final del mes que pagaste.</p></div>` : ''}
+      <label><input type="checkbox" id="cpAcepto"><span>${mes ? `Autorizo el cobro automático de ${cop(orden.valor)} cada mes. Me avisan 3 días antes de cada cobro.` : `Autorizo un solo pago de ${cop(orden.valor)}.`} Acepto el <a href="${TERMINOS}" target="_blank" rel="noopener">reglamento</a> y el <a href="${DATOS}" target="_blank" rel="noopener">tratamiento de datos</a> de Wompi, que procesa el pago.</span></label>
       <p class="cp-mal" id="cpMal" role="alert"></p>
       <div class="cp-b"><button type="button" class="si" id="cpSigue" disabled>${cambio ? 'Escoger medio de pago' : 'Pagar con tarjeta o Nequi'}</button><button type="button" data-cerrar>Ahora no</button></div>`);
     const ok = caja.querySelector('#cpAcepto'), sigue = caja.querySelector('#cpSigue'), mal = caja.querySelector('#cpMal');
