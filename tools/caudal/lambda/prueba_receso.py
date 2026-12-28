@@ -15,6 +15,7 @@ def caso(hoy):
          {'id': 3, 'resultado': 'LEY', 'nivel': 'medio', 'accion': 'x'}, {'id': 4, 'resultado': 'EN_TRAMITE', 'nivel': 'bajo', 'accion': V}]
     L._bajar_por_receso(S, D(hoy), lambda x: 'PENDIENTE ENVIAR A SANCIÓN' if x['id'] == 2 else 'PENDIENTE PONENCIA'); return S
 a = caso('2026-12-27'); assert [x['nivel'] for x in a] == ['bajo', 'alto', 'medio', 'bajo']
+assert [bool(x.get('nucleo')) for x in a] == [True, False, False, False]
 assert a[0]['accion'] == 'El Congreso vuelve el 16 de febrero — preparar concepto para la Comisión Septima'
 assert a[1]['accion'].startswith('Te aplica') and 'firma' in a[1]['accion'] and 'Ventana' not in a[1]['accion']
 assert [x['nivel'] for x in caso('2027-02-05')] == ['medio', 'alto', 'medio', 'bajo']

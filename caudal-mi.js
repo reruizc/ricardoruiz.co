@@ -465,6 +465,15 @@ function hoySenales(){
    (art. 138; el 16 de marzo es solo en año de elecciones al Congreso); desde el 1 de
    febrero suben a media, igual que en la Lambda (_bajar_por_receso). No entran a la Rosa ni a su lectura. */
 const VUELVE='2027-02-01', FIN_LEG='2027-06-21'; let HOY_TODOS=false;
+// Título oficial sin la fórmula de entrada ni la de salida, y sin mayúscula sostenida
+function marzoTit(t){
+  t=String(t||'').replace(/\s+/g,' ').trim().replace(/^por\s+(?:medio\s+)?(?:de\s+)?(?:la|el|del|lo)\s+cual(?:es)?,?\s*/i,'').replace(/[,;.]?\s+(?:y\s+)?se\s+dictan\s+otras\s+disposiciones.*$/i,'').replace(/[.\s]+$/,'');
+  const L=t.replace(/[^a-záéíóúñü]/gi,'');
+  if(L&&L.replace(/[^A-ZÁÉÍÓÚÑÜ]/g,'').length>L.length/2)
+    t=t.toLowerCase().replace(/\b(fovis|iva|sena|icbf|dian|eps|ips|uvt)\b/g,x=>x.toUpperCase()).replace(/\bc-(\d)/g,'C-$1').replace(/septima/g,'séptima')
+       .replace(/corte constitucional|superintendencia de subsidio familiar|colombia|mi casa ya/g,x=>x.replace(/(^|\s)(?!de\b)([a-z])/g,(m,a,b)=>a+b.toUpperCase()));
+  return t.charAt(0).toUpperCase()+t.slice(1);
+}
 async function hoyMarzo(mine){
   const box=$('hoy-marzo'), hoy=new Date().toLocaleDateString('sv',{timeZone:'America/Bogota'});
   if(!box||!window.CaudalFondo||hoy>=FIN_LEG) return;
@@ -472,19 +481,27 @@ async function hoyMarzo(mine){
   let d=null;
   try{ d=await CaudalFondo.indice({nombre:$('hoy-cliente').textContent||cl.nombre,nombres:[].concat(cl.empresas||[],cl.competencia||[]).map(nom).filter(Boolean)}); }catch(e){}
   if(mine!==hoyRev) return;
-  const P=(d&&d.pendientes)||[]; if(!P.length){ box.replaceChildren(); return; }
+  // Los del radar que eran alta y bajaron por el receso (`nucleo`): los más suyos, de
+  // primeros. El número va sin ceros ni siglo para no repetir uno que ya se leyó a fondo.
+  const llave=(cam,n)=>(cam?'C':'S')+String(n||'').replace(/^0+/,'').replace(/\/20(\d\d)$/,'/$1');
+  const ya=new Set(((d&&d.pendientes)||[]).map(x=>llave(x.k[0]==='C',x.k.replace(/^C/,''))));
+  const R=((HOY_D&&HOY_D.congreso)||[]).filter(x=>x.nucleo&&x.num&&!ya.has(llave(x.num_de==='camara',x.num))).map(x=>{
+    const cam=x.num_de==='camara', num=String(x.num).replace(/\/20(\d\d)$/,'/$1'), com=marzoTit(x.comision||'');
+    return {k:(cam?'C':'')+num, to:x.titulo, una:marzoTit(x.titulo), t:'', num:num+(cam?' Cámara':' Senado'), et:com?'Comisión '+com:'En trámite', r:1}; });
+  const P=[...R.slice(0,3),...((d&&d.pendientes)||[]).filter(x=>!x.g),...R.slice(3),...((d&&d.pendientes)||[]).filter(x=>x.g)];
+  if(!P.length){ box.replaceChildren(); return; }
   const niv=hoy<VUELVE?'bajo':'medio';
   const fila=x=>{
     const cam=x.k[0]==='C', url='caudal.html?pl='+(cam?'':'S')+x.k.replace('/','-')+'&t='+encodeURIComponent(x.to||x.t);
     return `<div class="sig ${niv}"><span class="sig-lvl">${HOY_NIV[niv]}</span><div class="sig-body"><div class="sig-title"><a href="${esc(url)}">${esc(x.una)}</a></div>`
-      + `<div class="sig-tags"><span>${esc(x.t)}</span><span>· ${esc(x.num)}</span><span>· ${esc(x.et)}</span></div></div></div>`;
+      + `<div class="sig-tags">${x.t?`<span>${esc(x.t)}</span><span>· `:'<span>'}${esc(x.num)}</span><span>· ${esc(x.et)}</span></div></div></div>`;
   };
-  const propios=P.filter(x=>!x.g).length, corto=propios||3;            // primero lo suyo; lo de cualquier empresa, plegado
+  const propios=P.filter(x=>!x.g).length, corto=(propios-Math.max(0,R.length-3))||3;   // primero lo suyo; el resto, plegado
   const pintar=()=>{
     const V=HOY_TODOS?P:P.slice(0,corto);
     box.innerHTML=`<h3 class="hoy-marzo-t">${niv==='bajo'?'Quieto hasta el 16 de febrero':'Se puede votar en este periodo'}</h3><p class="cob-note" style="margin:0 0 .6rem">${niv==='bajo'
         ?'El Congreso está en receso. Estos proyectos te tocan y siguen vivos.':'Estos proyectos te tocan y siguen vivos.'}</p><div class="sig-list">${V.map(fila).join('')}</div>`
-      + (P.length>corto?`<button type="button" class="btn-g hoy-ver" data-marzo>${HOY_TODOS?'Ver menos':propios?`Ver ${P.length-corto} más que le tocan a cualquier empresa`:`Ver los ${P.length}`}</button>`:'');
+      + (P.length>corto?`<button type="button" class="btn-g hoy-ver" data-marzo>${HOY_TODOS?'Ver menos':propios?`Ver ${P.length-corto} más${R.length>3?'':' que le tocan a cualquier empresa'}`:`Ver los ${P.length}`}</button>`:'');
     box.querySelectorAll('a').forEach(a=>a.addEventListener('click',ctxGuardar));
     const b=box.querySelector('[data-marzo]'); if(b) b.onclick=()=>{ HOY_TODOS=!HOY_TODOS; pintar(); };
   };

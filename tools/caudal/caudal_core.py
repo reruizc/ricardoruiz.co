@@ -1651,6 +1651,7 @@ class Caudal:
                 # reconoce: el `id` es interno. Se prefiere el de Cámara cuando
                 # existe porque es el que traen las agendas del día.
                 'num': h.get('nc') or h.get('ns') or '',
+                'num_de': 'camara' if h.get('nc') else 'senado',
                 'anio': a, 'titulo': h['t'], 'comision': h.get('com', ''),
                 'resultado': res, 'resultado_txt': RES_LABEL.get(res, res),
                 'empuje': h.get('emp'), 'nivel': nivel, 'accion': accion}

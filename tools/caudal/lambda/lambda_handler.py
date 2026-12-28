@@ -4353,6 +4353,8 @@ def _bajar_por_receso(senales, hoy, estado_de):
                                  x.get('accion') or '')
             continue
         x['receso_hasta'] = vuelve.isoformat()
+        if x.get('nivel') == 'alto':
+            x['nucleo'] = True       # era alta: la página lo pone de primero entre lo quieto
         if tope == 'bajo' or x.get('nivel') == 'alto':
             x['nivel'] = tope
         x['accion'] = (x.get('accion') or '').replace(
