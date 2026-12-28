@@ -20,7 +20,7 @@ const estado = () => p.evaluate(() => ({
   paso2: !document.getElementById('partidaPaso').classList.contains('hidden'),
   tarjetas: [...document.querySelectorAll('#paisPaso .pais-card')].map(x => x.querySelector('b').textContent + ' ' + x.querySelector('.pais-bandera').textContent),
   elegido: document.getElementById('paisNombre').textContent,
-  rutas: [...document.querySelectorAll('#partidaPaso .choice')].map(x => x.getAttribute('onclick')),
+  rutas: [...document.querySelectorAll('#partidaOpciones .choice')].map(x => x.getAttribute('onclick')),
 }));
 const r = {};
 await p.goto(url); await listo(); r.inicio = await estado();

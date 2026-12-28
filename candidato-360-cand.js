@@ -46,7 +46,7 @@
     if (!varias()) return '';
     const aca = lista.some(c => c.n === n), nueva = libre();
     return `<select class="nav-cand" aria-label="Candidatura abierta" onchange="C360Cand.ir(this.value)">` +
-      (aca ? '' : `<option value="${n}" selected>Candidatura nueva</option>`) +
+      (aca ? '' : `<option value="${n}" selected>${lista.length ? 'Agregando otra' : 'Candidatura nueva'}</option>`) +
       lista.map(c => `<option value="${c.n}"${c.n === n ? ' selected' : ''}>${esc(etiqueta(c))}</option>`).join('') +
       (nueva && aca ? `<option value="${nueva}">+ Agregar candidatura${conPago ? ' (se paga aparte)' : ''}</option>` : '') + '</select>';
   }
