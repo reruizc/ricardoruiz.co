@@ -32,6 +32,7 @@ from collections import Counter, defaultdict
 REPO = Path(__file__).resolve().parents[2]
 SRC = REPO / 'Bases de datos' / 'leyes-senado'
 DIST = SRC / 'dist'
+SANCIONADAS = Path(__file__).resolve().parent / 'sancionadas.json'
 
 sys.path.insert(0, str(REPO / 'tools' / 'caudal'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -409,6 +410,32 @@ def _link_titulos_alt(pdly, lys):
         r.setdefault('titulos_alt', [])
 
 
+def marcar_sancionadas(raw_pdly):
+    """El Senado no actualiza el estado cuando el presidente firma: el proyecto se
+    queda en «pendiente enviar a sanción». `sancionadas.json` trae los confirmados en
+    el Diario Oficial. Solo toca los que sigan sin figurar como ley, y exige que
+    coincidan el id y el número, por si el registro cambia."""
+    if not SANCIONADAS.exists():
+        return 0
+    mes = ('ENERO FEBRERO MARZO ABRIL MAYO JUNIO JULIO AGOSTO SEPTIEMBRE OCTUBRE '
+           'NOVIEMBRE DICIEMBRE').split()
+    por_id = {x['id']: x for x in json.loads(SANCIONADAS.read_text('utf-8'))['leyes']}
+    n = 0
+    for r in raw_pdly:
+        x = por_id.pop(r['id'], None)
+        if not x or norm_resultado(r.get('estado', '')) == 'LEY':
+            continue
+        if x['senado'] != r.get('numero_senado'):
+            print(f"  ⚠ sancionadas.json: el id {r['id']} ahora es {r.get('numero_senado')}, no {x['senado']}; se omite")
+            continue
+        a, m, d = x['fecha'].split('-')
+        r['estado'] = f"LEY {x['ley']} DEL {int(d)} DE {mes[int(m) - 1]} DE {a}"
+        n += 1
+    if por_id:
+        print(f'  ⚠ sancionadas.json: sin proyecto en la base: {sorted(por_id)}')
+    return n
+
+
 def main():
     DIST.mkdir(parents=True, exist_ok=True)
     raw_pdly, raw_pal = load('pdly'), load('pal')
@@ -466,6 +493,9 @@ def main():
     else:
         print('· Cámara: sin camara.jsonl → dataset SOLO Senado '
               '(corre harvest_camara_historico.py)')
+
+    # 0c) los que ya son ley aunque el Senado no lo diga
+    print(f'· sancionadas según el Diario Oficial: +{marcar_sancionadas(raw_pdly)}')
 
     # 1) registro global de autores (dedup por clave canónica) ANTES de enrich
     global AUTOR_REG
