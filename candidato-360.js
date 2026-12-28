@@ -242,7 +242,7 @@ const INTRO_INFO = {
 <li><b>Historial mesa a mesa, 2010 a 2026, todas las corporaciones.</b> Más de 400.000 candidaturas buscables por nombre, con su perfil y el de su familia política.</li>
 <li><b>Cada puesto conectado con su barrio.</b> La lista de puestos existe; saber en qué barrios están tus votos, no. Nosotros lo cruzamos.</li>
 <li><b>La meta con la ley, no un número redondo.</b> Umbral, cifra repartidora y curules reales, en cuatro escalones: del mínimo al deseado.</li>
-<li><b>Arquetipos: qué mueve el voto en cada barrio.</b> Qué decide a la gente, qué la moviliza y qué la aleja, en Bogotá, Medellín y Cartagena. Ningún competidor lo tiene.</li>
+<li><b>Arquetipos: qué mueve el voto en cada barrio.</b> Qué decide a la gente, qué la moviliza y qué la aleja, en Bogotá, Medellín, Cartagena y el Quindío. Ningún competidor lo tiene.</li>
 <li><b>Quién puede votar por ti, puesto por puesto.</b> Censo oficial de 2026 por sexo y edad.</li>
 <li><b>Rivales y aliados medidos con votos y curados cada mes.</b> Quién entra, quién se baja y quién cambia de aval: la lectura se mueve con tu posicionamiento.</li>
 <li><b>El día de la elección, planeado antes.</b> En qué puestos necesitas testigo y la ficha logística de cada uno: señal, internet, acceso, orden público.</li>
@@ -2247,7 +2247,9 @@ const NOMBRE_BONITO = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCa
      Cartagena se llama UCG y «Ucg 5» no es nada. Van una a una a propósito:
      una regla de «tres letras en mayúscula es sigla» dejaría USME y BOSA
      gritando. */
-  .replace(/\b(Ucg|Jal)\b/g, w => w.toUpperCase());
+  .replace(/\b(Ucg|Jal)\b/g, w => w.toUpperCase())
+  /* La Registraduría escribe sin tilde y «La» es parte del nombre. */
+  .replace(/\bCalarca\b/g, 'Calarcá').replace(/\bGenova\b/g, 'Génova').replace(/\bCordoba\b/g, 'Córdoba').replace(/\bla Tebaida\b/g, 'La Tebaida');
 /* «CONCEJO · MEDELLIN · 2019» → { tipo: 'concejo', lugar: 'Medellín', año: 2019 } */
 function leerCorpHistorica(corp) {
   const partes = String(corp || '').split('·').map(x => x.trim()).filter(Boolean);
@@ -3649,7 +3651,7 @@ async function datosCandidatura(candidate) {
   /* Sin archivo no hay nada que pedir: `fetch('')` se trae la página actual y
      el error aparece como si la fuente estuviera caída. */
   if (!url) throw new Error('Candidatura sin archivo de datos');
-  if (!datosCandidaturaCache.has(url)) datosCandidaturaCache.set(url, fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).catch(error => { datosCandidaturaCache.delete(url); throw error; }));
+  if (!datosCandidaturaCache.has(url)) datosCandidaturaCache.set(url, fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(async d => ({ ...d, mesas: await C360Electorado.mesasHoy(d.mesas || [], url) })).catch(error => { datosCandidaturaCache.delete(url); throw error; }));
   const data = await datosCandidaturaCache.get(url), alcance = alcanceObjetivo(), mesas = data.mesas || [];
   if (!alcance) { recorteActivo = null; return { ...data, mesas, recorte: null }; }
   const dentro = mesas.filter(mesa => mesaEnAlcance(mesa, alcance)), votos = m => m.reduce((sum, mesa) => sum + Number(mesa.v || 0), 0);
@@ -3806,15 +3808,17 @@ const CITY_JAL_LAYERS = [
   { match: ['NEIVA'], path: 'NEIVAX.json', title: 'comuna', code: p => String(p.comuna || '').replace(/\D/g, '').padStart(2, '0'), name: p => String(p.comuna || 'Comuna').replace(/\s+/g, ' ') },
   { match: ['POPAYAN'], path: 'POPAYANX.json', title: 'comuna', code: p => String(p.COMUNAS || p.ACAD_TEXT || '').replace(/\D/g, '').padStart(2, '0'), name: p => p.COMUNAS || 'Comuna' },
   { match: ['SINCELEJO'], path: 'SINCELEJOX.json', title: 'comuna', code: p => String(p.Nombre || '').replace(/\D/g, '').padStart(2, '0'), name: p => p.Nombre || 'Comuna' },
+  /* Comunas de Armenia (Quindío), de OpenStreetMap. Hay otra Armenia en Antioquia. */
+  { match: ['ARMENIA'], dep: '26', path: 'ARMENIAX.json', title: 'comuna', code: p => String(p.CODIGO || '').padStart(2, '0'), name: p => p.NOMBRE || 'Comuna' },
   { match: ['VILLAVICENCIO'], path: 'VILLAVICENCIOX.json', title: 'comuna', code: p => String(p.Comuna || '').replace(/\D/g, '').padStart(2, '0'), name: p => p.Comuna || 'Comuna' }
 ];
 /* Una ciudad con varias escalas (Cartagena) abre en la que la persona eligió
    en el mapa; si no ha elegido, en la de su corporación: la JAL se elige por
    localidad, el Concejo y la Alcaldía se leen por UCG. */
 const CAPA_ELEGIDA = {};
-function cityLayerFor(nombre, { jal = false } = {}) {
+function cityLayerFor(nombre, { jal = false, dep = '' } = {}) {
   const city = normalizedText(nombre);
-  const base = CITY_JAL_LAYERS.find(item => item.match.some(name => city.includes(name))) || null;
+  const base = CITY_JAL_LAYERS.find(item => (!item.dep || !dep || item.dep === String(dep).padStart(2, '0')) && item.match.some(name => city.includes(name))) || null;
   if (!base?.familia) return base;
   return base.familia[CAPA_ELEGIDA[base.match[0]]] || (jal ? base.familia.localidad : null) || base;
 }
@@ -3849,7 +3853,7 @@ async function ciudadDeLaCandidatura(candidate) {
   const mesas = (await datosCandidatura(candidate)).mesas || [];
   const municipios = new Set(mesas.filter(m => Number(m.v || 0)).map(m => `${m.dep}-${m.mun}`));
   if (municipios.size !== 1) return null;
-  const config = cityLayerFor(mesas.find(m => m.munNom)?.munNom || candidate.circunscripcion, { jal: esJalCandidatura(candidate) });
+  const config = cityLayerFor(mesas.find(m => m.munNom)?.munNom || candidate.circunscripcion, { jal: esJalCandidatura(candidate), dep: mesas[0]?.dep });
   return config ? { config, mesas } : null;
 }
 async function renderCiudadMap(candidate, ciudad) {
@@ -4656,7 +4660,7 @@ async function renderTerritorioDeCampana() {
    La JAL sigue en renderTerritorioObjetivo: compite en UNA localidad. */
 async function renderTerritorioCiudad(c, modo = 'total') {
   if (!['concejo', 'alcaldia'].includes(c?.corp) || !c.municipio) return false;
-  const config = cityLayerFor(c.municipio); if (!config) return false;
+  const config = cityLayerFor(c.municipio, { dep: c.departamento }); if (!config) return false;
   /* cityLayerFor casa por «contiene»: CALIMA contiene CALI. Acá eso dibujaría
      el mapa de Cali con los puestos de Calima. Se exige que el nombre empiece
      o termine en la ciudad (SANTIAGO DE CALI, CARTAGENA DE INDIAS, BOGOTÁ D.C.). */
@@ -4756,8 +4760,8 @@ async function renderTerritorioObjetivo(c) {
       const src = rotateGeoJSON90Left(await fetchJSON(`${S3}/mapas-2026/Ciudades-COM-LOC/BOG-LOCALIDADX.json`)); rotate = true; unidad = 'localidad';
       geoData = src;   /* Sumapaz entra al dibujo; el encuadre la deja fuera (ES_SUMAPAZ) */
       nameOf = f => f.properties.LocNombre || 'Localidad'; isTarget = f => c.corp !== 'jal' || normalizedText(f.properties.LocNombre) === normalizedText(cortoLocal(c.localidad));
-    } else if (CORP_MUNICIPAL.includes(c.corp) && c.corp === 'jal' && cityLayerFor(c.municipio, { jal: true })) {
-      const cfg = cityLayerFor(c.municipio, { jal: true }); let src = await fetchJSON(`${S3}/mapas-2026/Ciudades-COM-LOC/${cfg.path}`); if (cfg.rotate) { src = rotateGeoJSON90Left(src); rotate = true; }
+    } else if (CORP_MUNICIPAL.includes(c.corp) && c.corp === 'jal' && cityLayerFor(c.municipio, { jal: true, dep: c.departamento })) {
+      const cfg = cityLayerFor(c.municipio, { jal: true, dep: c.departamento }); let src = await fetchJSON(`${S3}/mapas-2026/Ciudades-COM-LOC/${cfg.path}`); if (cfg.rotate) { src = rotateGeoJSON90Left(src); rotate = true; }
       geoData = src; unidad = cfg.title; nameOf = f => cfg.name(f.properties); isTarget = f => { if (cfg.casaLocalidad) return cfg.casaLocalidad(f.properties, c.localidad); const n = normalizedText(cfg.name(f.properties)), corto = normalizedText(cortoLocal(c.localidad)); return n === loc || (corto && (n === corto || n.includes(corto) || corto.includes(n))); };
     } else {
       geoData = await fetchJSON(`${S3}/mapas-2026/Departamentos-mps/${dep}.json`);
@@ -4828,16 +4832,15 @@ async function pintarArquetipos() {
   const ciudad = A.ciudadDe(await municipioArquetipos(), mesas);
   if (!ciudad) {
     card.classList.add('module-apagado');
-    $('crmArqTitulo').textContent = 'Por ahora, Medellín, Cartagena y Bogotá.';
-    $('crmArqCopy').textContent = 'Los arquetipos —cómo vota cada barrio— existen para Medellín y Cartagena (cartografía emocional con las elecciones de 2015, 2019 y 2023) y para Bogotá (comportamiento electoral de 2019 y 2023). Cuando existan para tu ciudad, esta tarjeta se enciende sola.';
+    $('crmArqTitulo').textContent = 'Por ahora, Medellín, Cartagena, Bogotá y el Quindío.';
+    $('crmArqCopy').textContent = 'Los arquetipos —cómo vota cada barrio— existen para Medellín y Cartagena (cartografía emocional con las elecciones de 2015, 2019 y 2023) y para Bogotá y los doce municipios del Quindío (comportamiento electoral de 2019 y 2023). Cuando existan para tu ciudad, esta tarjeta se enciende sola.';
     $('crmArqDato').textContent = '—'; $('crmArqSub').textContent = 'sin arquetipos acá';
     return;
   }
-  const nombreCiudad = { cartagena: 'Cartagena', medellin: 'Medellín', bogota: 'Bogotá' }[ciudad];
-  const bog = ciudad === 'bogota';
+  const nombreCiudad = A.nombreDe(ciudad), bog = A.esMedida(ciudad), qui = A.modeloDe(ciudad) === 'quindio';
   card.classList.remove('module-apagado');
-  $('crmArqTitulo').textContent = `Leyendo los barrios de ${nombreCiudad}…`;
-  $('crmArqCopy').textContent = bog ? 'Cruzando tu votación con los arquetipos de voto de Bogotá: cómo vota cada barrio al Concejo y a la Alcaldía.' : ciudad === 'cartagena' ? 'Cruzando tu votación con los ocho arquetipos de la ciudad.' : 'Cruzando tu votación con los cinco arquetipos del territorio.';
+  $('crmArqTitulo').textContent = `Leyendo los ${qui ? 'puestos' : 'barrios'} de ${nombreCiudad}…`;
+  $('crmArqCopy').textContent = bog ? `Cruzando tu votación con los arquetipos de voto ${qui ? 'del Quindío' : 'de Bogotá'}: cómo vota cada ${qui ? 'puesto' : 'barrio'} al Concejo y a la Alcaldía.` : ciudad === 'cartagena' ? 'Cruzando tu votación con los ocho arquetipos de la ciudad.' : 'Cruzando tu votación con los cinco arquetipos del territorio.';
   try {
     /* Bogotá tiene una tipología por corporación: manda la de la campaña. */
     const corp = currentTargetTerritory()?.corporation || CAMPANA_ACTUAL?.corp || SESSION.vinculo?.campana?.corp || corporacionHistorica(crmCandidate);
@@ -4849,11 +4852,11 @@ async function pintarArquetipos() {
     /* Cartagena: el nombre es una frase propia («Primero el Trabajo»), va entre comillas. */
     const enFrase = n => ciudad === 'cartagena' ? `«${n}»` : n.toLowerCase();
     $('crmArqTitulo').textContent = bog
-      ? (L.conVotos ? `Tu voto ${L.corteA(L.cortes[0])} está sobre todo en barrios «${f.nombre}».` : `En ${L.corteArt(L.cortes[0])} de Bogotá pesa más «${f.nombre}».`)
+      ? (L.conVotos ? `Tu voto ${L.corteA(L.cortes[0])} está sobre todo en ${qui ? 'puestos' : 'barrios'} «${f.nombre}».` : `En ${L.corteArt(L.cortes[0])} de ${nombreCiudad} pesa más «${f.nombre}».`)
       : L.conVotos ? `Tu voto vive en barrios de ${ciudad === 'cartagena' ? 'arquetipo ' : ''}${enFrase(f.nombre)}.` : `${nombreCiudad} vota desde ${ciudad === 'cartagena' ? 'el arquetipo ' : ''}${enFrase(f.nombre)}.`;
-    $('crmArqCopy').textContent = `${lema} ${L.conVotos ? `Es el arquetipo de ${pct} % de tus votos en la ciudad, repartidos en ${unidades}.` : 'Es el arquetipo con más peso en la ciudad; cuando tengas votos propios acá la lectura se hace con ellos.'}`;
-    $('crmArqDato').textContent = `${pct} %`;
-    $('crmArqSub').textContent = L.conVotos ? 'de tus votos, en ese arquetipo' : 'del voto de la ciudad';
+    $('crmArqCopy').textContent = `${lema} ${L.conVotos ? `Es el arquetipo de ${pct}% de tus votos en ${qui ? 'el municipio' : 'la ciudad'}, repartidos en ${unidades}.` : `Es el arquetipo con más peso en ${qui ? 'el municipio' : 'la ciudad'}; cuando tengas votos propios acá la lectura se hace con ellos.`}`;
+    $('crmArqDato').textContent = `${pct}%`;
+    $('crmArqSub').textContent = L.conVotos ? 'de tus votos, en ese arquetipo' : qui ? 'del voto del municipio' : 'del voto de la ciudad';
   } catch (e) {
     $('crmArqTitulo').textContent = 'No pudimos leer los arquetipos.';
     $('crmArqCopy').textContent = 'La fuente de la cartografía emocional no respondió. Vuelve a abrir el CRM en un momento.';
@@ -4892,10 +4895,10 @@ async function pintarDiaD() {
     const av = D.alertas(c), peor = av[0], N = x => x.toLocaleString('es-CO');
     const T = F.modo === 'territorio';
     $('crmDiaDTitulo').textContent = T
-      ? `Con ${N(n)} testigo${n === 1 ? '' : 's'} cubres el 70 % de los votos de ${F.famTexto}.`
+      ? `Con ${N(n)} testigo${n === 1 ? '' : 's'} cubres el 70 % de los votos de ${F.famTexto}.`.replace(/ de el /, ' del ')
       : `Con ${N(n)} testigo${n === 1 ? '' : 's'} cubres el 70 % de tu votación.`;
     $('crmDiaDCopy').textContent = (T
-      ? `Para ${F.corpTexto} tus testigos cuidan la lista en ${N(plan.puestos.length)} puestos. Los ${N(n)} primeros, según ${F.fuenteTexto}, suman ${N(c.mesas)} mesas.`
+      ? `Para ${F.corpTexto} tus testigos cuidan la lista en ${N(plan.puestos.length)} puestos. ${n === 1 ? 'El primero' : `Los ${N(n)} primeros`}, según ${F.fuenteTexto}, ${n === 1 ? 'suma' : 'suman'} ${N(c.mesas)} mesas.`
       : `Tus votos están repartidos en ${N(plan.puestos.length)} puestos y no pesan igual: los ${N(n)} primeros suman ${N(c.mesas)} mesas.`) +
       (peor ? ` De esos, ${N(peor.n)} están ${peor.titulo}.` : '');
     $('crmDiaDDato').textContent = N(n);
@@ -4942,6 +4945,12 @@ async function pintarPerfil() {
     $('crmPerfilDato').textContent = pct1(P.mujeres);
     $('crmPerfilSub').textContent = 'mujeres en el censo de tus puestos';
   } catch (e) {
+    /* Quien arranca de cero no tiene puestos propios: no es que falte el censo. */
+    if (!crmCandidate) {
+      $('crmPerfilTitulo').textContent = 'Quién puede votar en tu territorio.';
+      $('crmPerfilCopy').textContent = 'Todavía no tienes votación propia que leer. En el panel ves quién puede votar en cada puesto, por sexo y edad, y dónde rinde tu familia política.';
+      $('crmPerfilDato').textContent = '—'; $('crmPerfilSub').textContent = 'sin votación propia todavía'; return;
+    }
     $('crmPerfilTitulo').textContent = 'Todavía no hay perfil para esta candidatura.';
     $('crmPerfilCopy').textContent = 'Los puestos de tu votación no tienen censo publicado, así que preferimos no estimar un perfil que no podemos sostener.';
     $('crmPerfilDato').textContent = '—'; $('crmPerfilSub').textContent = 'sin censo por puesto';
@@ -5311,7 +5320,7 @@ async function pintarEstrategia() {
     }
     const R = S.evaluar(entrada);
     if (turno !== ESTR_TURNO) return;
-    ESTR = { R, banco, huella, L: entrada.L || null, nombre: crmCandidate?.nombre || NUEVO?.nombre || 'Tu candidatura', ciudadNombre: { bogota: 'Bogotá', medellin: 'Medellín', cartagena: 'Cartagena' }[ciudad] || '' };
+    ESTR = { R, banco, huella, L: entrada.L || null, nombre: crmCandidate?.nombre || NUEVO?.nombre || 'Tu candidatura', ciudadNombre: A.nombreDe(ciudad) };
     REINTENTO_ESTR = 0;
     pintarTarjetaEstrategia();
   } catch (e) {
@@ -5560,6 +5569,7 @@ async function senalesEje() {
     arquetipos: (R.arquetipos || []).map(a => ({ id: a.id, nombre: a.nombre, share: a.share, ratio: R.lente === 'ciudad' ? null : a.ratio, temas: temasIdsArquetipo(a.id) })),
     figura: R.figura?.lectura || '', historial: { n: crmCandidate?.history?.length || (crmCandidate ? 1 : 0) },
     nuevo: !crmCandidate, iglesias, redes: pubs.length ? C360Ejes.redesPorTema(pubs) : null, cargo: cargoActualEstr(),
+    unidad: ESTR?.L?.ciudad === 'quindio' ? 'puestos' : 'barrios',
   };
 }
 async function prepararEje() {
@@ -5693,7 +5703,7 @@ async function noticiasEstrategia() {
   const locales = P.terminosLocales(t), vistos = new Set(), items = [];
   rs.forEach(d => (d?.resultados || []).forEach(r => {
     const tit = r.titulo || '', key = P.norm(tit).slice(0, 90);
-    if (!key || vistos.has(key) || !(P.puntajeLocal(tit, t, locales) > 0)) return;
+    if (!key || vistos.has(key) || !(P.puntajeLocal(tit, t, locales, r.medio) > 0)) return;
     vistos.add(key); items.push({ titulo: tit, medio: r.medio || '', url: r.url || '', fecha: String(r.fecha || '').slice(0, 10) });
   }));
   const out = P.agruparPorCobertura(items).slice(0, 8).map(g => ({ ...g.titular, medios: g.medios }));

@@ -259,10 +259,12 @@
     { match: ['NEIVA'], path: 'NEIVAX.json', unidad: 'comuna', code: p => String(p.comuna || '').replace(/\D/g, '').padStart(2, '0'), name: p => String(p.comuna || 'Comuna').replace(/\s+/g, ' ') },
     { match: ['POPAYAN'], path: 'POPAYANX.json', unidad: 'comuna', code: p => String(p.COMUNAS || p.ACAD_TEXT || '').replace(/\D/g, '').padStart(2, '0'), name: p => p.COMUNAS || 'Comuna' },
     { match: ['SINCELEJO'], path: 'SINCELEJOX.json', unidad: 'comuna', code: p => String(p.Nombre || '').replace(/\D/g, '').padStart(2, '0'), name: p => p.Nombre || 'Comuna' },
+    /* `dep`: hay otra Armenia en Antioquia, sin comunas. */
+    { match: ['ARMENIA'], dep: '26', path: 'ARMENIAX.json', unidad: 'comuna', code: p => String(p.CODIGO || '').padStart(2, '0'), name: p => p.NOMBRE || 'Comuna' },
     { match: ['VILLAVICENCIO'], path: 'VILLAVICENCIOX.json', unidad: 'comuna', code: p => String(p.Comuna || '').replace(/\D/g, '').padStart(2, '0'), name: p => p.Comuna || 'Comuna' },
   ];
   const normTexto = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
-  function ciudadDe(nombre) { const c = normTexto(nombre); return CIUDADES.find(x => x.match.some(m => c.includes(m))) || null; }
+  function ciudadDe(nombre, dep) { const c = normTexto(nombre); return CIUDADES.find(x => (!x.dep || !dep || x.dep === String(dep).padStart(2, '0')) && x.match.some(m => c.includes(m))) || null; }
   /* Bogotá se dibuja girada 90° a la izquierda (convención del proyecto). */
   function rotar90(geoData) {
     const cx = -74.08, cy = 4.65, rot = ([lon, lat]) => [cx - (lat - cy), cy + (lon - cx)];
@@ -390,8 +392,52 @@
   /* Una persona puede tener varias candidaturas: sus mesas son la suma. Una
      fuente caída no puede tumbar la lectura de las demás. */
   async function mesasDe(slugs) {
-    const partes = await Promise.all((slugs || []).map(s => json(urlCandidatura(s)).then(d => d.mesas || []).catch(() => [])));
+    const partes = await Promise.all((slugs || []).map(s => json(urlCandidatura(s)).then(d => mesasHoy(d.mesas || [], s)).catch(() => [])));
     return partes.flat();
+  }
+  /* Armenia renumeró sus puestos entre 2022 y 2023: el 08-01 era el Coliseo del
+     SENA y hoy es el IE Ciudad Armenia. Los votos anteriores a 2023 se pasan al
+     código de hoy, o quedan pintados en otro barrio. Un puesto que ya no existe
+     va a una zona sin puestos («97»): suma al total y no se ubica en ninguna
+     parte. `origen` = slug o URL de la candidatura; de ahí sale el año. */
+  const ARMENIA_JS = 'candidato-360-data/puestos-2019-armenia.js?v=20261229';
+  let armeniaPromesa = null;
+  const mapaArmenia = () => global.C360PuestosArmenia2019 ? Promise.resolve(global.C360PuestosArmenia2019) : (armeniaPromesa ||= new Promise((ok, no) => {
+    const t = document.createElement('script'); t.src = ARMENIA_JS; t.onload = () => ok(global.C360PuestosArmenia2019 || {}); t.onerror = () => { armeniaPromesa = null; no(new Error('puestos de Armenia')); }; document.head.appendChild(t);
+  }));
+  const anioDe = origen => Number((String(origen || '').split('/').pop().match(/^[A-Z]+(20\d{2})-/) || [])[1] || 0);
+  async function mesasHoy(mesas, origen) {
+    const a = anioDe(origen), deArmenia = m => String(m.dep || '').padStart(2, '0') === '26' && String(m.mun || '').padStart(3, '0') === '001';
+    if (!a || a > 2022 || !(mesas || []).some(deArmenia)) return mesas;
+    const T = await mapaArmenia().catch(() => null); if (!T) return mesas;
+    return mesas.map(m => {
+      if (!deArmenia(m)) return m;
+      const x = T[`${String(m.zon || '').padStart(2, '0')}${String(m.pue || '').padStart(2, '0')}`];
+      if (x === undefined) return m;
+      return x ? { ...m, zon: x[0].slice(0, 2), pue: x[0].slice(2), com: x[1], comNom: x[2], pueNom: x[3] } : { ...m, zon: '97', pue: '00', com: '', comNom: '', pueNom: 'Puesto que ya no existe' };
+    });
+  }
+
+  /* Lo mismo para un objeto con llave «ddmmmzzpp» (totales por puesto) y para un
+     archivo de matriz-puesto, cuando la elección es anterior a 2023. */
+  async function codigosHoy(puestos, anio) {
+    if (Number(anio) > 2022 || !Object.keys(puestos || {}).some(k => k.startsWith('26001'))) return puestos;
+    const T = await mapaArmenia().catch(() => null); if (!T) return puestos;
+    const o = {};
+    Object.entries(puestos).forEach(([k, v]) => {
+      const x = k.startsWith('26001') ? T[k.slice(5)] : undefined, n = x === undefined ? k : `26001${x ? x[0] : '9700'}`;
+      o[n] = o[n] ? (Array.isArray(v) ? v.map((y, i) => Number(y || 0) + Number(o[n][i] || 0)) : v + o[n]) : v;
+    });
+    return o;
+  }
+  async function matrizHoy(d, anio) {
+    if (Number(anio) > 2022 || String(d?.dde) !== '26' || !(d.puestos || []).length) return d;
+    const T = await mapaArmenia().catch(() => null); if (!T) return d;
+    return { ...d, puestos: d.puestos.map(p => {
+      if (Number(p.mme || d.mme) !== 1) return p;
+      const x = T[String(p.code || '').replace('-', '')];
+      return x === undefined ? p : { ...p, code: x ? `${x[0].slice(0, 2)}-${x[0].slice(2)}` : '97-00' };
+    }) };
   }
 
   /* El vínculo guarda el municipio por NOMBRE («LA CEJA») y la Asamblea lo
@@ -411,5 +457,5 @@
     return codigo === undefined ? '' : String(codigo);
   }
 
-  global.C360Electorado = { perfil, ideologia, objetivo, puestos, censoEdad, sexoEdad, censo2026, cambioCenso, BANDAS_EDAD, GRUPOS_EDAD, agruparEdad, PERFILES, perfiles, VECINAS, votosFamilia, votosFamiliaPartidos, calzaPartido, camaraPuestos, votosCamara, shares, suma6, CIUDADES, ciudadDe, rotar90, json, codigoPuesto, municipioMayoritario, urlCandidatura, mesasDe, codigoMunicipio, ZONA_ESPECIAL };
+  global.C360Electorado = { codigosHoy, matrizHoy, perfil, ideologia, objetivo, puestos, censoEdad, sexoEdad, censo2026, cambioCenso, BANDAS_EDAD, GRUPOS_EDAD, agruparEdad, PERFILES, perfiles, VECINAS, votosFamilia, votosFamiliaPartidos, calzaPartido, camaraPuestos, votosCamara, shares, suma6, CIUDADES, ciudadDe, rotar90, json, codigoPuesto, municipioMayoritario, urlCandidatura, mesasDe, mesasHoy, codigoMunicipio, ZONA_ESPECIAL };
 })(window);

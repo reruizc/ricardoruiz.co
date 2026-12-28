@@ -66,6 +66,10 @@
     proteccion: ['orden'],
     supervivencia: ['bolsillo'],
     castigo: ['cambio'], alternativa: ['cambio'], 'poco-voto': ['cambio'],
+    /* Quindío (Concejo y Alcaldía). «Dos Bandos» y «Voto Repartido» no empujan
+       a ninguno: dicen cómo se reparte la elección, no qué pide la gente. */
+    ausente: ['cambio'], pueblo: ['pertenencia'], vereda: ['resolver', 'pertenencia'], conocida: ['resolver'], perdido: ['cambio'],
+    propio: ['pertenencia'], exigente: ['orden', 'voz'], rumbo: ['cambio', 'bolsillo'], cerrada: ['cambio'],
     figuras: ['voz'],   // «Fiel a la Causa» (partido) no empuja a ningún eje: es lealtad a la lista, y la lista ya cuenta por la familia política
   };
   /* Temas de la agenda (sensibilidad del arquetipo 4-5) que empujan a cada eje. */
@@ -194,10 +198,11 @@
       });
     }
 
-    const arqs = (s.arquetipos || []).slice().sort((a, b) => (b.share || 0) - (a.share || 0)).slice(0, 3);
+    /* En un municipio chico manda uno o dos arquetipos: el resto no explica nada. */
+    const arqs = (s.arquetipos || []).filter(a => s.unidad !== 'puestos' || (a.share || 0) >= .15).sort((a, b) => (b.share || 0) - (a.share || 0)).slice(0, 3);
     arqs.forEach((a, i) => {
-      const w = i === 0 ? 2 : 1, rinde = a.ratio != null && a.ratio >= 1.05;
-      (ARQ_EJE[a.id] || []).forEach((e, j) => suma(e, j === 0 ? w + (rinde ? 1 : 0) : 1, j === 0 ? `Tus votos pesan en los barrios «${a.nombre}»${rinde ? ', donde rindes por encima de la ciudad' : ''}.` : ''));
+      const w = i === 0 ? 2 : 1, rinde = !s.nuevo && a.ratio != null && a.ratio >= 1.05;
+      (ARQ_EJE[a.id] || []).forEach((e, j) => suma(e, j === 0 ? w + (rinde ? 1 : 0) : 1, j === 0 ? `${s.nuevo ? 'En tu territorio pesan' : 'Tus votos pesan en'} los ${s.unidad || 'barrios'} «${a.nombre}»${rinde ? `, donde rindes por encima ${s.unidad === 'puestos' ? 'del municipio' : 'de la ciudad'}` : ''}.` : ''));
       (a.temas || []).forEach(t => { if (TEMA_EJE[t]) suma(TEMA_EJE[t], 1); });
     });
 

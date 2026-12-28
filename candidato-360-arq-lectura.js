@@ -21,6 +21,12 @@
      corporación (Concejo y Alcaldía 2023), con MEZCLA por barrio. En vez de
      años tiene CORTES, y la corporación de la campaña va primero.
 
+   · QUINDÍO — mismo método que Bogotá (tools/candidato-360/arquetipos-quindio/)
+     para los doce municipios: la tipología es del DEPARTAMENTO, la unidad es el
+     PUESTO de votación y la lectura se recorta al municipio de la campaña. Se
+     pide con el municipio pegado: «quindio-030» es Filandia. Se compara contra
+     el departamento, que es lo que dice algo de un pueblo con dos puestos.
+
    Sin votos propios en la ciudad (una candidatura nueva) se describe la ciudad
    con el volumen que el propio estudio le da a cada barrio, y se dice.
 
@@ -39,7 +45,7 @@
      `nombre_anterior` guarda el que Candidato 360 usaba (pedido del estudio,
      22-oct-2026). Acá manda el anterior. */
   const nombre27 = f => f?.evol?.nombre_anterior || f?.evol?.nombre;
-  const MEDELLIN = '01001', CARTAGENA = '05001', BOGOTA = '16001';
+  const MEDELLIN = '01001', CARTAGENA = '05001', BOGOTA = '16001', DEP_QUINDIO = '26';
   /* `?arqlocal=1` lee los JSON que dejan los build en `Bases de datos/` del
      repo (Medellín, Cartagena y Bogotá), para revisar antes de subir a S3. */
   const ARQ_LOCAL = /[?&]arqlocal=1/.test(global.location?.search || '');
@@ -75,8 +81,19 @@
   const CIUDAD_DE = { [MEDELLIN]: 'medellin', [CARTAGENA]: 'cartagena', [BOGOTA]: 'bogota' };
   function ciudadDe(municipioCampana, mesas) {
     const mayor = E().municipioMayoritario(mesas || []);
-    return CIUDAD_DE[municipioCampana || ''] || CIUDAD_DE[mayor] || null;
+    /* La campaña manda: quien se lanza en Circasia lee Circasia, aunque su
+       votación anterior esté en Bogotá. */
+    return CIUDAD_DE[municipioCampana || ''] || quindio(municipioCampana) || CIUDAD_DE[mayor] || quindio(mayor) || null;
   }
+  const quindio = cod => /^26\d{3}$/.test(cod || '') && cod !== '26000' ? `quindio-${cod.slice(2)}` : null;
+  /* ciudad («bogota», «quindio-030») → código electoral de 5 dígitos. */
+  const codigoDe = ciudad => /^quindio-/.test(ciudad || '') ? DEP_QUINDIO + ciudad.slice(8) : Object.keys(CIUDAD_DE).find(k => CIUDAD_DE[k] === ciudad) || '';
+  const MUNICIPIOS_QUINDIO = { '001': 'Armenia', '005': 'Buenavista', '010': 'Calarcá', '020': 'Circasia', '025': 'Córdoba', '030': 'Filandia', '040': 'Génova', '050': 'La Tebaida', '060': 'Montenegro', '070': 'Pijao', '080': 'Quimbaya', '090': 'Salento' };
+  /* El nombre para mostrar y el modelo que usa cada lectura. */
+  const nombreDe = ciudad => ({ bogota: 'Bogotá', medellin: 'Medellín', cartagena: 'Cartagena' })[ciudad] || MUNICIPIOS_QUINDIO[String(ciudad || '').slice(8)] || '';
+  const modeloDe = ciudad => /^quindio-/.test(ciudad || '') ? 'quindio' : ciudad || '';
+  /* Bogotá y Quindío: comportamiento electoral medido, una tipología por corporación. */
+  const esMedida = ciudad => ['bogota', 'quindio'].includes(modeloDe(ciudad));
   /* El municipio de la campaña guardada en el vínculo, como código electoral
      de 5 dígitos. El formulario guarda el nombre DANE («CARTAGENA DE INDIAS»):
      se traduce con la capa municipal del departamento. */
@@ -287,12 +304,70 @@
     };
   }
 
+  /* ── Quindío ──────────────────────────────────────────────────────────── */
+  const ARQ_QUI_BASE = ARQ_LOCAL ? 'Bases%20de%20datos/arquetipos-quindio/publicar' : RR.publicUrl('congreso-2026/output/arquetipos-quindio');
+  const ARQ_QUI_URL = `${ARQ_QUI_BASE}/arquetipos-quindio.json?v=20261228`, QUI_GEO_URL = `${ARQ_QUI_BASE}/puestos-quindio.json?v=20261228`;
+  async function leerQuindio(mun, mesas, opts = {}) {
+    const [D0, geo0] = await Promise.all([json(ARQ_QUI_URL), json(QUI_GEO_URL).catch(() => null)]);
+    const cortes = opts.corp === 'alcaldia' ? ['alcaldia', 'concejo'] : ['concejo', 'alcaldia'];
+    const [k0, k1] = cortes, ck = k => k.charAt(0), cod5 = DEP_QUINDIO + mun;
+    /* Todo se recorta al municipio; la tipología y los promedios son del departamento. */
+    const barrios = Object.fromEntries(Object.entries(D0.barrios).filter(([, b]) => b.mun === mun));
+    const D = { ...D0, barrios }, nombre = MUNICIPIOS_QUINDIO[mun];
+    const porPuesto = {};
+    let votos = 0, ubicados = 0;
+    (mesas || []).forEach(m => {
+      const v = Number(m.v || 0); if (!v || codigoMunicipio(m) !== cod5) return;
+      votos += v;
+      const code = E().codigoPuesto(m); if (ZONA_FUERA.has(code.slice(5, 7)) || !barrios[code]) return;
+      ubicados += v; porPuesto[code] = (porPuesto[code] || 0) + v;
+    });
+    const conVotos = ubicados > 0;
+    const pesos = conVotos ? porPuesto : Object.fromEntries(Object.entries(barrios).map(([k, b]) => [k, Number(b.w || 0)]));
+    const reparto = { [k0]: {}, [k1]: {} }, porZona = {};
+    let total = 0;
+    Object.entries(pesos).forEach(([k, v]) => {
+      if (!v) return; total += v;
+      const b = barrios[k], Z = porZona[b.l] || (porZona[b.l] = { votos: 0, [k0]: {}, [k1]: {} });
+      Z.votos += v;
+      cortes.forEach(c => Object.entries(b[ck(c)]?.m || {}).forEach(([id, p]) => { reparto[c][id] = (reparto[c][id] || 0) + v * p; Z[c][id] = (Z[c][id] || 0) + v * p; }));
+    });
+    const top = o => Object.entries(o).sort((a, b) => b[1] - a[1])[0]?.[0];
+    const filasComuna = Object.entries(porZona).sort((a, b) => b[1].votos - a[1].votos).map(([n, Z]) => ({ nombre: n, votos: Z.votos, a23: top(Z[k0]), a27: top(Z[k1]) }));
+    const filasBarrio = Object.entries(pesos).filter(([, v]) => v).sort((a, b) => b[1] - a[1]).map(([k, v]) => {
+      const b = barrios[k], conf = b[ck(k0)]?.k;
+      return { code: k, votos: v, nombre: b.n, comuna: b.l, a23: b[ck(k0)]?.d, a27: b[ck(k1)]?.d, conf, riesgo: conf != null && conf < .6 ? 'de frontera' : null, chico: b.w < 400 };
+    });
+    const F = D.familias, V = D.variables || {}, deps = D0.share || {};
+    const geo = geo0 && { ...geo0, features: geo0.features.filter(f => f.properties?.mun === mun) };
+    return {
+      ciudad: 'quindio', clave: `quindio-${mun}`, municipio: mun, nombreCiudad: nombre, unidad: mun === '001' ? 'comuna' : 'zona', unidades: mun === '001' ? 'comunas' : 'zonas', D,
+      conVotos, total, sinDato: 0, reparto, filasComuna, filasBarrio, pesos, votosCiudad: votos, ubicados, puestos: Object.values(barrios).filter(b => b.w).length,
+      cortes, corteNombre: k => D.corporacion?.[k] || k,
+      corteArt: k => k === 'alcaldia' ? 'la Alcaldía' : 'el Concejo', corteA: k => k === 'alcaldia' ? 'a la Alcaldía' : 'al Concejo', idsDe: k => D.orden?.[k] || [], ids: [...(D.orden?.[k0] || []), ...(D.orden?.[k1] || [])],
+      nombreDe: id => F[id]?.nombre || 'Sin dato', cortoDe: id => F[id]?.nombre || 'Sin dato', colorDe: id => F[id]?.color || '#6b7280',
+      geo, codeDe: p => String(p.codigo || ''), nombreGeo: p => p.nombre || 'Puesto',
+      rellenoDe: code => barrios[code]?.r || null,
+      dominanteDe: (code, k) => barrios[code]?.[ck(k)]?.d,
+      mezclaDe: (code, k) => barrios[code]?.[ck(k)]?.m || null,
+      confianzaDe: (code, k) => barrios[code]?.[ck(k)]?.k,
+      /* Lo que pesa cada arquetipo en el departamento: la vara de un municipio. */
+      depto: (id, k) => deps[k]?.[id] ?? null,
+      variable: (k, v) => ({ t: V[k]?.t || k, v: fmtVar(V[k]?.f, v), c: fmtVar(V[k]?.f, D.ciudad?.[k]) }),
+      ficha: id => {
+        const f = F[id]; if (!f) return null;
+        return { ...f, id, rasgos: (f.rasgos || []).map(k => ({ t: V[k]?.t || k, v: fmtVar(V[k]?.f, f.perfil?.[k]), c: fmtVar(V[k]?.f, D.ciudad?.[k]) })) };
+      },
+    };
+  }
+
   /* La lectura de una ciudad. `opts.corp` = corporación de la campaña (Bogotá
      la usa para decidir qué tipología va primero). */
   function leer(ciudad, mesas, opts) {
     if (ciudad === 'cartagena') return leerCartagena(mesas);
     if (ciudad === 'medellin') return leerMedellin(mesas);
     if (ciudad === 'bogota') return leerBogota(mesas, opts);
+    if (modeloDe(ciudad) === 'quindio' && MUNICIPIOS_QUINDIO[ciudad.slice(8)]) return leerQuindio(ciudad.slice(8), mesas, opts);
     return Promise.reject(new Error('sin arquetipos para esta ciudad'));
   }
   /* ── La huella de su PARTIDO o de su familia política en la ciudad ───────
@@ -309,12 +384,18 @@
   const CIUDAD_COD = { cartagena: ['05', '001'], medellin: ['01', '001'], bogota: ['16', '001'] };
   async function huella(ciudad, campana) {
     const PB = global.PartidosBloques, EE = E(), c = campana || {};
-    const [dep, mun] = CIUDAD_COD[ciudad] || []; if (!dep) return null;
+    const cod5 = modeloDe(ciudad) === 'quindio' ? codigoDe(ciudad) : '', [dep, mun] = cod5 ? [cod5.slice(0, 2), cod5.slice(2)] : CIUDAD_COD[ciudad] || []; if (!dep) return null;
     const partido = !['firmas', 'indeciso'].includes(c.avales) && c.partido ? c.partido : '';
     const familia = partido ? PB.bloqueDeOrganizacion(partido) : (c.espectro || '');
-    const res = await json(`${S3}/concejo-2023/resultados-concejo-2023.json`).catch(() => null);
-    const comunas = Object.keys(res?.data?.[`${dep}-${mun}`]?.comunas || {}).filter(k => !['90', '98', 'NULL', ''].includes(k));
-    const docs = (await Promise.all(comunas.map(k => json(`${S3}/concejo-2023/comuna/${dep}-${mun}-${k}.json`).catch(() => null)))).filter(Boolean);
+    /* Las capitales con detalle por comuna se leen de ahí; el Quindío, de la
+       matriz nacional, que trae el municipio entero en un archivo. */
+    let docs;
+    if (cod5) docs = [await json(`${S3}/matriz-puesto/concejo-2023/${dep}-${mun}.json`).catch(() => null)].filter(Boolean);
+    else {
+      const res = await json(`${S3}/concejo-2023/resultados-concejo-2023.json`).catch(() => null);
+      const comunas = Object.keys(res?.data?.[`${dep}-${mun}`]?.comunas || {}).filter(k => !['90', '98', 'NULL', ''].includes(k));
+      docs = (await Promise.all(comunas.map(k => json(`${S3}/concejo-2023/comuna/${dep}-${mun}-${k}.json`).catch(() => null)))).filter(Boolean);
+    }
     const puestos = [];
     docs.forEach(d => (d.puestos || []).forEach(pu => puestos.push({ code: dep + mun + String(pu.code || '').replace('-', ''), pu, d })));
     const medir2023 = pred => {
@@ -394,7 +475,7 @@
     const ciudad = ciudadDe(municipio, mesas); if (!ciudad) return null;
     /* Asamblea y Gobernación se leen en todo el departamento: la ciudad no es su electorado. */
     if (['asamblea', 'gobernacion'].includes(c.corp)) return null;
-    const opts = { corp: c.corp }, cod = Object.keys(CIUDAD_DE).find(k => CIUDAD_DE[k] === ciudad);
+    const opts = { corp: c.corp }, cod = codigoDe(ciudad);
     const [LC, Lp, ap] = await Promise.all([leer(ciudad, [], opts), leer(ciudad, mesas, opts),
       EN ? EN.apoyosDesdeVinculo(v, correo, E()).catch(() => null) : null]);
     let base = [], lente = '', h = null;
@@ -419,5 +500,5 @@
       apoyos: cuenta ? A : 0, sinMeta: A >= 1 && !cuenta, meta: ap?.meta || 0, sinBarrio: ap?.sinBarrio || 0, recorte: L.recorte || '', L, LT };
   }
 
-  global.C360ArqLectura = { MEDELLIN, CARTAGENA, BOGOTA, ciudadDe, municipioDeCampana, leer, principal, huella, deCandidato, afinidad, recortar, emocion, normBarrio };
+  global.C360ArqLectura = { MEDELLIN, CARTAGENA, BOGOTA, ciudadDe, codigoDe, nombreDe, modeloDe, esMedida, MUNICIPIOS_QUINDIO, municipioDeCampana, leer, principal, huella, deCandidato, afinidad, recortar, emocion, normBarrio };
 })(window);
