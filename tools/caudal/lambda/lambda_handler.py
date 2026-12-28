@@ -3482,6 +3482,8 @@ def _lectura_cliente_prompt(s, senales, kpis):
                 extra += f" · Comisión {x['comision']}"
             if banda:
                 extra += f" · probabilidad de avance {banda.upper()}"
+            if x.get('receso_hasta'):
+                extra += f" · CONGRESO EN RECESO hasta el {x['receso_hasta']}: no se vota antes"
             if ap:
                 extra += " · LE APLICA al cliente" + (f" (vigiladas: {', '.join(ap.get('vigiladas') or [])})" if ap.get('vigiladas') else '')
             lines.append(f"- [LEGISLATIVO · prioridad {x['nivel']}] ({x['anio']}, "
@@ -4310,6 +4312,51 @@ def _fuente_interlocutor(r, inter):
         elif i in fn:
             return True
     return False
+
+
+# Días de sesiones extraordinarias: ahí el Congreso sí vota aunque el calendario
+# diga receso. Se agregan a mano cuando el Gobierno las convoca (desde, hasta).
+SESIONES_EXTRA = (('2026-12-17', '2026-12-21'),)
+
+
+def _congreso_vuelve(hoy):
+    """Fecha en que vuelven las sesiones si `hoy` es receso; None si hay sesiones.
+    Art. 138 (Acto Legislativo 2 de 2023): 20-jul a 16-dic y 16-feb a 20-jun; el
+    segundo periodo arranca el 16-mar solo en año de elecciones al Congreso."""
+    if any(a <= hoy.isoformat() <= b for a, b in SESIONES_EXTRA):
+        return None
+    ini2 = lambda y: datetime.date(y, 3 if y % 4 == 2 else 2, 16)
+    if hoy > datetime.date(hoy.year, 12, 16):
+        return ini2(hoy.year + 1)
+    if hoy < ini2(hoy.year):
+        return ini2(hoy.year)
+    if datetime.date(hoy.year, 6, 20) < hoy < datetime.date(hoy.year, 7, 20):
+        return datetime.date(hoy.year, 7, 20)
+    return None
+
+
+def _bajar_por_receso(senales, hoy, estado_de):
+    """En receso nada se vota: lo que está en trámite baja a «bajo», y a «medio»
+    desde 15 días antes de que vuelvan. ⚠️ Lo aprobado que espera la firma del
+    presidente NO baja: se sanciona también en receso (dic-2026: Ley de Rescate)."""
+    vuelve = _congreso_vuelve(hoy)
+    if not vuelve:
+        return
+    tope = 'medio' if (vuelve - hoy).days <= 15 else 'bajo'
+    mes = {2: 'febrero', 3: 'marzo', 7: 'julio'}[vuelve.month]
+    abierta = 'Ventana de incidencia abierta'
+    for x in senales:
+        if x.get('resultado') != 'EN_TRAMITE':
+            continue
+        if 'SANCI' in (estado_de(x) or '').upper():
+            x['accion'] = re.sub(abierta + r'.*$', 'Aprobado en el Congreso — confirmar si ya tiene firma del presidente',
+                                 x.get('accion') or '')
+            continue
+        x['receso_hasta'] = vuelve.isoformat()
+        if tope == 'bajo' or x.get('nivel') == 'alto':
+            x['nivel'] = tope
+        x['accion'] = (x.get('accion') or '').replace(
+            abierta, f'El Congreso vuelve el {vuelve.day} de {mes}')
 
 
 def _titulo_toca_nucleo(titulo, temas):
@@ -6829,6 +6876,9 @@ def handler(event, context):
             nucleo = bool(x.get('te_aplica')) or _titulo_toca_nucleo(x.get('titulo'), s.get('temas', []))
             if not nucleo or (x.get('empuje') or '') == 'vitrina':
                 x['nivel'] = 'medio'
+        _bajar_por_receso(
+            rc['senales'], datetime.datetime.now(SUCOP_TZ).date(),
+            lambda x: (_full().get(f"{x.get('tb', 'pdly')}:{x.get('id')}") or {}).get('estado'))
         n_vig = sum(1 for x in senales if x.get('vigilada'))
         kpis = {'n_radar': len(senales),
                 'alto': sum(1 for x in senales if x['nivel'] == 'alto'),

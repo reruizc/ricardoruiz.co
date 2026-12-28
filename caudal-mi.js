@@ -445,19 +445,26 @@ function hoySenales(){
   // Lo que se movió y pesa. Si nada se movió, se dice — y se muestra lo más
   // alto que siga vigente, en vez de dejar el bloque en blanco.
   const movidas=todas.filter(x=>x.mov&&x.nivel==='alto');
-  const lista=(movidas.length?movidas:todas.filter(x=>x.nivel==='alto')).slice(0,3);
+  // Con el Congreso en receso sus proyectos bajan y las altas son de otros pilares:
+  // adelante va lo que cierra en los próximos 10 días, y luego lo más nuevo.
+  const hoy=new Date().toLocaleDateString('sv',{timeZone:'America/Bogota'}), dia=v=>String(v||'').slice(0,10);
+  const tope=new Date(Date.now()+10*864e5).toLocaleDateString('sv',{timeZone:'America/Bogota'});
+  const urge=x=>{ const c=dia(x.cierra); return c>=hoy&&c<=tope?c:''; }, pasado=x=>{ const f=dia(x.fecha); return f<=hoy?f:''; };
+  const porUrgencia=(a,b)=>(urge(b)?1:0)-(urge(a)?1:0)||urge(a).localeCompare(urge(b))||pasado(b).localeCompare(pasado(a));
+  const lista=(movidas.length?movidas:todas.filter(x=>x.nivel==='alto')).sort(porUrgencia).slice(0,3);
   const nota=movidas.length?'' :
     '<div class="cob-note" style="margin:0 0 .5rem">Nada de alta prioridad se movió en las últimas 72 horas. Esto es lo que sigue vigente.</div>';
   $('hoy-senales').innerHTML = lista.length
     ? nota+'<div class="sig-list">'+lista.map(hoySig).join('')+'</div>'
     : '<div class="cob-note" style="margin:0">Sin señales de alta prioridad en este radar. Toca un rumbo para ver todo lo que trae.</div>';
 }
-/* ══ Quieto hasta marzo ══════════════════════════════════════════════════
+/* ══ Quieto hasta el 16 de febrero ═══════════════════════════════════════
    Los proyectos leídos a fondo que le tocan a ESTA empresa (lo decide el worker con
    su tipo; la lista por tipo está escrita a mano en lecturas_empresas.py). Van como
-   alerta baja porque el Congreso está en receso y nada se vota antes del 16 de marzo;
-   desde el 1 de marzo suben a media. No entran a la Rosa ni a su lectura. */
-const VUELVE='2027-03-01', FIN_LEG='2027-06-21'; let HOY_TODOS=false;
+   alerta baja porque el Congreso está en receso y nada se vota antes del 16 de febrero
+   (art. 138; el 16 de marzo es solo en año de elecciones al Congreso); desde el 1 de
+   febrero suben a media, igual que en la Lambda (_bajar_por_receso). No entran a la Rosa ni a su lectura. */
+const VUELVE='2027-02-01', FIN_LEG='2027-06-21'; let HOY_TODOS=false;
 async function hoyMarzo(mine){
   const box=$('hoy-marzo'), hoy=new Date().toLocaleDateString('sv',{timeZone:'America/Bogota'});
   if(!box||!window.CaudalFondo||hoy>=FIN_LEG) return;
@@ -475,7 +482,7 @@ async function hoyMarzo(mine){
   const propios=P.filter(x=>!x.g).length, corto=propios||3;            // primero lo suyo; lo de cualquier empresa, plegado
   const pintar=()=>{
     const V=HOY_TODOS?P:P.slice(0,corto);
-    box.innerHTML=`<h3 class="hoy-marzo-t">${niv==='bajo'?'Quieto hasta marzo':'Se puede votar en este periodo'}</h3><p class="cob-note" style="margin:0 0 .6rem">${niv==='bajo'
+    box.innerHTML=`<h3 class="hoy-marzo-t">${niv==='bajo'?'Quieto hasta el 16 de febrero':'Se puede votar en este periodo'}</h3><p class="cob-note" style="margin:0 0 .6rem">${niv==='bajo'
         ?'El Congreso está en receso. Estos proyectos te tocan y siguen vivos.':'Estos proyectos te tocan y siguen vivos.'}</p><div class="sig-list">${V.map(fila).join('')}</div>`
       + (P.length>corto?`<button type="button" class="btn-g hoy-ver" data-marzo>${HOY_TODOS?'Ver menos':propios?`Ver ${P.length-corto} más que le tocan a cualquier empresa`:`Ver los ${P.length}`}</button>`:'');
     box.querySelectorAll('a').forEach(a=>a.addEventListener('click',ctxGuardar));
