@@ -96,6 +96,10 @@ async function roles(ancho) {
   ok(await p.evaluate(() => document.getElementById('partidaOpciones').classList.contains('hidden') && document.documentElement.scrollWidth <= innerWidth), `rol ${ancho}: se pregunta antes del punto de partida y sin desborde`);
   const original = await p.evaluate(() => Object.keys(TEXTO_EQUIPO).map(s => document.querySelector(s)?.innerHTML ?? null));
   ok(original.every(x => x !== null), `rol ${ancho}: todos los textos existen en la página`);
+  /* La foto termina antes del texto, en cualquier ancho: encima de las caras no se leía. */
+  for (const w of [360, 390, 520, 581, 600, 601, 600, 601, 700, 860, 1100, ancho]) { await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(350);
+    const cruce = await p.evaluate(() => Math.max(...[...document.querySelectorAll('#rolOpciones .choice')].map(c => c.querySelector('.choice-visual').getBoundingClientRect().right - c.querySelector('b').getBoundingClientRect().left)));
+    if (cruce > 0) ok(false, `rol a ${w} px: el texto pisa la foto ${Math.round(cruce)} px`); }
   await p.click('#rolEquipo'); await p.waitForTimeout(900); await foto(p, `4-equipo-${ancho}`);
   const quedan = await p.evaluate(() => { const v = Object.keys(TEXTO_EQUIPO).map(s => document.querySelector(s).textContent); Object.values(PASO_COPY_EQUIPO).forEach(x => v.push(...x)); document.querySelectorAll('.new-wizard-step > h3, .new-wizard-step > p, #new label, #new .helper, #candidateRoute label, #candidateRoute strong, #candidateRoute small').forEach(x => v.push(x.textContent)); return v; });
   const malos = quedan.filter(x => TU.test(x.replace(/te (lo pedimos|sugerimos)/g, '')))   ; /* «te lo pedimos» le habla a quien llena */ ok(!malos.length, `rol ${ancho}: al equipo no se le habla como candidato ${malos.join(' / ')}`);
