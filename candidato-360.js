@@ -183,7 +183,9 @@ function avanzarIntro() {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 function volverPasoIntro() {
-  if ($('intro').dataset.stage === 'country') volverIntro();
+  const etapa = $('intro').dataset.stage;
+  if (etapa === 'country') volverIntro();
+  else if (etapa === 'options') mostrarRol();
   else cambiarPais();
 }
 function volverIntro() {
@@ -630,23 +632,81 @@ function elegirPais(codigo) {
   $('paisPaso').classList.add('hidden');
   if (codigo !== 'co') { mostrarConstruccion(codigo); return; }
   $('partidaPaso').classList.remove('hidden');
-  $('partidaOpciones').classList.add('hidden');
+  $('partidaOpciones').classList.add('hidden'); $('rolOpciones').classList.add('hidden');
   $('partidaSkip').classList.remove('hidden');
   clearTimeout(partidaTimer);
   etapaIntro('greeting');
   window.scrollTo({ top: 0, behavior: 'instant' });
   $('lunaSaludoTitulo').focus({ preventScroll: true });
   // Texto siempre disponible, incluso si el atlas de la mascota falla.
-  partidaTimer = setTimeout(mostrarOpcionesPartida, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 7500);
+  partidaTimer = setTimeout(mostrarRol, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 7500);
 }
-function mostrarOpcionesPartida() {
+/* ¿Quién está armando la campaña? (dic-28-2026, idea de Ricardo). Quien agrega
+   una candidatura muchas veces no es el candidato sino alguien de su equipo, y
+   todo el recorrido le hablaba como si fuera él. Se pregunta siempre, antes del
+   punto de partida, y solo cambia textos: ni datos, ni pasos, ni precio. No se
+   guarda; quien vuelve a entrar ya no pasa por acá. */
+let ROL = 'candidato';
+const esEquipo = () => ROL === 'equipo';
+function mostrarRol() {
   clearTimeout(partidaTimer);
-  if ($('intro').dataset.stage !== 'greeting' || $('intro').classList.contains('hidden')) return;
-  $('partidaOpciones').classList.remove('hidden');
-  const moveFocus = document.activeElement === $('partidaSkip');
-  $('partidaSkip').classList.add('hidden');
+  if (!['greeting', 'options'].includes($('intro').dataset.stage) || $('intro').classList.contains('hidden')) return;
+  const moveFocus = $('intro').dataset.stage === 'options' || document.activeElement === $('partidaSkip');
+  $('partidaOpciones').classList.add('hidden'); $('partidaSkip').classList.add('hidden');
+  $('rolOpciones').classList.remove('hidden');
+  etapaIntro('role');
+  if (moveFocus) $('rolTitulo').focus({ preventScroll: true });
+}
+function elegirRol(rol) {
+  ROL = rol === 'equipo' ? 'equipo' : 'candidato';
+  aplicarRol();
+  $('rolOpciones').classList.add('hidden'); $('partidaOpciones').classList.remove('hidden');
   etapaIntro('options');
-  if (moveFocus) $('partidaTitulo').focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  $('partidaTitulo').focus({ preventScroll: true });
+}
+/* Lo que cambia para el equipo. El texto del candidato es el del HTML: se
+   recuerda la primera vez y vuelve si se cambia la respuesta. Los títulos de la
+   ruta con historial van aparte, en PASO_COPY_EQUIPO. */
+const TEXTO_EQUIPO = {
+  '#partidaTitulo': '¿Esta persona ya fue candidata?',
+  '#rutaHistorial b': 'Sí, tiene historial electoral',
+  '#rutaHistorial small': 'Encuentra y activa sus resultados anteriores.',
+  '#rutaNueva b': 'No, es su primera vez',
+  '#rutaNueva small': 'Construye su mapa estratégico desde cero.',
+  '#historicalTitle': 'Busca a la persona en la historia electoral.',
+  '#historicalGreeting .historical-guide .kicker': 'Cómo buscar',
+  '#historicalGreeting .historical-guide p': 'Escribe el nombre completo de la persona, con los dos apellidos, tal como se inscribió. Buscaremos sus candidaturas y sus resultados. Si hay personas con el mismo nombre, revisa el municipio y la votación para reconocer el perfil correcto.',
+  '#historicalSkip': 'Escribir el nombre',
+  '#candidateRoute .paso[data-paso="ruta"] > label': '¿A qué corporación se va a lanzar?',
+  '#avalOpciones [data-aval="indeciso"] strong': 'No se ha decidido',
+  '#avalOpciones [data-aval="indeciso"] small': 'Queda más de un año: elige su familia política ahora y el partido después.',
+  '#espectroField > label': '¿Dónde se ubica en el espectro político?',
+  'label[for="campaignParty"]': '¿Con qué partido o movimiento se va a lanzar?',
+  '#new .flow-copy h2': 'Construyamos su punto cero.',
+  '#new .flow-copy p': 'Con estos datos definiremos la escala territorial, las fuentes normativas y el universo electoral que el equipo debe monitorear.',
+  '.new-wizard-step[data-step="0"] > h3': '¿Cómo aparecerá en campaña?',
+  '.new-wizard-step[data-step="0"] > p': 'Empecemos por el nombre completo del candidato o la candidata.',
+  '.new-wizard-step[data-step="1"] > h3': '¿Cómo se le conoce en público?',
+  '.new-wizard-step[data-step="1"] > p': 'Su nombre público y si tiene redes sociales. Los usuarios de cada cuenta se piden más adelante.',
+  'label[for="publicFigure"] ~ .helper': 'Marca esta opción si su nombre público, apodo o trayectoria puede ser relevante para encontrar señales abiertas.',
+  '#publicNameField .deepsec-note': 'Con esta identidad prepararemos la escucha de medios y redes de la candidatura.',
+  '#redesField > label': '¿Tiene redes sociales?',
+  '.redes-opcion[data-tiene="si"] b': 'Sí, tiene',
+  '#redesCuales > label': '¿En cuáles está?',
+  '.new-wizard-step[data-step="2"] > h3': '¿A qué corporación aspira?',
+  '.new-wizard-step[data-step="3"] > p': 'Ubica el territorio en el que va a competir.',
+  '#partyEspectro > label': '¿Dónde se siente mejor ideológicamente?',
+  '#partyEspectro .helper': 'Queda más de un año: con su familia política se calcula todo (la meta, el mapa, el electorado) y el partido se pone después, desde el CRM.',
+  '.new-wizard-step[data-step="5"] > p': 'Con esto cerraremos su punto de partida.',
+};
+const textoPropio = new Map();
+function aplicarRol() {
+  Object.entries(TEXTO_EQUIPO).forEach(([sel, texto]) => {
+    const el = document.querySelector(sel); if (!el) { console.warn('[c360] texto de equipo sin elemento:', sel); return; }
+    if (!textoPropio.has(sel)) textoPropio.set(sel, el.innerHTML);
+    if (esEquipo()) el.textContent = texto; else el.innerHTML = textoPropio.get(sel);
+  });
 }
 /* Ecuador y Paraguay todavía no tienen datos: en vez del saludo de Candi se
    dice que está en construcción y se ofrece hablar (agenda, WhatsApp, correo). */
@@ -1333,6 +1393,13 @@ const PASO_COPY = {
   lugar: ['¿Dónde será la candidatura?', 'El territorio decide contra qué votación se mide tu meta y qué mapa abre el CRM.'],
   partido: ['¿Con qué partido te lanzas?', 'No tiene por qué ser el de tu última elección: la mitad de las candidaturas territoriales cambia de aval de una elección a la siguiente.'],
 };
+const PASO_COPY_EQUIPO = {
+  ruta: ['Definamos su próxima corporación.', 'Si cambia de corporación, ubica la candidatura: el territorio no tiene por qué ser el mismo de su elección anterior.'],
+  corporacion: ['¿A cuál se lanza?', PASO_COPY.corporacion[1]],
+  lugar: [PASO_COPY.lugar[0], 'El territorio decide contra qué votación se mide la meta y qué mapa abre el CRM.'],
+  partido: ['¿Con qué partido se lanza?', 'No tiene por qué ser el de su última elección: la mitad de las candidaturas territoriales cambia de aval de una elección a la siguiente.'],
+};
+const pasoCopy = paso => { const t = esEquipo() ? PASO_COPY_EQUIPO : PASO_COPY; return t[paso] || t.ruta; };
 let pasoRuta = 'ruta';
 function rutaEsOtra() { return document.querySelector('input[name="corporationRoute"]:checked')?.value === 'other'; }
 function pasosDeLaRuta() { return rutaEsOtra() ? ['ruta', 'corporacion', 'lugar', 'partido'] : ['ruta', 'partido']; }
@@ -1353,7 +1420,7 @@ function irAPaso(nombre, { animar = false } = {}) {
   $('continuarLugar').classList.toggle('hidden', pasoRuta !== 'lugar');
   if (pasoRuta === 'partido') prepararPasoPartido();
   if (pasoRuta === 'lugar') { mapaDeptoRuta(); refrescarContinuar(); } else ocultarMapaDepto();
-  const [titulo, copy] = PASO_COPY[pasoRuta] || PASO_COPY.ruta;
+  const [titulo, copy] = pasoCopy(pasoRuta);
   $('rutaTitulo').textContent = titulo; $('rutaCopy').textContent = copy;
   if (animar) document.querySelector('#candidateRoute .search-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -1801,9 +1868,9 @@ function elegirAval({ animar = false } = {}) {
   revelar($('campaignPartyField'), avalElegidoPartido(), animar);
   revelar($('vitrinaPartidos'), avalElegidoPartido() && vitrinaTienePartidos(), animar);
   if (espectro) pintarEspectro(); else refrescarPartidoCampana();
-  if (pasoRuta === 'partido' && firmas) { $('rutaTitulo').textContent = '¿Dónde te ubicas?'; $('rutaCopy').textContent = 'Por firmas no hay partido cuya huella seguir. Con el espectro buscamos dónde votan los partidos de tu familia: ahí es donde las firmas se recogen más rápido.'; }
-  else if (pasoRuta === 'partido' && indeciso) { $('rutaTitulo').textContent = '¿Dónde te sientes mejor ideológicamente?'; $('rutaCopy').textContent = 'Todavía no tienes partido y queda más de un año de campaña. Con tu familia política se calcula todo —la meta, el mapa proyectado, el electorado— y el partido se pone cuando lo tengas, desde el CRM.'; }
-  else if (pasoRuta === 'partido') { const [t, c] = PASO_COPY.partido; $('rutaTitulo').textContent = t; $('rutaCopy').textContent = c; }
+  if (pasoRuta === 'partido' && firmas) { $('rutaTitulo').textContent = esEquipo() ? '¿Dónde se ubica?' : '¿Dónde te ubicas?'; $('rutaCopy').textContent = 'Por firmas no hay partido cuya huella seguir. Con el espectro buscamos dónde votan los partidos de ' + (esEquipo() ? 'su' : 'tu') + ' familia: ahí es donde las firmas se recogen más rápido.'; }
+  else if (pasoRuta === 'partido' && indeciso) { $('rutaTitulo').textContent = esEquipo() ? '¿Dónde se siente mejor ideológicamente?' : '¿Dónde te sientes mejor ideológicamente?'; $('rutaCopy').textContent = esEquipo() ? 'Todavía no tiene partido y queda más de un año de campaña. Con su familia política se calcula todo (la meta, el mapa proyectado, el electorado) y el partido se pone cuando lo tenga, desde el CRM.' : 'Todavía no tienes partido y queda más de un año de campaña. Con tu familia política se calcula todo —la meta, el mapa proyectado, el electorado— y el partido se pone cuando lo tengas, desde el CRM.'; }
+  else if (pasoRuta === 'partido') { const [t, c] = pasoCopy('partido'); $('rutaTitulo').textContent = t; $('rutaCopy').textContent = c; }
   refrescarContinuarPartido();
 }
 function revelar(el, visible, animar) {

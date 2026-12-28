@@ -66,7 +66,7 @@ async function segunda() {
   await p.waitForFunction(() => /Candidatura nueva/.test(document.getElementById('introVinculo')?.innerText || ''));
   const nota = await p.locator('#introVinculo').innerText(); ok(/219\.000 al mes/.test(nota) && !/depende del cargo/.test(nota), 'segunda: la entrada dice el mismo precio del panel');
   await foto(p, '3-a-entrada');
-  await p.click('#introNext'); await p.click('[data-pais=co]'); await p.click('#partidaSkip'); await p.waitForTimeout(700); await foto(p, '3-b-partida');
+  await p.click('#introNext'); await p.click('[data-pais=co]'); await p.click('#partidaSkip'); await p.waitForTimeout(700); await foto(p, '3-b-rol'); await p.click('#rolEquipo'); await p.waitForTimeout(700); await foto(p, '3-b-partida');
   await p.click('#rutaNueva'); await p.waitForFunction(() => document.getElementById('department').options.length > 5);
   await foto(p, '3-c-formulario');
   await p.evaluate(() => { document.getElementById('newName').value = 'Segunda De Prueba'; document.getElementById('election').value = 'alcaldia'; updateTerritory(); showNewWizardStep(3); });
@@ -88,6 +88,31 @@ async function segunda() {
   await p.goto(BASE + 'dashboard.html'); await p.waitForSelector('#cuenta .pago'); await p.waitForTimeout(1200); await foto(p, '3-j-panel', { fullPage: true });
   ok(!err.length, 'segunda sin errores ' + err);
 }
-const r = await Promise.allSettled([panel(1366, '1-panel'), panel(390, '1-panel-celular'), tablero(), segunda()]);
+/* 4 · «¿eres el candidato o haces parte de su equipo?»: cambia textos, no datos */
+const TU = /\b(tu|tus|te|ti|tienes|estás|lanzas|aspiras|inscribiste|apareces|aparecerás|fui|mi)\b/i;
+async function roles(ancho) {
+  const { p, err } = await pagina({ ancho, alto: 900 }); await p.goto(BASE + 'candidato-360.html?cand=2');
+  await p.click('#introNext'); await p.click('[data-pais=co]'); await p.click('#partidaSkip'); await p.waitForTimeout(900); await foto(p, `4-rol-${ancho}`);
+  ok(await p.evaluate(() => document.getElementById('partidaOpciones').classList.contains('hidden') && document.documentElement.scrollWidth <= innerWidth), `rol ${ancho}: se pregunta antes del punto de partida y sin desborde`);
+  const original = await p.evaluate(() => Object.keys(TEXTO_EQUIPO).map(s => document.querySelector(s)?.innerHTML ?? null));
+  ok(original.every(x => x !== null), `rol ${ancho}: todos los textos existen en la página`);
+  /* La foto termina antes del texto, en cualquier ancho: encima de las caras no se leía. */
+  for (const w of [360, 390, 520, 581, 600, 601, 600, 601, 700, 860, 1100, ancho]) { await p.setViewportSize({ width: w, height: 900 }); await p.waitForTimeout(350);
+    const cruce = await p.evaluate(() => Math.max(...[...document.querySelectorAll('#rolOpciones .choice')].map(c => c.querySelector('.choice-visual').getBoundingClientRect().right - c.querySelector('b').getBoundingClientRect().left)));
+    if (cruce > 0) ok(false, `rol a ${w} px: el texto pisa la foto ${Math.round(cruce)} px`); }
+  await p.click('#rolEquipo'); await p.waitForTimeout(900); await foto(p, `4-equipo-${ancho}`);
+  const quedan = await p.evaluate(() => { const v = Object.keys(TEXTO_EQUIPO).map(s => document.querySelector(s).textContent); Object.values(PASO_COPY_EQUIPO).forEach(x => v.push(...x)); document.querySelectorAll('.new-wizard-step > h3, .new-wizard-step > p, #new label, #new .helper, #candidateRoute label, #candidateRoute strong, #candidateRoute small').forEach(x => v.push(x.textContent)); return v; });
+  const malos = quedan.filter(x => TU.test(x.replace(/te (lo pedimos|sugerimos)/g, '')))   ; /* «te lo pedimos» le habla a quien llena */ ok(!malos.length, `rol ${ancho}: al equipo no se le habla como candidato ${malos.join(' / ')}`);
+  /* Volver, cambiar la respuesta y recuperar los textos de siempre. */
+  await p.click('.nav-back'); ok(await p.locator('#rolOpciones').isVisible(), `rol ${ancho}: «Volver» regresa a la pregunta`);
+  await p.click('#rolCandidato'); ok(JSON.stringify(await p.evaluate(() => Object.keys(TEXTO_EQUIPO).map(s => document.querySelector(s).innerHTML))) === JSON.stringify(original), `rol ${ancho}: al candidato le vuelven sus textos`);
+  await p.waitForTimeout(700); await foto(p, `4-candidato-${ancho}`);
+  await p.click('.nav-back'); await p.click('#rolEquipo'); await p.click('#rutaHistorial'); await p.waitForTimeout(500); await foto(p, `4-busqueda-${ancho}`);
+  ok(/Busca a la persona/.test(await p.locator('#historicalTitle').innerText()), `rol ${ancho}: la búsqueda habla de la otra persona`);
+  await p.evaluate(() => { abrirRutaCandidato({ nombre: 'PERSONA DE PRUEBA', slug: 'CONC2023-16-1-1-1', corp: 'CONCEJO · BOGOTÁ D.C. · 2023', circunscripcion: 'BOGOTÁ D.C.', partido: 'PARTIDO X', votos: 900 }); irAPaso('partido'); });
+  ok(/se lanza/.test(await p.locator('#rutaTitulo').innerText()), `rol ${ancho}: el paso del partido también`); await foto(p, `4-ruta-${ancho}`);
+  ok(!err.length, `rol ${ancho}: sin errores ${err}`);
+}
+const r = await Promise.allSettled([panel(1366, '1-panel'), panel(390, '1-panel-celular'), tablero(), segunda(), roles(1366), roles(840), roles(390)]);
 r.forEach(x => { if (x.status === 'rejected') ok(false, String(x.reason).slice(0, 600)); });
 await b.close(); srv.close(); console.log(mal ? `${mal} fallas` : 'todo bien'); process.exit(mal ? 1 : 0);
