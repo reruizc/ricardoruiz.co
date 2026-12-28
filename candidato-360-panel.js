@@ -64,7 +64,9 @@
       /* Siglas sin punto: la unidad de Cartagena se llama UCG, y «Ucg 5» no es
          nada. Van enumeradas —«tres letras en mayúscula es sigla» dejaría USME
          y BOSA gritando—. */
-      .replace(/\b(Ucg|Jal)\b/g, w => w.toUpperCase());
+      .replace(/\b(Ucg|Jal)\b/g, w => w.toUpperCase())
+      /* La Registraduría escribe sin tilde y «La» es parte del nombre. */
+      .replace(/\bCalarca\b/g, 'Calarcá').replace(/\bGenova\b/g, 'Génova').replace(/\bCordoba\b/g, 'Córdoba').replace(/\bla Tebaida\b/g, 'La Tebaida');
   }
   /* El territorio se arma con lo que el vínculo guardó de la campaña: es lo que
      hace que la lectura sea de SU municipio y no del país entero. */

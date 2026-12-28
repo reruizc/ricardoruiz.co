@@ -38,7 +38,7 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
   const num = n => Number(n || 0).toLocaleString('es-CO');
-  const pct = x => `${Math.round((x || 0) * 100)} %`;
+  const pct = x => `${Math.round((x || 0) * 100)}%`;
   /* Los nombres llegan en mayúscula y a veces sin tilde («ENGATIVA»): en
      pantalla van en tipo título, con la tilde de las localidades de Bogotá y
      los números romanos de los barrios («Bochica II»). */
@@ -183,7 +183,10 @@
   }
   function relevancias(L, Lp, w) {
     const corte = L.cortes?.[0];
-    const ids = (L.idsDe ? L.idsDe(corte) : L.ids) || [];
+    const peso_ = id => (L.reparto?.[corte]?.[id] || 0) / (L.total || 1);
+    /* La tipología del Quindío es del departamento: en un municipio solo cuentan
+       los arquetipos que de verdad están ahí. */
+    const ids = ((L.idsDe ? L.idsDe(corte) : L.ids) || []).filter(id => L.ciudad !== 'quindio' || peso_(id) >= .05);
     const afin = {};
     if (Lp?.conVotos) global.C360ArqLectura.afinidad(Lp, L, corte, { minimo: 0 }).forEach(x => { afin[x.id] = x.ratio; });
     const temasConPeso = Object.entries(w).filter(([, v]) => v > 0);
@@ -199,7 +202,8 @@
       const a = f.afin == null ? 1 : Math.min(2, Math.max(0.5, f.afin));
       f.rel = empuje * a; f.empuje = empuje;
     });
-    return filas.sort((a, b) => b.rel - a.rel);
+    /* Sin agenda todos empatan: manda el que más pesa en el territorio. */
+    return filas.sort((a, b) => (Math.abs(b.rel - a.rel) > 1e-9 ? b.rel - a.rel : peso_(b.id) - peso_(a.id)));
   }
 
   /* ── 5. Prioridad por barrio y por unidad ─────────────────────────────── */
@@ -239,7 +243,7 @@
     if (a?.N) {
       const t1 = a.temas[0], t2 = a.temas[1];
       const suyos = a.filas.filter(f => f.suyo).length;
-      partes.push(`En los últimos ${VENTANA} días salieron <b>${num(a.N)} titulares</b> sobre ${esc(t.etiqueta)}${t1 ? `; manda <b>${esc(t1.corto)}</b> (${pct(t1.pct)})${t2 ? ` y le sigue ${esc(t2.corto)} (${pct(t2.pct)})` : ''}` : ''}.${suyos ? ` <b>${num(suyos)}</b> ${suyos === 1 ? 'te nombra' : 'te nombran'} a ti.` : ''}`);
+      partes.push(`En los últimos ${VENTANA} días ${a.N === 1 ? 'salió <b>un titular</b>' : `salieron <b>${num(a.N)} titulares</b>`} sobre ${esc(t.etiqueta)}${t1 && a.N < 5 ? `; se habló de <b>${esc(t1.corto)}</b>` : t1 ? `; manda <b>${esc(t1.corto)}</b> (${pct(t1.pct)})${t2 ? ` y le sigue ${esc(t2.corto)} (${pct(t2.pct)})` : ''}` : ''}.${suyos ? ` <b>${num(suyos)}</b> ${suyos === 1 ? 'te nombra' : 'te nombran'} a ti.` : ''}`);
     } else partes.push(`En los últimos ${VENTANA} días la prensa casi no habló de ${esc(t.etiqueta)}: la agenda la está poniendo la conversación de redes, no los medios.`);
     if (R?.ideas?.length) {
       const [idea, n] = R.ideas.find(([i]) => S.temasDe(S.norm(i)).length) || R.ideas[0];
@@ -253,7 +257,7 @@
       }
     }
     if (unidades?.length) {
-      const u3 = unidades.slice(0, 3).map(u => titulo(u.nombre));
+      const u3 = unidades.slice(0, 3).map(u => L?.ciudad === 'quindio' ? u.nombre.replace(/^(Casco|Zona)/, m => (m === 'Casco' ? 'el casco' : 'la zona')).replace(/^Corregimiento/, 'el corregimiento').replace(/^Comuna/, 'la comuna') : titulo(u.nombre));
       partes.push(`Por eso esta semana conviene estar en <b>${esc(lista(u3))}</b>.`);
     }
     return partes.join(' ');
@@ -420,7 +424,7 @@
     const top = pr.unidades.slice(0, 3);
     const lis = top.map(u => {
       const libres = u.barrios.filter(b => b.castigo === 1).slice(0, 3).map(b => titulo(b.nombre));
-      return `<li><b>${esc(L?.ciudad === 'quindio' ? u.nombre : titulo(u.nombre))}</b> · ${pct(u.share)} de la prioridad<small>${libres.length ? `Barrios por visitar: ${esc(lista(libres))}.` : 'Ya visitaste sus barrios clave.'}${u.visitados ? ` ${num(u.visitados)} visitado${u.visitados === 1 ? '' : 's'} hace poco.` : ''}</small></li>`;
+      return `<li><b>${esc(L?.ciudad === 'quindio' ? u.nombre : titulo(u.nombre))}</b> · ${pct(u.share)} de la prioridad<small>${libres.length ? `${L?.ciudad === 'quindio' ? 'Puestos' : 'Barrios'} por visitar: ${esc(lista(libres))}.` : `Ya visitaste sus ${L?.ciudad === 'quindio' ? 'puestos' : 'barrios'} clave.`}${u.visitados ? ` ${num(u.visitados)} visitado${u.visitados === 1 ? '' : 's'} hace poco.` : ''}</small></li>`;
     }).join('');
     const arq = rel.find(r => r.act != null) || rel[0];
     const f = arq && L ? L.ficha(arq.id) : null;

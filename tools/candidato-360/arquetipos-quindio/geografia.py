@@ -49,6 +49,11 @@ A_MANO = {'260010103': 'Instituto Técnico Industrial', '260010903': 'Coliseo de
           '260909920': 'Cocora', '260100201': 'Pradera Baja', '260100204': 'La Primavera', '260600201': 'Ciudadela Compartir'}
 
 
+# Los nombres de colegio vienen en mayúscula y sin tildes.
+ARREGLOS = {'Juan Xxiii': 'Juan XXIII', 'Casd ': 'CASD ', ' Sd Fundadores': ' sede Fundadores', ' Sede ': ' sede ', 'Coliseo Sena': 'Coliseo SENA', 'Corazon': 'Corazón',
+            'Cristobal Colon': 'Cristóbal Colón', 'Fundacion': 'Fundación', 'Atencion': 'Atención', 'Republica': 'República', 'Jesus': 'Jesús', 'Maria ': 'María ', 'Santamaria': 'Santa María', 'Galan': 'Galán', 'Jose ': 'José ', 'Berlin': 'Berlín'}
+
+
 def bajar():
     for f, q in OSM.items():
         r = urllib.request.Request('https://overpass-api.de/api/interpreter', data=urllib.parse.urlencode({'data': q}).encode(), headers={'User-Agent': 'mapas-electorales/1.0'})
@@ -143,7 +148,13 @@ def main():
         veces[p['m'], p['n']] += 1
     for p in puestos:
         if veces[p['m'], p['n']] > 1:
-            p['n'] += ' · ' + re.sub(r'^(Institucion Educativa|Instituto|Colegio|Escuela|Inst\. Edu\.|I\.?e\.?|Ie|Esc\.?|Col\.?)\s+', '', titulo(p['puesto']))
+            cola = re.sub(r'^(Institucion Educativa|Instituto|Colegio|Escuela|Inst\. Edu\.|I\.?e\.?|Ie|Esc\.?|Col\.?)\s+', '', titulo(p['puesto']))
+            for mal, bien in ARREGLOS.items():
+                cola = cola.replace(mal, bien)
+            if norm(cola) != norm(p['n']):
+                p['n'] += ' · ' + cola
+        for mal, bien in ARREGLOS.items():
+            p['n'] = p['n'].replace(mal, bien)
     # ── Áreas ──
     areas = {}
     urbano = unary_union(list(com.values()))

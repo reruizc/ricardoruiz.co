@@ -2180,7 +2180,9 @@ const NOMBRE_BONITO = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCa
      Cartagena se llama UCG y «Ucg 5» no es nada. Van una a una a propósito:
      una regla de «tres letras en mayúscula es sigla» dejaría USME y BOSA
      gritando. */
-  .replace(/\b(Ucg|Jal)\b/g, w => w.toUpperCase());
+  .replace(/\b(Ucg|Jal)\b/g, w => w.toUpperCase())
+  /* La Registraduría escribe sin tilde y «La» es parte del nombre. */
+  .replace(/\bCalarca\b/g, 'Calarcá').replace(/\bGenova\b/g, 'Génova').replace(/\bCordoba\b/g, 'Córdoba').replace(/\bla Tebaida\b/g, 'La Tebaida');
 /* «CONCEJO · MEDELLIN · 2019» → { tipo: 'concejo', lugar: 'Medellín', año: 2019 } */
 function leerCorpHistorica(corp) {
   const partes = String(corp || '').split('·').map(x => x.trim()).filter(Boolean);
@@ -4826,10 +4828,10 @@ async function pintarDiaD() {
     const av = D.alertas(c), peor = av[0], N = x => x.toLocaleString('es-CO');
     const T = F.modo === 'territorio';
     $('crmDiaDTitulo').textContent = T
-      ? `Con ${N(n)} testigo${n === 1 ? '' : 's'} cubres el 70 % de los votos de ${F.famTexto}.`
+      ? `Con ${N(n)} testigo${n === 1 ? '' : 's'} cubres el 70 % de los votos de ${F.famTexto}.`.replace(/ de el /, ' del ')
       : `Con ${N(n)} testigo${n === 1 ? '' : 's'} cubres el 70 % de tu votación.`;
     $('crmDiaDCopy').textContent = (T
-      ? `Para ${F.corpTexto} tus testigos cuidan la lista en ${N(plan.puestos.length)} puestos. Los ${N(n)} primeros, según ${F.fuenteTexto}, suman ${N(c.mesas)} mesas.`
+      ? `Para ${F.corpTexto} tus testigos cuidan la lista en ${N(plan.puestos.length)} puestos. ${n === 1 ? 'El primero' : `Los ${N(n)} primeros`}, según ${F.fuenteTexto}, ${n === 1 ? 'suma' : 'suman'} ${N(c.mesas)} mesas.`
       : `Tus votos están repartidos en ${N(plan.puestos.length)} puestos y no pesan igual: los ${N(n)} primeros suman ${N(c.mesas)} mesas.`) +
       (peor ? ` De esos, ${N(peor.n)} están ${peor.titulo}.` : '');
     $('crmDiaDDato').textContent = N(n);
@@ -4876,6 +4878,12 @@ async function pintarPerfil() {
     $('crmPerfilDato').textContent = pct1(P.mujeres);
     $('crmPerfilSub').textContent = 'mujeres en el censo de tus puestos';
   } catch (e) {
+    /* Quien arranca de cero no tiene puestos propios: no es que falte el censo. */
+    if (!crmCandidate) {
+      $('crmPerfilTitulo').textContent = 'Quién puede votar en tu territorio.';
+      $('crmPerfilCopy').textContent = 'Todavía no tienes votación propia que leer. En el panel ves quién puede votar en cada puesto, por sexo y edad, y dónde rinde tu familia política.';
+      $('crmPerfilDato').textContent = '—'; $('crmPerfilSub').textContent = 'sin votación propia todavía'; return;
+    }
     $('crmPerfilTitulo').textContent = 'Todavía no hay perfil para esta candidatura.';
     $('crmPerfilCopy').textContent = 'Los puestos de tu votación no tienen censo publicado, así que preferimos no estimar un perfil que no podemos sostener.';
     $('crmPerfilDato').textContent = '—'; $('crmPerfilSub').textContent = 'sin censo por puesto';
@@ -5494,6 +5502,7 @@ async function senalesEje() {
     arquetipos: (R.arquetipos || []).map(a => ({ id: a.id, nombre: a.nombre, share: a.share, ratio: R.lente === 'ciudad' ? null : a.ratio, temas: temasIdsArquetipo(a.id) })),
     figura: R.figura?.lectura || '', historial: { n: crmCandidate?.history?.length || (crmCandidate ? 1 : 0) },
     nuevo: !crmCandidate, iglesias, redes: pubs.length ? C360Ejes.redesPorTema(pubs) : null, cargo: cargoActualEstr(),
+    unidad: ESTR?.L?.ciudad === 'quindio' ? 'puestos' : 'barrios',
   };
 }
 async function prepararEje() {
