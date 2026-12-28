@@ -29,6 +29,8 @@ function worker(e, u, metodo, cuerpo) {
   return { ok: true, user: USUARIO };
 }
 const b = await chromium.launch();
+/* S3 a veces corta la conexión: dos reintentos antes de darlo por caído. */
+const baja = async (u, n = 2) => { try { const x = await fetch(u); const b = await x.arrayBuffer(); return { status: x.status, headers: x.headers, arrayBuffer: async () => b }; } catch (e) { if (!n) return { status: 503, headers: new Headers(), arrayBuffer: async () => new ArrayBuffer(0) }; return baja(u, n - 1); } };
 async function pagina({ ancho = 1366, alto = 900, estado = { enviado: [] } } = {}) {
   const p = await (await b.newContext({ viewport: { width: ancho, height: alto } })).newPage(), err = []; p.setDefaultTimeout(20000); p.on('pageerror', e => err.push(e.message)); p.on('dialog', d => { console.log('   aviso:', d.message()); d.accept(); });
   await p.addInitScript(u => { localStorage.setItem('rr-token', 'x'); localStorage.setItem('rr-user', JSON.stringify(u));
@@ -36,7 +38,7 @@ async function pagina({ ancho = 1366, alto = 900, estado = { enviado: [] } } = {
   await p.route(/workers\.dev/, r => { const q = r.request(); let c = null; try { c = q.postDataJSON(); } catch {} return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: JSON.stringify(worker(estado, new URL(q.url()), q.method(), c)) }); });
   /* La ventana de Wompi, de mentiras: devuelve un medio de pago sin pedir nada. */
   await p.route(/checkout\.wompi\.co/, r => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'window.WidgetCheckout=function(){this.open=f=>setTimeout(()=>f({payment_source:{token:"tok_prueba_1",type:"CARD"}}),300)}' }));
-  await p.route(/amazonaws\.com/, async r => { const u = r.request().url(); CACHE[u] ||= fetch(u).then(async x => ({ status: x.status, contentType: x.headers.get('content-type') || 'application/json', body: Buffer.from(await x.arrayBuffer()) })); return r.fulfill({ ...(await CACHE[u]), headers: { 'access-control-allow-origin': '*' } }); });
+  await p.route(/amazonaws\.com/, async r => { const u = r.request().url(); CACHE[u] ||= baja(u).then(async x => ({ status: x.status, contentType: x.headers.get('content-type') || 'application/json', body: Buffer.from(await x.arrayBuffer()) })); return r.fulfill({ ...(await CACHE[u]), headers: { 'access-control-allow-origin': '*' } }); });
   return { p, err, estado };
 }
 const foto = async (p, n, o = {}) => { if (FOTOS) await p.screenshot({ path: `${FOTOS}/${n}.png`, ...o }); };

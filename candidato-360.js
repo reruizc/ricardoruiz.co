@@ -817,7 +817,7 @@ function aplicarGateRuta() {
     aviso.className = 'c360-vitrina';
     (form.querySelector('.paso-pie') || boton)?.before(aviso);
   }
-  aviso.innerHTML = `<p>Sin cuenta puedes ver el CRM en vista previa: mapa, historial, proyección y meta de votos. El detalle por barrio y los módulos —briefing, escucha, arquetipos, perfil del votante— se abren con el acceso activo, que deja tu cuenta vinculada a <b>este candidato</b>.</p>`;
+  aviso.innerHTML = `<p>${SESSION.token ? 'Primero ves' : 'Sin cuenta puedes ver'} el CRM en vista previa: mapa, historial, proyección y meta de votos. El detalle por barrio y los módulos —briefing, escucha, arquetipos, perfil del votante— se abren con el acceso activo, que ${agregaOtra() ? '<b>agrega esta candidatura</b> a tu cuenta' : 'deja tu cuenta vinculada a <b>este candidato</b>'}.</p>`;
 }
 /* Oct-26-2026 (pedido de Ricardo, probando como usuario externo): la
    candidatura nueva ya NO se tapa. Igual que la ruta con historial, sin cuenta
