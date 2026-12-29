@@ -20,7 +20,8 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from build_mindefensa import soql, n  # noqa  (caché compartida)
+from build_mindefensa import soql, n, corte_mindefensa  # noqa  (caché compartida)
+from build_ponal import VERSION  # noqa
 
 R = Path(__file__).resolve().parents[2]
 OUT = R / "Bases de datos" / "output_ponal" / "homicidio-modalidad.json"
@@ -67,8 +68,8 @@ def main():
             dep[r.get("cod_depto") or "?"][g][i] += q
             mun[r.get("cod_muni") or "?"][g][i] += q
     comp = lambda d: {g: v for g, v in d.items() if any(v)}
-    out = {"v": "2026-09-30", "fuente": "MinDefensa · datos.gov.co m8fd-ahd9 · _modalidad_presunta",
-           "corte": "2026-08-31", "anio_parcial": 2026, "anios": ANIOS, "grupos": GRUPOS, "label": LABEL,
+    out = {"v": VERSION, "fuente": "MinDefensa · datos.gov.co m8fd-ahd9 · _modalidad_presunta",
+           "corte": corte_mindefensa(), "anio_parcial": 2026, "anios": ANIOS, "grupos": GRUPOS, "label": LABEL,
            "nac": dict(nac), "deptos": {d: comp(v) for d, v in dep.items()},
            "muns": {m: comp(v) for m, v in mun.items()},
            "crudas_top": sorted(crudas.items(), key=lambda x: -x[1])[:40]}

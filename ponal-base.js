@@ -108,7 +108,16 @@
      Medido mes a mes y por departamento (sep-2026). Lo citan el mapa, el
      histórico y la página de datos abiertos: una sola copia para que no se
      desincronicen si se corrige una cifra. */
-  const QUIEBRE_MOD='Desde enero de 2026 cambió cómo se registra la modalidad en algunas regiones: los «ataques de GAO» pasaron de 8% de los homicidios del país en diciembre de 2025 a 24% en enero de 2026, y el sicariato bajó en la misma proporción, sin que cambiara el total de homicidios. El salto se concentra en Antioquia (sicariato de 65% a 14%; grupos armados de 7% a 63%), Nariño, Cauca y Magdalena; en Bogotá, Atlántico, Sucre o Quindío no se movió. Es un cambio de clasificación, no un giro del conflicto que el dato pruebe: no compares 2026 con años anteriores en sicariato y grupos armados.';
+  const QUIEBRE_MOD='Desde enero de 2026 cambió cómo se registra la modalidad en algunas regiones: los «ataques de GAO» pasaron de 8% de los homicidios del país en diciembre de 2025 a 24% en enero de 2026, y el sicariato bajó en la misma proporción, sin que cambiara el total de homicidios. El salto se concentra en Antioquia (sicariato de 65% a 14%; grupos armados de 7% a 64%), Nariño, Cauca y Magdalena; en Bogotá, Atlántico, Sucre o Quindío no se movió. Es un cambio de clasificación, no un giro del conflicto que el dato pruebe: no compares 2026 con años anteriores en sicariato y grupos armados.';
+
+  /* ── hasta dónde va el año incompleto ─────────────────────────────────
+     Ninguna página escribe el mes de corte a mano: sale del dato. */
+  const MESES_L=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const mesFin=(ap,delito)=>MESES_L[(((ap||{}).corte_delito||{})[delito]||(ap||{}).hasta_mes||12)-1];
+  const rangoAp=(ap,delito)=>'enero a '+mesFin(ap,delito);
+  /* '2026-11-30' → «noviembre» / «30 nov 2026» */
+  const mesDe=f=>MESES_L[+String(f).slice(5,7)-1];
+  const fechaCorta=f=>`${+f.slice(8,10)} ${mesDe(f).slice(0,3)} ${f.slice(0,4)}`;
 
   /* ── las secciones del hub: UNA lista para las cinco páginas ───────────
      Antes cada página escribía su barra a mano y se habían desincronizado (el
@@ -156,5 +165,5 @@
   window.PONAL={meta,nacional,deptos,municipios,modalidad,poblacion,ciudades,ciudad,ciudadesMes,
     geoDeptos,geoMuns,geoCiudad,rotar90,
     DANE_A_ELECTORAL,ALIAS,norm,color,RAMPA,conSerie,avisarSinMatch,BASE,LOCAL,
-    QUIEBRE_MOD,SECCIONES,barraSecciones,leerURL,escribirURL};
+    QUIEBRE_MOD,MESES_L,mesFin,rangoAp,mesDe,fechaCorta,SECCIONES,barraSecciones,leerURL,escribirURL};
 })();

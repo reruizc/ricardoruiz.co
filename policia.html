@@ -7,12 +7,12 @@
   <title>Policía · El delito en Colombia 2015-2026 · Ricardo Ruiz</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-  <meta name="description" content="10,4 millones de delitos denunciados a la Policía Nacional entre 2015 y agosto de 2026, municipio por municipio: dónde ocurren, cuándo y a quién." />
+  <meta name="description" content="10,7 millones de delitos denunciados a la Policía Nacional entre 2015 y noviembre de 2026, municipio por municipio: dónde ocurren, cuándo y a quién." />
   <link rel="canonical" href="https://ricardoruiz.co/policia.html" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Ricardo Ruiz" />
   <meta property="og:title" content="El delito en Colombia, municipio por municipio" />
-  <meta property="og:description" content="10,4 millones de delitos denunciados a la Policía Nacional entre 2015 y agosto de 2026, municipio por municipio: dónde ocurren, cuándo y a quién." />
+  <meta property="og:description" content="10,7 millones de delitos denunciados a la Policía Nacional entre 2015 y noviembre de 2026, municipio por municipio: dónde ocurren, cuándo y a quién." />
   <meta property="og:url" content="https://ricardoruiz.co/policia.html" />
   <meta property="og:image" content="https://ricardoruiz.co/imagenes-index/proyectos/policia.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -105,9 +105,9 @@
 
   <div class="page-header">
     <div class="hdr-txt">
-      <div class="page-tag">Policía Nacional · Delitos denunciados 2015–ago 2026</div>
+      <div class="page-tag">Policía Nacional · Delitos denunciados 2015–nov 2026</div>
       <h1 class="page-title">El delito en Colombia, municipio por municipio</h1>
-      <p class="page-sub">Once años completos de denuncias ante la Policía Nacional, más enero a agosto de 2026: <strong>10,4 millones de hechos</strong> en <strong>1.112 municipios</strong>, con el sitio, la hora, el arma y el perfil de la víctima. Aquí puedes ver <strong>dónde se concentra cada delito</strong> y <strong>cómo cambió entre 2015 y 2025, y cómo va 2026</strong>. Es el registro de lo que la gente <em>denunció</em>, que no es lo mismo que lo que ocurrió: donde la gente confía más en la Policía, se denuncia más.</p>
+      <p class="page-sub">Once años completos de denuncias ante la Policía Nacional, más enero a noviembre de 2026: <strong>10,7 millones de hechos</strong> en <strong>1.112 municipios</strong>, con el sitio, la hora, el arma y el perfil de la víctima. Aquí puedes ver <strong>dónde se concentra cada delito</strong> y <strong>cómo cambió entre 2015 y 2025, y cómo va 2026</strong>. Es el registro de lo que la gente <em>denunció</em>, que no es lo mismo que lo que ocurrió: donde la gente confía más en la Policía, se denuncia más.</p>
       <div class="cob" id="cob"></div>
     </div>
   </div>
@@ -169,7 +169,7 @@
   </footer>
 
   <script src="legislativo-base.js"></script>
-  <script src="ponal-base.js?v=20261224"></script>
+  <script src="ponal-base.js?v=20261229"></script>
   <script>
   /* El hub pide meta.json (4 KB), nacional.json (49 KB, para «cómo va 2026»)
      y el índice de ciudades (1 KB). Cada uno es best-effort: si falta, su
@@ -188,7 +188,7 @@
         [fmt(hechos),'hechos denunciados'],
         [fmt(muns),'municipios'],
         [(m.delitos||[]).length,'delitos'],
-        [a.length?`${a[0]}–${m.anio_parcial?'ago ':''}${a[a.length-1]}`:'—','periodo cubierto'],
+        [a.length?`${a[0]}–${m.anio_parcial?PONAL.mesFin(m.anio_parcial).slice(0,3)+' ':''}${a[a.length-1]}`:'—','periodo cubierto'],
         [sa.toString().replace('.',',')+'%','sin año registrado'],
       ].map(([b,s])=>`<div class="cob-i"><b>${b}</b><span>${s}</span></div>`).join('');
     }catch(e){ /* sin dato, el hero queda sin la franja */ }
@@ -204,14 +204,14 @@
       const i1=Y.anios.indexOf(ap.anio), i0=Y.anios.indexOf(ap.anio-1);
       if(i1<0||i0<0) return;
       const lab={}; m.delitos.forEach(d=>lab[d.id]=d.label);
-      const mes=['','enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][Y.hasta_mes||ap.hasta_mes];
+      const mes=PONAL.MESES_L[Y.hasta_mes-1];
       document.getElementById('va26-t').innerHTML=`Cómo va ${ap.anio}<span>enero a ${mes}, contra el mismo tramo de ${ap.anio-1}</span>`;
       const q=PONAL.LOCAL?'local=1&':'';
       document.getElementById('va26-a').href='policia-historico.html'+(PONAL.LOCAL?'?local=1':'');
       document.getElementById('va26-g').innerHTML=VA26.filter(d=>Y.por_delito[d]).map(d=>{
         const v=Y.por_delito[d], b=v[i1]||0, a=v[i0]||0, pc=a?100*(b-a)/a:null;
         const cl=pc==null?'eq':Math.abs(pc)<1?'eq':pc>0?'up':'dn';
-        const txt=pc==null?'—':`${pc>0?'▲ +':pc<0?'▼ ':''}${pc.toFixed(1).replace('.',',')}% <span style="color:var(--gray)">· ${fmt(a)} en ${ap.anio-1}</span>`;
+        const txt=pc==null?'—':`${Math.abs(pc)<.05?'':pc>0?'▲ +':'▼ '}${(Math.abs(pc)<.05?0:pc).toFixed(1).replace('.',',')}% <span style="color:var(--gray)">· ${fmt(a)} en ${ap.anio-1}</span>`;
         return `<a class="va26-i" href="policia-historico.html?${q}d=${d}#perfil">
           <div class="n">${esc(lab[d]||d)}</div><div class="v">${fmt(b)}</div><div class="d ${cl}">${txt}</div></a>`;
       }).join('');

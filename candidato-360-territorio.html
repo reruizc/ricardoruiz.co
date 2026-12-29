@@ -177,7 +177,7 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
 </div></main>
 <script src="platform-config.js"></script>
 <script src="candidato-360-cand.js?v=20261228d"></script><script src="candidato-360-data/prensa-local.js?v=20261229"></script><script src="candidato-360-panel.js?v=20261229"></script>
-<script src="candidato-360-territorio.js?v=20261222"></script>
+<script src="candidato-360-territorio.js?v=20261229"></script>
 <script src="candidato-360-territorio-barrios.js?v=20261222"></script>
 <script src="assets/candidato-360/candi/candi-atletica.js?v=4"></script>
 <script src="assets/candidato-360/candi/candi-hueso.js?v=2"></script>
@@ -281,7 +281,7 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
     if (conMes && M.porDelito[fila.id]) {
       $('teMesCaja').classList.remove('hidden');
       $('teMesTit').textContent = `${fila.label} · ${I.nomMun}, mes a mes`;
-      $('teMesSub').textContent = `De enero de ${S.ult} a ${M.hastaTxt}.`;
+      $('teMesSub').textContent = `De enero de ${S.ult} a ${M.hastaTxt}.${par && par.compara_hasta < par.hasta_mes ? ` ${T.MESES[par.hasta_mes - 1][0].toUpperCase() + T.MESES[par.hasta_mes - 1].slice(1)} no va: todavía le faltan denuncias por entrar.` : ''}`;
       $('teMes').innerHTML = lineas([{ v: M.porDelito[fila.id].ciudad, color: '#0d1017' }], M.meses.map(mesCorto));
     } else $('teMesCaja').classList.add('hidden');
   }
@@ -354,7 +354,7 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
       } catch (e) { console.warn('[territorio] sin datos por barrio', e); }
     }
     const F = I.fuentes, c = F.corte;
-    $('teNota').innerHTML = `Fuentes: <b>Policía Nacional</b> (${esc(F.policia)}${c ? `; ${c.anio} va hasta ${T.MESES[c.hasta_mes - 1]}` : ''}) · <b>DANE</b>, ${esc(F.dane)}${F.danePeriodo ? ` (último periodo: ${esc(F.danePeriodo)})` : ''} · <b>${esc(F.men)}</b>. Población para las tasas: proyecciones municipales del DANE. Se actualiza cada mes, cuando las entidades publican. Las tres son bases públicas: no hay aquí ningún dato que no se pueda verificar.`;
+    $('teNota').innerHTML = `Fuentes: <b>Policía Nacional</b> (${esc(F.policia)}${c ? `; ${c.anio} va hasta ${T.MESES[c.hasta_mes - 1]}${I.meta.extraccion_2025 ? `, y ${c.anio - 1} se extrajo en ${T.MESES[Number(I.meta.extraccion_2025.slice(5, 7)) - 1]} de ${I.meta.extraccion_2025.slice(0, 4)}: lo denunciado después no está` : ''}` : ''}) · <b>DANE</b>, ${esc(F.dane)}${F.danePeriodo ? ` (último periodo: ${esc(F.danePeriodo)})` : ''} · <b>${esc(F.men)}</b>. Población para las tasas: proyecciones municipales del DANE. Se actualiza cada mes, cuando las entidades publican. Las tres son bases públicas: no hay aquí ningún dato que no se pueda verificar.`;
     $('teCuerpo').classList.remove('hidden');
   }
   window.C360TerritorioPagina = { armar, informe: () => I };

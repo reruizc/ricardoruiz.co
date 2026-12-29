@@ -7,7 +7,7 @@ limpiar_siedco.py) al formato de la base grande `BD-PONAL-15-24.csv`, para que
     python3 tools/ponal/siedco_a_bd.py
     → Bases de datos/PONAL/BD-PONAL-25-26.csv   (`;`, UTF-8 con BOM)
 
-Toma 2025 (año completo) y 2026 ene-ago. `Nombre Delitos` se escribe con una
+Toma 2025 (año completo) y el último corte de 2026 (ene-nov). `Nombre Delitos` se escribe con una
 etiqueta que `build_ponal.DELITOS` ya reconoce, así el mapa canónico de
 delitos sigue siendo UNO solo.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[2]
 CLEAN = RAIZ / "Bases de datos" / "PONAL-SIEDCO" / "clean"
-LOTES = ["2025", "2026-01-08"]
+LOTES = ["2025", "2026-01-11"]
 OUT = RAIZ / "Bases de datos" / "PONAL" / "BD-PONAL-25-26.csv"
 
 ETIQUETA = {

@@ -29,7 +29,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from build_ponal import (CANON, CIUDADES, SRC_2, BARRIO_NULO, VERTEDEROS, DIC_BARRIO,  # noqa
-                         clave_barrio, comuna_por_desc, sin_tildes)
+                         clave_barrio, comuna_por_desc, sin_tildes,
+                         ANIO_PARCIAL, MES_CORTE, MES_COMPARA, CORTE_DELITO, VERSION)
 
 csv.field_size_limit(10 ** 9)
 R = Path(__file__).resolve().parents[2]
@@ -38,7 +39,7 @@ OUT = R / "Bases de datos" / "output_ponal" / "ciudades-mes"
 OUT.mkdir(parents=True, exist_ok=True)
 S3M = "https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output/mapas-2026/Ciudades-COM-LOC/"
 S3B = "https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/bases+de+datos/"
-MESES = [f"2025-{m:02d}" for m in range(1, 13)] + [f"2026-{m:02d}" for m in range(1, 9)]
+MESES = [f"2025-{m:02d}" for m in range(1, 13)] + [f"{ANIO_PARCIAL}-{m:02d}" for m in range(1, MES_CORTE + 1)]
 MI = {m: i for i, m in enumerate(MESES)}
 
 def num(v):
@@ -250,10 +251,25 @@ def main():
             if com is not None:
                 inf["c"][com] += q
 
+    # Mes que no llegó ≠ mes en cero: donde el archivo de un delito cierra antes que
+    # el corte, sus meses finales van `null` y las páginas no los comparan.
+    huecos = {d: [i for i, m in enumerate(MESES) if m > f"{ANIO_PARCIAL}-{c:02d}"] for d, c in CORTE_DELITO.items()}
+    def tapar(reg):
+        for d, ix in huecos.items():
+            if d in reg:
+                for i in ix:
+                    if reg[d][i]:
+                        raise SystemExit(f"{d}: hay hechos en {MESES[i]}; quitarlo de CORTE_DELITO")
+                    reg[d][i] = None
+    for C in ciu.values():
+        for reg in [C["ciudad"], C["pend"], C["sin_com"], *C["com"].values(), *C["bar"].values()]:
+            tapar(reg)
+    suma = lambda v: sum(x or 0 for x in v)
+
     index = []
     for dane, C in ciu.items():
         c = C["cfg"]
-        dels = sorted(C["ciudad"], key=lambda d: -sum(C["ciudad"][d]))
+        dels = sorted(C["ciudad"], key=lambda d: -suma(C["ciudad"][d]))
         barrios = []
         for key, dd in C["bar"].items():
             inf = C["bar_info"][key]
@@ -261,8 +277,8 @@ def main():
             barrios.append([inf["n"].most_common(1)[0][0], pm if pm is not None else -1,
                             inf["c"].most_common(1)[0][0] if inf["c"] else None,
                             {d: v for d, v in dd.items() if any(v)}])
-        barrios.sort(key=lambda x: -sum(sum(v) for v in x[3].values()))
-        out = {"v": "2026-09-30", "dane": dane, "n": c["n"], "tipo": c["tipo"], "rot": c["rot"],
+        barrios.sort(key=lambda x: -sum(suma(v) for v in x[3].values()))
+        out = {"v": VERSION, "compara": f"{ANIO_PARCIAL}-{MES_COMPARA:02d}", "dane": dane, "n": c["n"], "tipo": c["tipo"], "rot": c["rot"],
                "ventana": c.get("ventana"), "encuadre": c.get("encuadre"), "meses": MESES, "delitos": dels,
                "geo": {"com": S3M + c["com"][0], "bar": c["bar_url"] + c["bar"][0], "bar_campo": c["bar"][1]},
                "com_feat": C["com_feat"], "com_nom": {str(k): v for k, v in C["com_nom"].items()},
@@ -272,7 +288,7 @@ def main():
                "barrios": [[n, p, (str(cm) if cm is not None else None), d] for n, p, cm, d in barrios],
                "cobertura": {"hechos": C["total"], "con_barrio": C["con_barrio"], "casado": C["casado"],
                              "modos": dict(C["cas"].modo), "rechazo_comuna": C["rechazo"],
-                             "con_comuna": C["total"] - sum(sum(v) for v in C["sin_com"].values())}}
+                             "con_comuna": C["total"] - sum(suma(v) for v in C["sin_com"].values())}}
         (OUT / f"{dane}.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         cb = out["cobertura"]
         index.append({"dane": dane, "n": c["n"], "tipo": c["tipo"], "hechos": cb["hechos"]})
@@ -280,7 +296,7 @@ def main():
               f"casado a polígono {100*cb['casado']/max(1,cb['con_barrio']):.1f}% · con comuna {100*cb['con_comuna']/cb['hechos']:.1f}% · "
               f"rechazados por comuna {C['rechazo']:,} · {len(barrios)} barrios · {(OUT / f'{dane}.json').stat().st_size/1024:.0f} KB · {dict(C['cas'].modo)}")
     index.sort(key=lambda x: -x["hechos"])
-    (OUT / "index.json").write_text(json.dumps({"v": "2026-09-30", "meses": MESES, "ciudades": index}, ensure_ascii=False), encoding="utf-8")
+    (OUT / "index.json").write_text(json.dumps({"v": VERSION, "compara": f"{ANIO_PARCIAL}-{MES_COMPARA:02d}", "meses": MESES, "ciudades": index}, ensure_ascii=False), encoding="utf-8")
 
 if __name__ == "__main__":
     main()

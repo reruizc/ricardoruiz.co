@@ -135,7 +135,7 @@
   </nav>
 
   <div class="page-header compacta">
-    <div class="page-tag">Policía Nacional · 2015–ago 2026</div>
+    <div class="page-tag">Policía Nacional · 2015–nov 2026</div>
     <h1 class="page-title">El histórico en cifras</h1>
     <p class="page-sub">Once años completos de denuncias, más lo que va de 2026, delito por delito. Qué creció y qué cayó, en qué mes y a qué hora ocurre, y a quién le pasa. Todo es <strong>denuncia registrada</strong>: si un delito sube, puede ser que ocurra más o que se denuncie más — y en varios casos es lo segundo.</p>
   </div>
@@ -145,7 +145,7 @@
   <div class="hs">
     <div class="sec">
       <div class="sec-t">Qué subió y qué bajó, 2015 a 2025 — y cómo va 2026</div>
-      <div class="sec-s">Cada fila es un delito con su curva de once años completos y el cambio entre las puntas. <b>2026 va de enero a agosto</b>, así que no se compara con años completos: las tres últimas columnas lo contrastan con el mismo tramo de 2025. Los delitos que la Policía empezó a entregar en 2024 van al final, con el cambio de 2024 a 2025.</div>
+      <div class="sec-s">Cada fila es un delito con su curva de once años completos y el cambio entre las puntas. <b>2026 va de enero a noviembre</b>, así que no se compara con años completos: las tres últimas columnas contrastan enero a octubre de los dos años, porque a noviembre todavía le faltan denuncias. Los delitos que la Policía empezó a entregar en 2024 van al final, con el cambio de 2024 a 2025.</div>
       <div class="scrollx"><table class="tt" id="tt"></table></div>
       <div class="warn" id="w-tend"></div>
     </div>
@@ -185,7 +185,7 @@
         <div><div class="mini-t">Dónde nació la víctima</div><div id="c-pais"></div><div class="sub-n" id="n-pais"></div></div>
       </div>
       <div id="mod-wrap" style="display:none;margin-top:1.4rem;padding-top:1.2rem;border-top:1px solid var(--card-border)">
-        <div class="mini-t">Por qué mataron · modalidad presunta, 2010–ago 2026</div>
+        <div class="mini-t">Por qué mataron · modalidad presunta, 2010–nov 2026</div>
         <div id="mod-chart"></div>
         <div class="mod-leg" id="mod-leg"></div>
         <div class="gen-txt" id="mod-txt" style="margin-top:.8rem"></div>
@@ -213,7 +213,7 @@
   </footer>
 
   <script src="legislativo-base.js"></script>
-  <script src="ponal-base.js?v=20261224"></script>
+  <script src="ponal-base.js?v=20261229"></script>
   <script>
   const ST={meta:null,nac:null,sel:'homicidios'};
 
@@ -236,10 +236,20 @@
      umbral el cambio se muestra marcado, no como una cifra firme. */
   const UMBRAL_PARCIAL=0.15;
 
+  /* Lo que el lector tiene que saber del año corrido: qué delito llegó corto y
+     de cuándo es la extracción de cada año. */
+  function notaCorte(ap,mCmp){
+    const lab={}; ST.meta.delitos.forEach(d=>lab[d.id]=d.label.toLowerCase());
+    const cortos=Object.keys(ap.corte_delito||{});
+    return (mCmp<ap.hasta_mes?`<br><br><b>Por qué la comparación no incluye ${PONAL.mesFin(ap)}.</b> El último mes de cada entrega llega incompleto, porque muchas denuncias entran semanas después. Entre las dos entregas de 2026, los hechos de agosto subieron 21%: con ese mes adentro, el hurto a comercios parecía caer 20,5% y con el dato completo caía 3,1%.`:'')+
+      (cortos.length?`<br><br><b>${cortos.map(d=>{const l=lab[d]||d; return l[0].toUpperCase()+l.slice(1)}).join(', ')} va hasta ${PONAL.mesFin(ap,cortos[0])}.</b> El archivo que entregó la Policía no trae ${PONAL.mesFin(ap)}, así que su total de ${ap.anio} es de enero a ${PONAL.mesFin(ap,cortos[0])}.`:'')+
+      (ST.meta.extraccion_2025?`<br><br><b>${ap.anio-1} y ${ap.anio} no se extrajeron el mismo día.</b> La Policía sacó los datos de ${ap.anio-1} el ${PONAL.fechaCorta(ST.meta.extraccion_2025)} y no los ha vuelto a extraer: lo que se haya denunciado después no está. Se nota al final del año: diciembre de ${ap.anio-1} trae cerca de la mitad de la violencia intrafamiliar de un mes normal, y el homicidio no baja. Por eso el total de ${ap.anio-1} puede quedar corto. A los últimos meses de ${ap.anio} todavía les entran denuncias.`:'');
+  }
+
   function tabla(){
     const A=ST.meta.anios, P=ST.nac.por_anio;
-    /* La tendencia cierra en el último año COMPLETO. 2026 llega hasta agosto:
-       se lee aparte, contra el mismo tramo de 2025 (columna «ene–ago»). */
+    /* La tendencia cierra en el último año COMPLETO. 2026 va incompleto:
+       se lee aparte, contra el mismo tramo de 2025 (columnas de año corrido). */
     const ap=ST.meta.anio_parcial||{anio:null,ultimo_completo:A[A.length-1]};
     const iUC=A.indexOf(ap.ultimo_completo);
     const Y=(ST.nac.ytd||{}).por_delito||{};
@@ -258,11 +268,12 @@
     /* con serie larga primero, ordenados por volumen; los que arrancan en 2024 al final */
     filas.sort((a,b)=>(a.nuevo-b.nuevo)||(b.total-a.total));
     const mesFin=['','ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][ap.hasta_mes||12];
+    const mCmp=(ST.nac.ytd||{}).hasta_mes||ap.hasta_mes||12, mesCmp=PONAL.MESES_L[mCmp-1].slice(0,3);
     const pc=(n,dec)=>`<span class="${n>0?'up':'dn'}">${n>0?'+':''}${String(dec?n.toFixed(1):n).replace('.',',')}%</span>`;
     document.getElementById('tt').innerHTML=
       `<thead><tr><th>Delito</th><th>Total ${A[0]}–${ap.anio?mesFin+' '+ap.anio:A[A.length-1]}</th><th>${A[0]}</th><th>${ap.ultimo_completo}</th>
         <th>Cambio</th><th>Curva ${A[0]}–${ap.ultimo_completo}</th>`+
-        (ap.anio?`<th>Ene–${mesFin} ${ap.anio-1}</th><th>Ene–${mesFin} ${ap.anio}</th><th>Cambio</th>`:'')+
+        (ap.anio?`<th>Ene–${mesCmp} ${ap.anio-1}</th><th>Ene–${mesCmp} ${ap.anio}</th><th>Cambio</th>`:'')+
         `</tr></thead><tbody>`+
       filas.map(f=>{
         const col=f.pct==null?'var(--gray)':(f.parcial?'#6c6969':(f.pct>0?'#d1584e':'#4ade80'));
@@ -297,8 +308,7 @@
        cualquier año concreto.
        <br><br><b>Las tres últimas columnas sí son firmes para todos los delitos</b>: las entregas de
        2025 y 2026 traen fecha en todos los registros, así que el cambio de enero a
-       ${['','enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][(ST.meta.anio_parcial||{}).hasta_mes||12]}
-       compara lo mismo con lo mismo.`;
+       ${PONAL.MESES_L[mCmp-1]} compara los mismos meses.${notaCorte(ap,mCmp)}`;
   }
 
   /* ── perfil por delito ──────────────────────────────────────── */
@@ -339,7 +349,7 @@
      MinDefensa da 11.078 para ese año (las dos fuentes cuadran en 2015-2021).
      Mientras no se revise el lote, se avisa en el perfil y en la calidad. La
      nota se calcula sobre el dato y se apaga sola si el pico desaparece. */
-  const EXT_MDN_2023=11078;  // mindefensa.json → .delitos.extorsiones.anio["2023"] (corte 31-ago-2026)
+  const EXT_MDN_2023=11078;  // mindefensa.json → .delitos.extorsiones.anio["2023"] (corte 30-nov-2026)
   function notaExtorsion2023(){
     const A=ST.meta.anios, v=((ST.nac||{}).por_anio||{}).extorsiones||[], i=A.indexOf(2023);
     if(i<1||!v[i]) return '';
@@ -481,14 +491,14 @@
       if(i%2===0||i===A.length-1) svg+=`<text x="${(x+bw*.38).toFixed(1)}" y="${H-4}" text-anchor="middle">${a===M.anio_parcial?a+'*':a}</text>`;
     });
     document.getElementById('mod-chart').innerHTML=svg+'</svg>';
-    document.getElementById('mod-leg').innerHTML=G.map(g=>`<span><i style="background:${MOD_COL[g]}"></i>${esc(M.label[g])}</span>`).join('')+`<span style="opacity:.6">* ${M.anio_parcial}: enero a agosto</span>`;
+    document.getElementById('mod-leg').innerHTML=G.map(g=>`<span><i style="background:${MOD_COL[g]}"></i>${esc(M.label[g])}</span>`).join('')+`<span style="opacity:.6">* ${M.anio_parcial}: enero a ${PONAL.mesDe(M.corte)}</span>`;
     const pc=(g,a)=>{const i=A.indexOf(a);return tot[i]?100*((M.nac[g]||[])[i]||0)/tot[i]:0;};
     const f1=v=>v.toFixed(0)+'%';
     const uc=M.anio_parcial-1;
     document.getElementById('mod-txt').innerHTML=
       `El <b>sicariato</b> pasó de ser el ${f1(pc('sicariato',2010))} de los homicidios en 2010 al <b>${f1(pc('sicariato',uc))}</b> en ${uc}. `+
       `Las <b>riñas</b>, del ${f1(pc('rina',2010))} al ${f1(pc('rina',uc))}. Los ataques de <b>grupos armados y enfrentamientos</b> pesan el ${f1(pc('armados',uc))} en ${uc} (${f1(pc('armados',2010))} en 2010). `+
-      `En ${M.anio_parcial}, de enero a agosto: sicariato ${f1(pc('sicariato',M.anio_parcial))}, grupos armados ${f1(pc('armados',M.anio_parcial))}, riña ${f1(pc('rina',M.anio_parcial))}.`+
+      `En ${M.anio_parcial}, de enero a ${PONAL.mesDe(M.corte)}: sicariato ${f1(pc('sicariato',M.anio_parcial))}, grupos armados ${f1(pc('armados',M.anio_parcial))}, riña ${f1(pc('rina',M.anio_parcial))}.`+
       `<div class="warn" style="margin-top:.8rem"><b>Ojo con 2026.</b> ${QUIEBRE_MOD}</div>`;
   }
 
@@ -503,7 +513,7 @@
       <p style="margin-bottom:.7rem"><b>El lote de 2024 venía con otros nombres de delito.</b>
       ${esc(c.nota_2024)} Sin unificarlos, 2024 habría dado cero en cada serie.</p>
       <p style="margin-bottom:.7rem"><b>2025 y 2026 vienen de otra fuente.</b> Son las entregas del SIEDCO
-      a derechos de petición (2025 completo; 2026 de enero a agosto), un archivo por delito, que se unificaron
+      a derechos de petición (2025 completo; 2026 de ${PONAL.rangoAp(ST.meta.anio_parcial)}), un archivo por delito, que se unificaron
       con los mismos nombres de delito que 2015-2024. Traen fecha en el 100% de los registros. <b>Feminicidio no
       llegó</b> en ninguna de las dos, y los homicidios no traen el artículo del Código Penal, así que no se
       puede separar.</p>

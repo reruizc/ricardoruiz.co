@@ -110,7 +110,7 @@
   </footer>
 
   <script src="legislativo-base.js"></script>
-  <script src="ponal-base.js?v=20261224"></script>
+  <script src="ponal-base.js?v=20261229"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="ponal-graficos.js?v=20261224"></script>
   <script>
@@ -134,7 +134,8 @@
     if(!CIU.geo[url]){ const r=await fetch(url); if(!r.ok) throw new Error('geo '+r.status); let g=await r.json(); if(rot) g=PONAL.rotar90(g); CIU.geo[url]=g; }
     return CIU.geo[url];
   }
-  /* suma de un registro {delito:[20 meses]} según el delito escogido */
+  /* suma de un registro {delito:[un valor por mes]} según el delito escogido.
+     Un `null` es un mes que la Policía no entregó, no un cero. */
   function serieDe(rec){
     if(!rec) return null;
     if(CIU.del!=='todos') return rec[CIU.del]||null;
@@ -151,7 +152,9 @@
   function per(v,P){
     if(!v) return {m:0,mp:0,dm:null,y:0,yp:null,dy:null};
     const sum=ix=>ix.reduce((t,k)=>t+(v[k]||0),0);
-    const m=v[P.i]||0, mp=P.ip>=0?(v[P.ip]||0):null, y=sum(P.yi), yp=P.yp?sum(P.yp):null;
+    /* si a este año le falta un mes, ese mes tampoco cuenta en el anterior */
+    const ypOk=P.yp&&P.yp.filter((k,n)=>v[P.yi[n]]!==null);
+    const m=v[P.i]||0, mp=P.ip>=0?(v[P.ip]||0):null, y=sum(P.yi), yp=P.yp?sum(ypOk):null;
     return {m,mp,dm:mp?100*(m-mp)/mp:null,y,yp,dy:yp?100*(y-yp)/yp:null};
   }
   const sig=v=>v==null?'—':(v>0?'+':'')+v.toFixed(1).replace('.',',')+'%';
@@ -198,15 +201,16 @@
      todavía baja, la vieja ya no pinta encima de la nueva */
   async function ciudades(tok){
     const D=await ciuData(CIU.sel); if(tok!==_pc) return;
+    const notaMes=ajustarMes(D);
     const P=periodos(D), A=+CIU.mes.slice(0,4);
     const tipoPl={localidad:'localidades',comuna:'comunas',UCG:'unidades comuneras (UCG)'}[D.tipo]||'comunas';
     const delNom=CIU.del==='todos'?'todos los delitos':(ST.lab[CIU.del]||CIU.del).toLowerCase();
     document.getElementById('t-ciu-h').textContent=`${D.n} por dentro`;
     document.title=`${D.n} · ${CIU.del==='todos'?'Delitos':ST.lab[CIU.del]||CIU.del} · Ciudades por dentro · Ricardo Ruiz`;
     const hist=ST.ciuHist&&ST.ciuHist[CIU.sel]&&ST.ciuHist[CIU.sel].mapa;
-    document.getElementById('n-ciu-hist').innerHTML=hist
+    document.getElementById('n-ciu-hist').innerHTML=(notaMes?notaMes+'<br>':'')+(hist
       ?`Para ver ${esc(D.n)} año por año desde 2015, por ${esc(D.tipo==='localidad'?'localidad':'comuna')}: <a href="policia-mapa.html?${PONAL.LOCAL?'local=1&':''}mun=${CIU.sel}${CIU.del!=='todos'?'&d='+CIU.del:''}" style="color:var(--amber)">el mapa del delito →</a>`
-      :'';
+      :'');
     // KPIs ciudad
     const rc=per(serieDe(D.ciudad),P), rpend=per(serieDe(D.pend),P), rsc=per(serieDe(D.sin_com),P);
     const pp=(a,b)=>b?100*a/b:null;
@@ -301,7 +305,9 @@
   const METS=['dytd','dmes','peso','ytd','mes'], ORDS=['ytd','mes','sube','baja'];
   async function initCiudades(){
     CIU.idx=await J('ciudades-mes/index.json');
-    const meses=CIU.idx.meses, ult=meses[meses.length-1], q=PONAL.leerURL();
+    /* Se abre en el último mes COMPLETO: el de corte llega a medio llenar y
+       contra el anterior siempre «baja». Se puede escoger, con aviso. */
+    const meses=CIU.idx.meses, ult=CIU.idx.compara||meses[meses.length-1], q=PONAL.leerURL();
     CIU.ult=ult;
     /* enlace directo: ?c=DANE&d=delito&m=AAAA-MM&p=pintar&o=orden. Todo se
        valida contra el índice: un valor que no existe cae al de por defecto. */
@@ -312,7 +318,7 @@
     if(q.d) CIU.del=q.d;                      // llenarDel lo valida contra la ciudad
     pills('p-ciu',CIU.idx.ciudades.map(c=>[c.dane,c.n]),()=>CIU.sel,async v=>{CIU.sel=v; await llenarDel(); pintarCiu();});
     const sm=document.getElementById('s-ciu-mes');
-    sm.innerHTML=meses.slice(1).reverse().map(m=>`<option value="${m}">${mesTxt(m)}</option>`).join('');
+    sm.innerHTML=meses.slice(1).reverse().map(m=>`<option value="${m}">${mesTxt(m)}${m>ult?' · preliminar':''}</option>`).join('');
     sm.value=CIU.mes;
     sm.onchange=e=>{CIU.mes=e.target.value; pintarCiu();};
     document.getElementById('s-ciu-del').onchange=e=>{CIU.del=e.target.value; pintarCiu();};
@@ -326,6 +332,17 @@
     sel.innerHTML='<option value="todos">Todos los delitos</option>'+D.delitos.map(d=>`<option value="${d}">${esc(ST.lab[d]||d)}</option>`).join('');
     if(CIU.del!=='todos'&&!D.delitos.includes(CIU.del)) CIU.del='todos';
     sel.value=CIU.del;
+  }
+  /* Un delito cuyo archivo cierra antes que el corte (secuestro, nov-2026) no se
+     puede pedir en un mes que no llegó: se lleva al último que sí. */
+  function ajustarMes(D){
+    const s=CIU.del==='todos'?null:D.ciudad[CIU.del], sm=document.getElementById('s-ciu-mes');
+    let ult=D.meses.length-1; if(s) while(ult>1&&s[ult]===null) ult--;
+    const corto=ult<D.meses.length-1;
+    if(CIU.mes>D.meses[ult]){ CIU.mes=D.meses[ult]; sm.value=CIU.mes; }
+    [...sm.options].forEach(o=>o.disabled=o.value>D.meses[ult]);
+    if(D.compara&&CIU.mes>D.compara) return `<b>${mesTxt(CIU.mes)[0].toUpperCase()+mesTxt(CIU.mes).slice(1)} todavía está incompleto.</b> Muchas denuncias entran semanas después: en la entrega anterior, el último mes subió 21% en el país cuando llegaron las que faltaban. No leas este mes, ni el año corrido hasta aquí, como una caída.`;
+    return corto?`<b>El archivo de ${esc((ST.lab[CIU.del]||CIU.del).toLowerCase())} va hasta ${mesTxt(D.meses[ult])}.</b> La Policía no entregó los meses siguientes; los dos años se comparan hasta ahí.`:'';
   }
   let _pc=0;
   async function pintarCiu(){

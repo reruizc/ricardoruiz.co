@@ -6,12 +6,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <title>El mapa del delito · Policía 2015-2026 · Ricardo Ruiz</title>
-  <meta name="description" content="Dónde se denuncia cada delito en Colombia: del mapa nacional a los 1.112 municipios, con los 21 delitos de la Policía Nacional entre 2015 y agosto de 2026." />
+  <meta name="description" content="Dónde se denuncia cada delito en Colombia: del mapa nacional a los 1.112 municipios, con los 21 delitos de la Policía Nacional entre 2015 y noviembre de 2026." />
   <link rel="canonical" href="https://ricardoruiz.co/policia-mapa.html" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Ricardo Ruiz" />
   <meta property="og:title" content="El mapa del delito en Colombia, municipio por municipio" />
-  <meta property="og:description" content="Dónde se denuncia cada delito en Colombia: del mapa nacional a los 1.112 municipios, con los 21 delitos de la Policía Nacional entre 2015 y agosto de 2026." />
+  <meta property="og:description" content="Dónde se denuncia cada delito en Colombia: del mapa nacional a los 1.112 municipios, con los 21 delitos de la Policía Nacional entre 2015 y noviembre de 2026." />
   <meta property="og:url" content="https://ricardoruiz.co/policia-mapa.html" />
   <meta property="og:image" content="https://ricardoruiz.co/imagenes-index/proyectos/policia.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -118,7 +118,7 @@
   </nav>
 
   <div class="page-header compacta">
-    <div class="page-tag">Policía Nacional · 2015–ago 2026</div>
+    <div class="page-tag">Policía Nacional · 2015–nov 2026</div>
     <h1 class="page-title">El mapa del delito</h1>
     <p class="page-sub">Escoge un delito y un año y mira dónde se denuncia. Haz clic en un departamento para bajar a sus municipios, y en <strong>Bogotá, Medellín o Cali</strong> para llegar a la comuna y al barrio, año por año desde 2015. Las otras seis ciudades grandes tienen su mes a mes en <a href="policia-ciudades.html" style="color:var(--amber)">Ciudades por dentro</a>. Los conteos son <strong>denuncias</strong>, no víctimas totales. Con un año de 2018 en adelante puedes pasar a <strong>tasa por 100.000 habitantes</strong>, que es lo que permite comparar territorios de distinto tamaño.</p>
   </div>
@@ -182,7 +182,7 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="legislativo-base.js"></script>
-  <script src="ponal-base.js?v=20261224"></script>
+  <script src="ponal-base.js?v=20261229"></script>
   <script>
   const ST={delito:'homicidios',anio:'todos',dep:null,mun:null,tasa:false,
             meta:null,deps:null,muns:null,pob:null,ciuIdx:null,ciu:null,
@@ -218,7 +218,7 @@
      no hay tasa posible: sumar diez años de hechos sobre la población de un
      año daría una cifra sin sentido. */
   const ANIO_POB_MIN=2018;
-  /* el año parcial (2026, ene–ago) tampoco: ocho meses de hechos sobre la
+  /* el año parcial (2026) tampoco: unos meses de hechos sobre la
      población de un año entero da una tasa que parece baja y no lo es */
   const esParcial=a=>!!(ST.meta.anio_parcial&&+a===ST.meta.anio_parcial.anio);
   const rotAnio=a=>esParcial(a)?`${a} · ${ST.meta.anio_parcial.etiqueta}`:String(a);
@@ -265,7 +265,7 @@
     const anios=ST.meta.anios.filter(a=>a>=(d.desde||0));
     document.getElementById('f-anios').innerHTML=
       `<button class="yr${ST.anio==='todos'?' on':''}" data-y="todos">Todos</button>`+
-      anios.map(a=>`<button class="yr${String(ST.anio)===String(a)?' on':''}" data-y="${a}" title="${esParcial(a)?'Enero a agosto: año incompleto':''}">${rotAnio(a)}</button>`).join('');
+      anios.map(a=>`<button class="yr${String(ST.anio)===String(a)?' on':''}" data-y="${a}" title="${esParcial(a)?PONAL.rangoAp(ST.meta.anio_parcial,ST.delito)+': año incompleto':''}">${rotAnio(a)}</button>`).join('');
     document.querySelectorAll('#f-anios .yr').forEach(b=>b.onclick=()=>{
       ST.anio=b.dataset.y; pintarAnios(); pintar();
     });
@@ -575,7 +575,7 @@
       : (conMod()&&ST.pct&&nv!=='ciu') ? 'Con «% de los homicidios» la medida ya es un porcentaje: la tasa por habitante no aplica.'
       : nv==='ciu' ? 'El DANE no publica población por comuna: dentro de la ciudad solo hay conteo.'
       : ST.anio==='todos' ? 'Escoge un año para ver la tasa: sumar varios años de hechos sobre la población de uno solo no significa nada.'
-      : esParcial(ST.anio) ? `${ST.anio} va de enero a agosto: una tasa sobre la población de todo el año daría una cifra engañosamente baja.`
+      : esParcial(ST.anio) ? `${ST.anio} va de ${PONAL.rangoAp(ST.meta.anio_parcial,ST.delito)}: una tasa sobre la población de todo el año daría una cifra engañosamente baja.`
       : `La proyección municipal del DANE arranca en ${ANIO_POB_MIN}; ${ST.anio} va en conteo.`;
   }
   function pintarLeyenda(max){
@@ -587,7 +587,7 @@
      MinDefensa da 11.078 para ese año (las dos fuentes cuadran en 2015-2021).
      Se calcula sobre la suma de departamentos y se apaga sola si el pico
      desaparece del dato. Misma nota en policia-historico.html. */
-  const EXT_MDN_2023=11078;  // mindefensa.json → .delitos.extorsiones.anio["2023"] (corte 31-ago-2026)
+  const EXT_MDN_2023=11078;  // mindefensa.json → .delitos.extorsiones.anio["2023"] (corte 30-nov-2026)
   function notaExtorsion2023(){
     const A=ST.meta.anios, i=A.indexOf(2023);
     if(i<1||!ST.deps) return '';
@@ -614,7 +614,7 @@
       const sin=tm?1-tc/tm:0;
       if(sin>=.15) av.push(`<b>${Math.round(100*sin)}% de estos hechos de ${esc(ST.ciuIdx[ST.mun].n)} no tiene ${esc(ST.ciuIdx[ST.mun].tipo)}.</b> Llegan con «barrio pendiente por asignar» o sin barrio, y quedan fuera del mapa de la ciudad (sí cuentan en el total municipal). Comparar ${esc(plural(ST.ciuIdx[ST.mun].tipo))} entre años con coberturas distintas engaña.`);
     }
-    if(esParcial(ST.anio)) av.push(`<b>${ST.anio} va de enero a agosto.</b> No se compara con un año completo: para ver si subió o bajó, contrástalo con el mismo tramo de ${ST.anio-1} en «El histórico en cifras».`);
+    if(esParcial(ST.anio)) av.push(`<b>${ST.anio} va de ${PONAL.rangoAp(ST.meta.anio_parcial,ST.delito)}.</b> No se compara con un año completo: para ver si subió o bajó, contrástalo con el mismo tramo de ${ST.anio-1} en «El histórico en cifras».`);
     if(d.sin_anio>0){
       const p=(100*d.sin_anio/d.total).toFixed(0);
       av.push(`<b>${p}% de estos hechos llegó sin año.</b> Traen mes y día de la semana, pero no el año. Cuentan en «Todos» y quedan fuera de cada año por separado — por eso la suma de los años da menos que el total.`);

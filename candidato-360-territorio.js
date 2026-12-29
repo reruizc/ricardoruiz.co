@@ -24,8 +24,10 @@
 (function (global) {
   'use strict';
   const S3 = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output';
-  const PONAL = `${S3}/ponal`;
-  const LOCAL = new URLSearchParams(location.search).has('terrlocal');
+  const QS = new URLSearchParams(location.search);
+  /* ?ponallocal=1 lee los agregados de la Policía del repo, para revisar una entrega antes de subirla. */
+  const PONAL = QS.has('ponallocal') ? 'Bases%20de%20datos/output_ponal' : `${S3}/ponal`;
+  const LOCAL = QS.has('terrlocal');
   const TERR = LOCAL ? 'Bases%20de%20datos/dane-empleo/territorio.json' : `${S3}/candidato-360/territorio.json?v=20261222`;
   /* DANE → electoral (la tabla de split_municipios.py, la misma de ponal-base.js), invertida. */
   const DANE_A_ELEC = { '05': '01', '08': '03', '11': '16', '13': '05', '15': '07', '17': '09', '18': '44', '19': '11', '20': '12', '23': '13', '25': '15', '27': '17', '41': '19', '44': '48', '47': '21', '50': '52', '52': '23', '54': '25', '63': '26', '66': '24', '68': '27', '70': '28', '73': '29', '76': '31', '81': '40', '85': '46', '86': '64', '88': '56', '91': '60', '94': '50', '95': '54', '97': '68', '99': '72' };
@@ -116,11 +118,15 @@
     /* Mes a mes: la ciudad entera o, en JAL, la localidad dentro de ella. */
     let mes = null;
     if (D.cm) {
-      const cm = D.cm, meses = cm.meses, unidad = D.com ? cm.comunas?.[D.com] : cm.ciudad;
+      const cm = D.cm;
+      /* El último mes de cada entrega llega a medio llenar (las denuncias entran
+         tarde) y siempre parece una caída: aquí se lee hasta `compara`. */
+      const nM = cm.compara ? cm.meses.indexOf(cm.compara) + 1 : cm.meses.length;
+      const meses = cm.meses.slice(0, nM), unidad = D.com ? cm.comunas?.[D.com] : cm.ciudad;
       const iA = meses.indexOf(`${ult + 1}-01`), hasta = meses.length - 1, nYtd = hasta - iA + 1;
       const iB = meses.indexOf(`${ult}-01`);
       const porDelito = Object.fromEntries((cm.delitos || []).map(id => {
-        const s = unidad?.[id] || [], sc = cm.ciudad?.[id] || [];
+        const s = (unidad?.[id] || []).slice(0, nM), sc = (cm.ciudad?.[id] || []).slice(0, nM);
         const ytd = suma(s.slice(iA, hasta + 1)), ytdPrev = suma(s.slice(iB, iB + nYtd));
         /* La ciudad entera, aparte: la tabla del municipio no puede leer la localidad. */
         const cYtd = suma(sc.slice(iA, hasta + 1)), cPrev = suma(sc.slice(iB, iB + nYtd));

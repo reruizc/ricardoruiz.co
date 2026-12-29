@@ -16,6 +16,7 @@ Dos familias con formato distinto (ver fuentes-mindefensa-datosgov.md):
                 `cantidad` texto → count(*) o sum(cantidad::number).
 Las consultas sobre capturas (3,7 M filas) tardan 30-120 s: por eso hay caché.
 """
+import calendar
 import hashlib
 import json
 import sys
@@ -30,7 +31,7 @@ OUT = RAIZ / "Bases de datos" / "output_ponal" / "mindefensa.json"
 CACHE = RAIZ / "Bases de datos" / "PONAL-SIEDCO" / "mindefensa-raw"
 CACHE.mkdir(parents=True, exist_ok=True)
 NO_CACHE = "--no-cache" in sys.argv
-UA = "ricardoruiz.co/policia (reruizc@gmail.com)"
+UA = "python-client"   # genérico a propósito: ni el sitio ni un correo van a terceros
 
 CIUDADES = {"11001": "Bogotá", "05001": "Medellín", "76001": "Cali", "08001": "Barranquilla",
             "13001": "Cartagena", "68001": "Bucaramanga", "54001": "Cúcuta", "08758": "Soledad",
@@ -238,9 +239,36 @@ def dijin_anio(dataset, where=None, campo=None):
     return dict(out)
 
 
+def fin_de_mes(ym):
+    a, m = map(int, ym.split("-"))
+    return f"{ym}-{calendar.monthrange(a, m)[1]:02d}"
+
+
+def corte_mindefensa():
+    """Último mes con homicidios publicados (es el conjunto que siempre va al día)."""
+    return fin_de_mes(max(mes_nacional("m8fd-ahd9")))
+
+
+def corte_dijin(dataset="3jdh-nmwu"):
+    """Las tablas de la DIJIN van con otro ritmo: su último mes sale de capturas."""
+    rows = soql(dataset, {"$select": "substring(fecha_hecho,7,4) as a,substring(fecha_hecho,4,2) as m,count(*) as c",
+                          "$where": "substring(fecha_hecho,7,4)>='2026'", "$group": "a,m", "$limit": 100}, timeout=600)
+    return fin_de_mes(max(f"{r['a']}-{r['m']}" for r in rows))
+
+
+def cortes_cortos(delitos, corte):
+    """Delitos con volumen (≥20 al mes) cuyo último mes publicado es anterior al corte."""
+    out = {}
+    for did, d in delitos.items():
+        ms = d["mes"]
+        if ms and max(ms) < corte[:7] and sum(ms.values()) / len(ms) >= 20:
+            out[did] = max(ms)
+    return out
+
+
 def main():
     t0 = time.time()
-    J = {"v": "2026-09-30", "corte": {"mindefensa": "2026-08-31", "dijin": "2026-07-31"},
+    J = {"v": time.strftime("%Y-%m-%d"), "corte": {"mindefensa": corte_mindefensa(), "dijin": corte_dijin()},
          "ciudades": CIUDADES, "delitos": {}, "homicidio": {}, "inventario": []}
 
     # ── 1. delitos MinDefensa ────────────────────────────────────────────
@@ -252,6 +280,7 @@ def main():
         d["mes_ciudad"] = mes_ciudad(ds)
         d["dataset"], d["nombre"] = ds, nom
         J["delitos"][did] = d
+    J["corte"]["delito"] = cortes_cortos(J["delitos"], J["corte"]["mindefensa"])
 
     # ── 2. homicidio: lo que SIEDCO no trae ──────────────────────────────
     print("2. homicidio · modalidad, arma, sexo, feminicidio", file=sys.stderr)

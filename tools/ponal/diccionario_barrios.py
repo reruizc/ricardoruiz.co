@@ -40,7 +40,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from build_ponal import CIUDADES, SRC, SRC_2, BARRIO_NULO, VERTEDEROS, sin_tildes, clave_barrio  # noqa
+from build_ponal import CIUDADES, SRC, SRC_2, BARRIO_NULO, VERTEDEROS, sin_tildes, clave_barrio, VERSION  # noqa
 
 csv.field_size_limit(10 ** 9)
 RAIZ = Path(__file__).resolve().parents[2]
@@ -162,7 +162,7 @@ def main():
         w.writeheader()
         w.writerows(filas)
     OUT_JSON.write_text(json.dumps(
-        {"v": "2026-09-30", "umbral": UMBRAL, "min_votos": MIN_VOTOS,
+        {"v": VERSION, "umbral": UMBRAL, "min_votos": MIN_VOTOS,
          "nota": "barrio (clave normalizada) -> comuna. Generado por diccionario_barrios.py; "
                  "corregir en barrio_comuna_manual.csv, no aquí.",
          "ciudades": {d: dict(sorted(v.items())) for d, v in dic.items()}},

@@ -106,7 +106,7 @@
     <div class="sec" id="s-pendiente">
       <div class="sec-n">03 · El barrio que dejó de llegar</div>
       <div class="sec-t">El hecho está, pero ya no dice dónde pasó</div>
-      <div class="sec-s">Porcentaje de denuncias que la entrega SIEDCO trae con <b>«barrio pendiente por asignar»</b>. Como el total cuadra con datos.gov.co, el problema no es que falten hechos: es que perdieron la geografía dentro de la ciudad. En violencia intrafamiliar de Bogotá casi todo llega así desde octubre de 2025; en lesiones y delitos sexuales salta en abril de 2026. El homicidio, que se registra con un cuerpo, no tiene el problema.</div>
+      <div class="sec-s">Porcentaje de denuncias que la entrega SIEDCO trae con <b>«barrio pendiente por asignar»</b>. Como el total cuadra con datos.gov.co, el problema no es que falten hechos: es que perdieron la geografía dentro de la ciudad. En violencia intrafamiliar de Bogotá casi todo llega así desde octubre de 2025; en lesiones salta en abril de 2026 y en delitos sexuales, en septiembre. El homicidio, que se registra con un cuerpo, no tiene el problema.</div>
       <div class="ctl"><label>Dónde</label><select class="sel" id="s-pend-geo"></select></div>
       <div class="ch" id="c-pend"></div>
       <div class="leg" id="l-pend"></div>
@@ -207,7 +207,7 @@
     <div class="sec" id="s-mapa">
       <div class="sec-n">10 · Mapa</div>
       <div class="sec-t">Departamento por departamento</div>
-      <div class="sec-s">Escoge un indicador y un año. Con <b>tasa</b> se divide por la población del DANE (100.000 habitantes; 100.000 mujeres en feminicidio), que solo existe de 2018 en adelante. En 2026 los años van incompletos: la tasa se omite y el número es de enero a agosto.</div>
+      <div class="sec-s">Escoge un indicador y un año. Con <b>tasa</b> se divide por la población del DANE (100.000 habitantes; 100.000 mujeres en feminicidio), que solo existe de 2018 en adelante. En 2026 los años van incompletos: la tasa se omite y el número llega hasta el mes que dice el título del ranking.</div>
       <div class="ctl"><label>Indicador</label><select class="sel" id="s-map-ind"></select>
         <label>Año</label><select class="sel" id="s-map-anio"></select>
         <span><button class="pill on" data-mm="abs">número</button><button class="pill" data-mm="tasa">tasa</button></span></div>
@@ -258,8 +258,8 @@
       <div class="scrollx"><table class="tt">
         <thead><tr><th>Familia</th><th>Fecha</th><th>Cantidad</th><th>Corte</th><th>Municipio</th></tr></thead>
         <tbody>
-          <tr><td><b style="color:var(--white)">MinDefensa</b></td><td>fecha real → <code>date_extract_y()</code></td><td>número → <code>sum()</code></td><td>31-ago-2026</td><td><code>cod_muni</code> (DANE, 5 dígitos)</td></tr>
-          <tr><td><b style="color:var(--white)">DIJIN / Policía</b></td><td>texto <code>dd/mm/aaaa</code> → <code>substring(fecha_hecho,7,4)</code></td><td>texto → <code>count(*)</code> o <code>sum(cantidad::number)</code></td><td>31-jul-2026</td><td><code>codigo_dane</code> (8 dígitos)</td></tr>
+          <tr><td><b style="color:var(--white)">MinDefensa</b></td><td>fecha real → <code>date_extract_y()</code></td><td>número → <code>sum()</code></td><td id="cor-md">—</td><td><code>cod_muni</code> (DANE, 5 dígitos)</td></tr>
+          <tr><td><b style="color:var(--white)">DIJIN / Policía</b></td><td>texto <code>dd/mm/aaaa</code> → <code>substring(fecha_hecho,7,4)</code></td><td>texto → <code>count(*)</code> o <code>sum(cantidad::number)</code></td><td id="cor-dj">—</td><td><code>codigo_dane</code> (8 dígitos)</td></tr>
         </tbody></table></div>
 <pre># MinDefensa · homicidios de Bogotá por año
 curl "https://www.datos.gov.co/resource/m8fd-ahd9.json?\$select=date_extract_y(fecha_hecho)%20as%20a,sum(cantidad)%20as%20n&amp;\$where=cod_muni='11001'&amp;\$group=a&amp;\$order=a"
@@ -278,7 +278,7 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
   </footer>
 
   <script src="legislativo-base.js"></script>
-  <script src="ponal-base.js?v=20261224"></script>
+  <script src="ponal-base.js?v=20261229"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="ponal-graficos.js?v=20261224"></script>
   <script>
@@ -298,14 +298,18 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
     sel.innerHTML=ops.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
   }
   const ANIO_PARCIAL='2026';
+  /* «ene-nov» del indicador escogido: algún conjunto va un mes más atrás */
+  const parcInd=ind=>'ene-'+PONAL.mesDe((ST.md.corte.delito||{})[ind.id]||ST.md.corte.mindefensa).slice(0,3);
 
   /* ═════════════════════════ 0 · franja ═════════════════════════ */
   function franja(){
     const md=ST.md, cap=md.capturas.anio, sc=Object.values(cap).reduce((a,v)=>a+v.c,0);
     const hom=md.delitos.homicidios.anio;
+    document.getElementById('cor-md').textContent=PONAL.fechaCorta(md.corte.mindefensa);
+    document.getElementById('cor-dj').textContent=PONAL.fechaCorta(md.corte.dijin);
     document.getElementById('cob').innerHTML=[
       ['127','conjuntos de MinDefensa y Policía'],
-      ['31 ago 2026','corte de MinDefensa'],
+      [PONAL.fechaCorta(md.corte.mindefensa),'corte de MinDefensa'],
       [(sc/1e6).toFixed(2).replace('.',',')+' M','capturas desde 2010'],
       [Object.keys(hom)[0]+'–2026','serie de homicidio'],
       [nf(Object.values(md.homicidio.feminicidio.anio).reduce((a,b)=>a+b,0)),'feminicidios registrados'],
@@ -316,7 +320,7 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
   function tablaFuentes(){
     const F=[
       ['Total de hechos por municipio y mes','ok','ok','Cuadran mes a mes (sección 02)'],
-      ['Al día','md:cada mes, con dos semanas de rezago','md:según la petición; la última llegó en septiembre con corte a agosto',''],
+      ['Al día','md:cada mes, con dos semanas de rezago','md:según la petición; la última llegó en diciembre con corte a noviembre',''],
       ['Barrio, hora, día de la semana','ok','no',''],
       ['Edad exacta, estado civil, escolaridad, ocupación de la víctima','ok','md:grupo etario en las tablas DIJIN',''],
       ['Clase de sitio, cómo se movía el agresor y la víctima','ok','no',''],
@@ -341,7 +345,7 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
     const d=ST.cuadre, g=document.getElementById('s-cuadre-geo').value;
     const md=ST.md.delitos[d], sm=ST.sm;
     const a=g==='nac'?md.mes:(md.mes_ciudad[g]||{}), b=g==='nac'?(sm.nac[d]||{}):((sm.ciudad[g]||{})[d]||{});
-    const meses=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(m=>m>='2025-01'&&m<='2026-08').sort();
+    const meses=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(m=>m>='2025-01'&&m<=ST.md.corte.mindefensa.slice(0,7)).sort();
     const va=meses.map(m=>a[m]??null), vb=meses.map(m=>b[m]??null);
     lineas('c-cuadre',meses.map(ym),[{name:'SIEDCO (derecho de petición)',color:AMB,values:vb,w:3.2},{name:'MinDefensa (datos.gov.co)',color:BLU,values:va,w:1.8,dash:'5 3'}]);
     leyenda('l-cuadre',[['SIEDCO · nuestra entrega',AMB,1],['MinDefensa · datos.gov.co',BLU,1]]);
@@ -349,7 +353,7 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
     const cerr=meses.slice(0,-2).map((m,i)=>va[i]!=null&&vb[i]!=null?Math.abs(vb[i]-va[i]):null).filter(x=>x!=null);
     const ta=va.reduce((s,v)=>s+(v||0),0), tb=vb.reduce((s,v)=>s+(v||0),0);
     document.getElementById('k-cuadre').innerHTML=[
-      [nf(tb),'SIEDCO, ene 2025 a ago 2026'],[nf(ta),'MinDefensa, mismo tramo'],
+      [nf(tb),`SIEDCO, ene 2025 a ${PONAL.mesDe(ST.md.corte.mindefensa).slice(0,3)} 2026`],[nf(ta),'MinDefensa, mismo tramo'],
       [pf(ta?100*(tb-ta)/ta:0,2),'diferencia total'],[nf(cerr.length?Math.max(...cerr):0),'mayor diferencia en un mes, sin contar los dos últimos'],
     ].map(([b,s],i)=>`<div class="kpi${i===2?' a':''}"><b>${b}</b><span>${s}</span></div>`).join('');
   }
@@ -403,7 +407,7 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
     leyenda('l-mod',series.map(s=>[s.name,s.color]));
     const u=ANIO_PARCIAL, ul=series.map(s=>({l:s.name,v:s.values[anios.indexOf(u)],c:s.color})).filter(x=>x.v).sort((a,b)=>b.v-a.v);
     const tu=ul.reduce((a,x)=>a+x.v,0);
-    document.getElementById('t-mod-ult').textContent='Modalidad en 2026 (enero a agosto) · '+(g==='nac'?'país':ciuNom(g));
+    document.getElementById('t-mod-ult').textContent=`Modalidad en 2026 (enero a ${PONAL.mesDe(ST.md.corte.mindefensa)}) · `+(g==='nac'?'país':ciuNom(g));
     barrasH('b-mod',ul.map(x=>({...x,l:x.l+' · '+pf(100*x.v/tu,0)})));
     // arma
     const A=g==='nac'?H.arma_medio:(H.arma_medio_ciudad[g]||{});
@@ -418,7 +422,7 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
     const tu2=Object.values(M).reduce((a,v)=>a+(+v[u]||0),0);
     document.getElementById('w-mod').innerHTML=g==='nac'
       ?`En 2026 el sicariato explica el <b>${pf(100*(+sic[u]||0)/tu2,0)}</b> de los homicidios del país y los ataques de grupos armados y enfrentamientos el <b>${pf(100*gao/tu2,0)}</b>. La modalidad es <b>presunta</b>: la asigna la Policía al registrar el hecho, antes de que la Fiscalía investigue, y «por establecer» es lo que todavía no tiene una.<br><br><b>Ojo con 2026.</b> ${QUIEBRE_MOD}`
-      :`En ${ciuNom(g)}, enero a agosto de 2026: sicariato <b>${pf(100*(+sic[u]||0)/(tu2||1),0)}</b>, grupos armados <b>${pf(100*gao/(tu2||1),0)}</b>. Riña y atraco son homicidios de calle y de convivencia; el sicariato es homicidio por encargo, ligado a economías ilegales.<br><br><b>Ojo con 2026.</b> ${QUIEBRE_MOD}`;
+      :`En ${ciuNom(g)}, enero a ${PONAL.mesDe(ST.md.corte.mindefensa)} de 2026: sicariato <b>${pf(100*(+sic[u]||0)/(tu2||1),0)}</b>, grupos armados <b>${pf(100*gao/(tu2||1),0)}</b>. Riña y atraco son homicidios de calle y de convivencia; el sicariato es homicidio por encargo, ligado a economías ilegales.<br><br><b>Ojo con 2026.</b> ${QUIEBRE_MOD}`;
   }
 
   /* ═════════════════════════ 5 · feminicidio ═════════════════════════ */
@@ -475,7 +479,7 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
     leyenda('l-caphom',[['Homicidios',RED,1],['Capturas por homicidio',AMB,1]]);
     const i25=anios.indexOf('2025'), i12=anios.indexOf('2012');
     document.getElementById('k-cap').innerHTML=[
-      [nf(cap[i25]),'capturas en 2025'],[nf(cap[anios.length-1]),'capturas ene-jul 2026'],
+      [nf(cap[i25]),'capturas en 2025'],[nf(cap[anios.length-1]),`capturas ene-${PONAL.mesDe(ST.md.corte.dijin).slice(0,3)} 2026`],
       [nf(ch[i25]),'capturas por homicidio en 2025'],
       [hm[i25]?(ch[i25]/hm[i25]).toFixed(2).replace('.',','):'—','capturas por homicidio por cada homicidio (2025)'],
       [hm[i12]?(ch[i12]/hm[i12]).toFixed(2).replace('.',','):'—','la misma razón en 2012'],
@@ -544,11 +548,11 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
     PONAL.avisarSinMatch(ST.geo.features.map(f=>f.properties.name),res);
     const fv=v=>modo==='tasa'?(v==null?'—':v.toFixed(1).replace('.',',')):nf(v);
     capa=L.geoJSON(ST.geo,{style:f=>{const d=res(f.properties.name),v=val[d];return{color:'#fce8de',weight:.8,fillColor:PONAL.color(v,max),fillOpacity:.9}},
-      onEachFeature:(f,l)=>{const d=res(f.properties.name);l.bindTooltip(`<b>${(pob.deptos[d]||{}).n||f.properties.name}</b><br>${ind.n} ${anio}${anio===ANIO_PARCIAL?' (ene-ago)':''}<br>${fv(val[d])}${modo==='tasa'?(ind.mujeres?' por 100.000 mujeres':' por 100.000 hab.'):''}`,{sticky:true})}}).addTo(map);
+      onEachFeature:(f,l)=>{const d=res(f.properties.name);l.bindTooltip(`<b>${(pob.deptos[d]||{}).n||f.properties.name}</b><br>${ind.n} ${anio}${anio===ANIO_PARCIAL?` (${parcInd(ind)})`:''}<br>${fv(val[d])}${modo==='tasa'?(ind.mujeres?' por 100.000 mujeres':' por 100.000 hab.'):''}`,{sticky:true})}}).addTo(map);
     if(!_bounds){ _bounds=capa.getBounds(); setTimeout(reencuadrar,0);
       if(window.ResizeObserver){ let w=0; _ro=new ResizeObserver(es=>{const nw=Math.round(es[0].contentRect.width); if(nw&&nw!==w){w=nw;reencuadrar()}}); _ro.observe(document.getElementById('map')); } }
     const rk=Object.entries(val).filter(([d,v])=>v!=null&&pob.deptos[d]).map(([d,v])=>({l:pob.deptos[d].n,v})).sort((a,b)=>b.v-a.v);
-    document.getElementById('t-map-rk').textContent=`${ind.n} · ${anio}${anio===ANIO_PARCIAL?' ene-ago':''} · ${modo==='tasa'?'tasa':'número'}`;
+    document.getElementById('t-map-rk').textContent=`${ind.n} · ${anio}${anio===ANIO_PARCIAL?' '+parcInd(ind):''} · ${modo==='tasa'?'tasa':'número'}`;
     barrasH('b-map-rk',rk,{fmt:fv});
     document.querySelectorAll('[data-mm="tasa"]').forEach(b=>{b.disabled=!tasaPosible; b.style.opacity=tasaPosible?1:.35;});
     document.getElementById('n-map').innerHTML=(ST.mapModo==='tasa'&&!tasaPosible?'<b style="color:var(--amber)">Sin tasa para este año</b>: la población municipal del DANE arranca en 2018 y 2026 va incompleto. Se muestra el número. ':'')+
@@ -606,12 +610,12 @@ curl "https://www.datos.gov.co/resource/3jdh-nmwu.json?\$select=substring(fecha_
       feminicidio();
       const gA=document.getElementById('s-arm-geo'); llenarGeo(gA); gA.onchange=armas; armas();
       const gK=document.getElementById('s-cap-geo'); llenarGeo(gK); gK.onchange=capturas;
-      pills('p-capcond',[['2026','País 2026 (ene-jul)'],['2025','País 2025'],['2024','País 2024'],['bog','Bogotá 2026']],()=>ST.capCond,v=>{ST.capCond=v;capturas()});
+      pills('p-capcond',[['2026',`País 2026 (ene-${PONAL.mesDe(ST.md.corte.dijin).slice(0,3)})`],['2025','País 2025'],['2024','País 2024'],['bog','Bogotá 2026']],()=>ST.capCond,v=>{ST.capCond=v;capturas()});
       capturas();
       masacres();
       ST.ind=indicadores(); ST.mapModo='abs';
       document.getElementById('s-map-ind').innerHTML=ST.ind.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
-      document.getElementById('s-map-anio').innerHTML=rango(2015,2026).reverse().map(a=>`<option value="${a}">${a}${a===ANIO_PARCIAL?' (ene-ago)':''}</option>`).join('');
+      document.getElementById('s-map-anio').innerHTML=rango(2015,2026).reverse().map(a=>`<option value="${a}">${a}${a===ANIO_PARCIAL?' (incompleto)':''}</option>`).join('');
       document.getElementById('s-map-anio').value='2025';
       document.getElementById('s-map-ind').onchange=mapa; document.getElementById('s-map-anio').onchange=mapa;
       grupoPills('[data-mm]','mm',v=>{ST.mapModo=v;mapa()});

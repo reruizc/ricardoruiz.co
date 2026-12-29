@@ -64,7 +64,7 @@ csv.field_size_limit(10 ** 9)
 
 RAIZ = Path(__file__).resolve().parents[2]
 SRC = RAIZ / "Bases de datos" / "PONAL" / "BD-PONAL-15-24.csv"
-# Entregas SIEDCO por derecho de petición (2025 completo + 2026 ene-ago),
+# Entregas SIEDCO por derecho de petición (2025 completo + 2026 ene-nov),
 # llevadas al mismo formato por tools/ponal/siedco_a_bd.py.
 SRC_2 = RAIZ / "Bases de datos" / "PONAL" / "BD-PONAL-25-26.csv"
 OUT = RAIZ / "Bases de datos" / "output_ponal"
@@ -273,14 +273,30 @@ def detectar_vertederos(bar, bar_anio, anios=None):
     return sospechosos
 
 ANIOS = list(range(2015, 2027))
-# ⚠️ 2026 es PARCIAL (enero a agosto). Entra a ANIOS para que el mapa pueda
+# ⚠️ 2026 es PARCIAL (enero a noviembre). Entra a ANIOS para que el mapa pueda
 # mostrarlo, pero ninguna tendencia puede cerrar en él: el último año completo
-# es 2025 y el comparativo honesto de 2026 es contra ene-ago 2025 (`ytd`).
-ANIO_PARCIAL, MES_CORTE = 2026, 8
+# es 2025 y el comparativo honesto de 2026 es contra el mismo tramo de 2025 (`ytd`).
+# Al llegar un corte nuevo se cambia SOLO aquí (y `LOTES` en siedco_a_bd.py): los
+# demás builders y los rótulos de las páginas salen de estas constantes.
+ANIO_PARCIAL, MES_CORTE = 2026, 11
+# ⚠️ El último mes de cada entrega llega a medio llenar: las denuncias entran tarde.
+# Medido con dos cortes de 2026: agosto subió 21% (y 103% en hurto a comercio) entre
+# la entrega de sep y la de dic; julio, 4%. Con agosto adentro, el hurto a comercio
+# «caía» 20,5% y con el dato completo caía 3,1%. Por eso toda comparación contra el
+# año anterior cierra UN MES ANTES del corte; el último mes se muestra, no se compara.
+MES_COMPARA = MES_CORTE - 1
+# Delitos cuyo archivo llegó con menos meses que el resto.
+# nov-2026: el archivo de secuestro cierra en octubre (rótulo 31/10, cero hechos de nov).
+CORTE_DELITO = {"secuestros": 10}
+assert all(m >= MES_COMPARA for m in CORTE_DELITO.values()), "un delito cierra antes que MES_COMPARA"
+# Fecha en que la Policía extrajo 2025. Lo denunciado después no está.
+EXTRACCION_2025 = "2026-04-13"
+VERSION = "2026-12-29"
 AIX = {a: i for i, a in enumerate(ANIOS)}
 NA = len(ANIOS)
 
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
+ETIQUETA_CORTE = f"ene–{MESES[MES_CORTE - 1]}"
 DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
 DIX = {d: i for i, d in enumerate(DIAS)}
 # bandas de edad: los cortes son los del Código de Infancia (14/18) y luego
@@ -390,7 +406,7 @@ def main():
     total_delito = defaultdict(int)
     sin_anio = defaultdict(int)      # delito -> n sin año
     fuera_rango = defaultdict(int)   # anio -> n  (fechas fuera de 2015-2024)
-    nac_ytd = defaultdict(int)       # (delito, anio) solo meses 1..MES_CORTE
+    nac_ytd = defaultdict(int)       # (delito, anio) solo meses 1..MES_COMPARA
     sin_dane = 0
     etiquetas_nuevas = Counter()
     n = filas = 0
@@ -422,11 +438,11 @@ def main():
             dd, mm, yy = int(m.group(1)), int(m.group(2)), int(m.group(3))
             if yy in AIX and 1 <= mm <= 12:
                 anio = yy
-                # el perfil por mes solo con años completos: con 2026 (ene-ago)
-                # adentro, enero-agosto tendrían un año más que sep-dic
+                # el perfil por mes solo con años completos: con 2026
+                # adentro, sus meses tendrían un año más que el resto
                 if yy != ANIO_PARCIAL:
                     nac_mes[(did, mm - 1)] += q
-                if mm <= MES_CORTE:
+                if mm <= MES_COMPARA:
                     nac_ytd[(did, yy)] += q
             else:
                 fuera_rango[yy] += q
@@ -604,11 +620,13 @@ def main():
         return out
 
     meta = {
-        "v": "2026-09-30",
-        "fuente": "Policía Nacional · comisión de delitos 2015-2024 + SIEDCO 2025 y ene-ago 2026",
+        "v": VERSION,
+        "fuente": f"Policía Nacional · comisión de delitos 2015-2024 + SIEDCO 2025 y ene-{MESES[MES_CORTE - 1]} {ANIO_PARCIAL}",
         "archivo": " + ".join(p.name for p in fuentes),
         "anio_parcial": {"anio": ANIO_PARCIAL, "hasta_mes": MES_CORTE,
-                         "etiqueta": "ene–ago", "ultimo_completo": ANIO_PARCIAL - 1},
+                         "etiqueta": ETIQUETA_CORTE, "ultimo_completo": ANIO_PARCIAL - 1,
+                         "compara_hasta": MES_COMPARA, "corte_delito": CORTE_DELITO},
+        "extraccion_2025": EXTRACCION_2025,
         "filas_csv": n,
         "hechos": filas,
         "anios": ANIOS,
@@ -650,9 +668,9 @@ def main():
     nacional = {
         "anios": ANIOS,
         "por_anio": serie(nac_anio),
-        # mismo tramo del año (ene–MES_CORTE) de todos los años: el único
+        # mismo tramo del año (ene–MES_COMPARA) de todos los años: el único
         # contra el que se puede leer 2026
-        "ytd": {"hasta_mes": MES_CORTE, "anios": ANIOS,
+        "ytd": {"hasta_mes": MES_COMPARA, "anios": ANIOS,
                 "por_delito": serie(nac_ytd)},
         "por_mes": porcat(nac_mes, list(range(12))),
         "por_dia": porcat(nac_dia, list(range(7))),

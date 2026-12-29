@@ -8,7 +8,7 @@ import csv, json, sys
 from collections import defaultdict
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-from build_ponal import CANON, SRC_2, BARRIO_NULO  # noqa
+from build_ponal import CANON, SRC_2, BARRIO_NULO, VERSION  # noqa
 csv.field_size_limit(10**9)
 R = Path(__file__).resolve().parents[2]
 OUT = R / "Bases de datos" / "output_ponal" / "siedco-mes.json"
@@ -43,7 +43,7 @@ with SRC_2.open(encoding="utf-8-sig", newline="") as f:
             ciu[dane][did][m] += q
         if did == "homicidios" and row[I["Person.GENERO"]].upper().startswith("FEM"):
             fem[m] += q
-J = {"v": "2026-09-30", "nac": {d: dict(sorted(v.items())) for d, v in nac.items()},
+J = {"v": VERSION, "nac": {d: dict(sorted(v.items())) for d, v in nac.items()},
      "ciudad": {c: {d: dict(sorted(v.items())) for d, v in x.items()} for c, x in ciu.items()},
      "pendiente": {k: {d: {m: v for m, v in sorted(x.items())} for d, x in y.items()} for k, y in pend.items()},
      "homicidio_mujeres_mes": dict(sorted(fem.items()))}
