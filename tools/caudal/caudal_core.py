@@ -126,7 +126,10 @@ SINONIMOS = [
         'entornos alimentarios saludables', 'alimentacion saludable']},
     {'k': 'transporte por plataformas', 'terms': [
         'plataformas digitales', 'plataformas tecnologicas', 'transporte por aplicaciones',
-        'aplicaciones de transporte', 'economia colaborativa', 'trabajo en plataformas']},
+        'aplicaciones de transporte', 'economia colaborativa', 'trabajo en plataformas',
+        # (dic-2026) el Decreto 991 de 2026 y sus borradores dicen «trabajadores
+        # digitales de reparto» y nunca «plataformas»: a DiDi no le salían
+        'trabajadores digitales']},
     {'k': 'asbesto', 'terms': ['asbesto', 'amianto']},
     {'k': 'farmaceutico / medicamentos', 'terms': [
         'medicamentos', 'farmaceutico', 'industria farmaceutica', 'dispositivos medicos',
