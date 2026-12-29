@@ -4766,6 +4766,15 @@ def _sucop_para_perfil(s, cap=4):
                 or (r.get('sin_texto') and (r.get('visto') or '') >= limite))
             and any(_tiene(t, r.get('q') or '') for t in temas)]
     hits.sort(key=_sucop_orden)
+    # (dic-2026) lo propio del cliente va primero. El 20-oct-2026 MinTrabajo abrió
+    # ocho borradores a la vez: el de repartidores cerraba el mismo día que los
+    # demás y los cuatro cupos se llenaron con los que solo casaban «laboral», así
+    # que DiDi no lo vio. Propio = nombra una frase del núcleo de sus empresas.
+    # El orden es estable: dentro de cada grupo sigue mandando lo que cierra antes.
+    propios = [tf for tf in (_fold_q(t) for t in caudal_core.temas_de_empresas(s.get('empresas_keys')))
+               if len(tf) >= 4]
+    if propios:
+        hits.sort(key=lambda r: not any(_tiene(t, r.get('q') or '') for t in propios))
     out = []
     for r in hits[:cap]:
         ent = r.get('entidad') or ''
