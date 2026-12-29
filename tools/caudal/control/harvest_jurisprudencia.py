@@ -28,6 +28,7 @@ import datetime as dt
 import json
 import re
 import subprocess
+import time
 import unicodedata
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
@@ -50,6 +51,13 @@ UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
 # y 3,3 MB. El tope alto es lo que separa "una muestra por tema" de "el tema".
 MAXPROV = 1000
 DESDE = '2021-01-01'
+
+# (dic-2026) El 29-dic se cayó el motor de búsqueda de la Corte: respondía 500
+# («No alive nodes found in your cluster») y las 51 consultas salían en cero.
+# Con la mitad o más sin respuesta no hay cosecha: se conserva la anterior y se
+# sale con 75 (aviso) hasta DIAS_GRACIA; después, 1.
+RC_AVISO = 75
+DIAS_GRACIA = 7
 
 # Las consultas SON el alcance del pilar. Están alineadas con los sectores del
 # radar (caudal_core.SECTORES_CLIENTE) y con los tópicos del tesauro que de
@@ -184,7 +192,12 @@ def _parse(html: str, query: str) -> list[dict]:
     return filas
 
 
-def fetch(consultas: tuple[str, ...], workers: int, refrescar: bool) -> None:
+def _dias_ultima_buena() -> float:
+    ms = [p.stat().st_mtime for p in CACHE.glob('*.json')]
+    return (time.time() - max(ms)) / 86400 if ms else 999.0
+
+
+def fetch(consultas: tuple[str, ...], workers: int, refrescar: bool) -> int:
     CACHE.mkdir(parents=True, exist_ok=True)
     hasta = dt.date.today().isoformat()
 
@@ -203,13 +216,23 @@ def fetch(consultas: tuple[str, ...], workers: int, refrescar: bool) -> None:
             destino.write_text(json.dumps(filas, ensure_ascii=False), encoding='utf-8')
         return q, filas, 'ok' if filas else 'VACÍA'
 
+    dias = _dias_ultima_buena()          # antes de escribir nada en el caché
     todo, fallos = [], []
     with ThreadPoolExecutor(max_workers=workers) as pool:
         for q, filas, estado in pool.map(una, consultas):
             print(f'  {q[:34]:34s} {len(filas):5d}  {estado}')
             if estado.startswith('ERROR') or estado == 'VACÍA':
                 fallos.append(f'{q}: {estado}')
+                # una consulta que tropieza conserva sus filas de la última vez
+                previa = CACHE / f'{slug(q)}.json'
+                if previa.exists():
+                    filas = json.loads(previa.read_text(encoding='utf-8'))
             todo.extend(filas)
+
+    if len(fallos) * 2 >= len(consultas):
+        print(f'\n  ⚠ la Corte no respondió {len(fallos)} de {len(consultas)} consultas: '
+              f'se conserva la última cosecha buena (hace {dias:.1f} días)')
+        return 1 if dias > DIAS_GRACIA else RC_AVISO
 
     # Dedup por URL: la misma sentencia sale en varias consultas, y esa es la
     # señal de que el tema es transversal — se conserva la primera y las demás
@@ -236,6 +259,7 @@ def fetch(consultas: tuple[str, ...], workers: int, refrescar: bool) -> None:
     }, ensure_ascii=False, indent=1), encoding='utf-8')
     print(f'\n{len(unicas)} providencias únicas de {len(todo)} filas '
           f'({len(consultas)} consultas) -> {RAW.relative_to(REPO)}')
+    return 0
 
 
 def build() -> None:
@@ -303,7 +327,7 @@ def main() -> None:
     a = ap.parse_args()
     if a.command == 'fetch':
         qs = tuple(x.strip() for x in a.solo.split(',') if x.strip()) or CONSULTAS
-        fetch(qs, max(1, a.workers), a.refrescar)
+        raise SystemExit(fetch(qs, max(1, a.workers), a.refrescar))
     else:
         build()
 

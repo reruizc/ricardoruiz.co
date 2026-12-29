@@ -550,19 +550,25 @@ etapa() {
   # buena tiene menos de 20 h, se salta.
   CORTE_RAW="$REPO/Bases de datos/leyes-senado/control/raw/jurisprudencia.jsonl"
   if python3 -c 'import os,sys,time; p=sys.argv[1]; sys.exit(0 if not os.path.exists(p) or time.time()-os.path.getmtime(p) > 20*3600 else 1)' "$CORTE_RAW"; then
-    etapa --nombre control_fetch --timeout 1800 \
+    etapa --nombre control_fetch --timeout 1800 --rc-aviso 75 \
           --desc "Corte Constitucional · 51 consultas de la relatoría" \
           -- python3 tools/caudal/control/harvest_jurisprudencia.py fetch --workers 4 --refrescar
-    etapa --nombre control_build --timeout 600 \
-          --desc "control.jsonl + control-stats.json" \
-          -- python3 tools/caudal/control/harvest_jurisprudencia.py build
-    if [ $? -eq 0 ]; then
+    rc_ctl=$?
+    if [ $rc_ctl -eq 0 ]; then
+      etapa --nombre control_build --timeout 600 \
+            --desc "control.jsonl + control-stats.json" \
+            -- python3 tools/caudal/control/harvest_jurisprudencia.py build
+      rc_ctl=$?
+    else
+      etapa --nombre control_build --omitida "la Corte no respondió (rc=$rc_ctl): queda la cosecha anterior"
+    fi
+    if [ $rc_ctl -eq 0 ]; then
       CTL="$REPO/Bases de datos/leyes-senado/control/dist/s3"
       etapa --nombre control_upload --timeout 600 \
             --desc "Corte Constitucional → S3 (si no trae menos que lo publicado)" \
             -- bash -c 'python3 tools/caudal/salud/piso.py --local "$1/control-stats.json" --s3 s3://caudal-legislativo/metadata/control-stats.json --campo total && aws s3 cp "$1/control.jsonl" s3://caudal-legislativo/metadata/control.jsonl --content-type application/json && aws s3 cp "$1/control-stats.json" s3://caudal-legislativo/metadata/control-stats.json --content-type application/json' _ "$CTL"
     else
-      etapa --nombre control_upload --omitida "el build de la Corte falló: queda el de la corrida anterior"
+      etapa --nombre control_upload --omitida "no hay cosecha nueva de la Corte (rc=$rc_ctl): en S3 queda la anterior"
     fi
   fi
 
