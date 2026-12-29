@@ -12,6 +12,23 @@
   <link rel="stylesheet" href="legislativo-claro.css?v=1" />
 <link rel="stylesheet" href="barra-rr.css?v=11">
 <link rel="stylesheet" href="claro-rr.css?v=1">
+<style>
+  /* «En el Congreso»: lo que el congresista ha firmado y las ponencias que lleva (ficha gratuita) */
+  .fc-cg-com{font-size:.86rem;color:var(--white);line-height:1.5}
+  .fc-cg-com small{display:block;font-size:.7rem;color:var(--gray)}
+  .fc-cg-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.75rem 0 .2rem}
+  .fc-cg-num{border:1px solid var(--card-border);padding:.55rem .65rem;animation:fcCgSube .5s cubic-bezier(.22,1,.36,1) both}
+  .fc-cg-num:nth-child(2){animation-delay:.06s}.fc-cg-num:nth-child(3){animation-delay:.12s}
+  .fc-cg-num b{display:block;font-family:var(--hn);font-weight:800;font-size:1.5rem;line-height:1.05;color:var(--white)}
+  .fc-cg-num span{font-size:.7rem;color:var(--gray)}
+  .fc-cg-pry{padding:.55rem 0;border-top:1px solid var(--card-border);font-size:.8rem;line-height:1.5;color:var(--white)}
+  .fc-cg-pry small{display:block;font-size:.68rem;letter-spacing:.04em;color:var(--gray)}
+  .fc-cg-pry small b{color:var(--blue);font-weight:600}
+  .fc-cg-btn{display:inline-block;margin-top:.9rem;font-family:var(--hn);font-weight:700;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--blue);padding:.65rem 1.1rem;text-decoration:none;cursor:none;transition:background .2s,transform .25s cubic-bezier(.22,1,.36,1)}
+  .fc-cg-btn:hover{background:#1632a8;transform:translateY(-1px)}
+  @keyframes fcCgSube{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media(prefers-reduced-motion:reduce){.fc-cg-num{animation:none}}
+</style>
 </head>
 <body class="rr-claro"><!-- tema-claro v1 -->
   <div class="bg-layer"></div>
@@ -275,8 +292,11 @@
       </div>
       <div class="md-sec">Su votación</div>
       <div id="fc-hist"><div class="fc-load">Buscando su historial electoral <span class="dots"><span></span><span></span><span></span></span></div></div>
-      <div id="fc-cta"></div>`);
+      <div id="fc-cta"></div>
+      <div class="md-sec">En el Congreso</div>
+      <div id="fc-cong"><div class="fc-load">Buscando sus proyectos y ponencias <span class="dots"><span></span><span></span><span></span></span></div></div>`);
     llenarFicha(e,my);
+    llenarCongreso(e,my);
   }
   async function llenarFicha(e,my){
     let hits=[];
@@ -308,6 +328,44 @@
         ?`Su mayor votación fue en <b>${esc(top.dep)}</b> (${fmt(top.depVotos)} votos)${top.mun?`, y dentro de ese territorio en <b>${esc(top.mun)}</b> (${fmt(top.munVotos)} votos)`:''}.`
         :'';
     });
+  }
+
+  /* ── «En el Congreso»: comisión, firmas y ponencias ──────────────
+     Sale de POST /caudal/congresistas del worker, que a quien no tiene acceso a
+     Caudal le entrega el recorte: comisión, conteos y los tres proyectos más
+     recientes. La ficha entera (cada firma, votos y citaciones) vive en
+     caudal-congresistas.html. Son registros oficiales del Senado y la Cámara. */
+  const _congQ=new URLSearchParams(location.search);
+  const CONG_API=(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&_congQ.get('api')||'https://rr-auth.reruizc.workers.dev')+'/caudal/congresistas';
+  const _congCache={};
+  const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+  const diaCorto=f=>{ const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(f||''); return m?`${+m[3]} ${MESES[+m[2]-1]} ${m[1]}`:''; };
+  function congFicha(nombre){
+    if(!_congCache[nombre]) _congCache[nombre]=fetch(CONG_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nombre})})
+      .then(r=>r.status===404?{ok:false,falta:true}:r.json()).catch(()=>{ delete _congCache[nombre]; return null; });
+    return _congCache[nombre];
+  }
+  async function llenarCongreso(e,my){
+    const d=await congFicha(e.nombre);
+    if(my!==_fichaSeq) return;
+    const el=document.getElementById('fc-cong');
+    if(!el||!el.isConnected) return;
+    if(!d||!d.ok){
+      el.innerHTML=`<div class="fc-terr">${d&&d.falta?'Todavía no tenemos su registro de proyectos y ponencias.':'No pudimos cargar sus proyectos y ponencias. Inténtalo de nuevo en un momento.'}</div>`;
+      return;
+    }
+    const c=d.conteo, n=(v,s,p)=>`<div class="fc-cg-num"><b>${fmt(v)}</b><span>${v===1?s:p}</span></div>`;
+    const mesa=(d.mesa||[]).length?` · ${esc(d.mesa.join(', '))}`:'';
+    const mas=[d.resto?`${fmt(d.resto)} ${d.resto===1?'proyecto más':'proyectos más'}`:'', d.votos.disponible?`${fmt(d.votos.n)} ${d.votos.n===1?'voto':'votos'} en el Senado`:'', d.citaciones?`${fmt(d.citaciones)} ${d.citaciones===1?'citación':'citaciones'}`:''].filter(Boolean);
+    el.innerHTML=`
+      <div class="fc-cg-com">${d.comision?`Comisión <b>${esc(d.comision)}</b>${mesa}`:'No aparece con comisión en el listado oficial'}
+        ${d.comision&&!/oficial/.test(d.comision_fuente||'')?`<small>Comisión según la ${esc(d.comision_fuente||'integración de julio')}; no aparece en el listado oficial consultado.</small>`:''}
+        <small>Llegó por la lista ${esc(d.lista)}. La lista electoral no es la bancada oficial.</small></div>
+      <div class="fc-cg-nums">${n(c.firma,'proyecto firmado','proyectos firmados')}${n(c.ponente,'ponencia','ponencias')}${n(c.primera,'con su primera firma','con su primera firma')}</div>
+      ${d.proyectos.length?d.proyectos.map(p=>`<div class="fc-cg-pry"><small><b>${esc(p.num)}</b> · ${esc(p.rol.join(' y '))}${p.honores?' · honores':''} · ${diaCorto(p.fecha)}</small>${esc(p.titulo)}</div>`).join('')
+        :'<div class="fc-terr">No tiene proyectos firmados ni ponencias en la legislatura 2026–2027.</div>'}
+      <div class="fc-terr">${mas.length?`En su ficha completa hay ${mas.join(', ').replace(/, ([^,]*)$/,' y $1')}. `:''}Registros del Senado y la Cámara con corte al ${diaCorto(d.corte)}. La primera firma solo se conoce en lo radicado en el Senado: la Cámara publica los firmantes en orden alfabético.</div>
+      <a class="fc-cg-btn" href="caudal-congresistas.html?c=${encodeURIComponent(d.k)}">Ver la ficha completa en Caudal</a>`;
   }
 
   /* ── init ── */

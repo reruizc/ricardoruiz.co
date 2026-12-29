@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex,nofollow" />
+<title>Congresistas, acto por acto · Caudal</title>
+<link rel="preconnect" href="https://use.typekit.net" crossorigin />
+<link rel="stylesheet" href="https://use.typekit.net/mfr3kmf.css" />
+<link href="caudal-base.css?v=20261224g" rel="stylesheet" />
+<link rel="stylesheet" href="caudal-ui.css?v=20261224b" />
+<style>
+/* Todo cuelga de #cong: el chasis (caudal-base.css) usa nombres parecidos (.chip, .fila) y no se pisa. */
+#view-congresistas{max-width:1240px;margin:0 auto}
+#cong{--grafito:#424242;--menta:#1ffce3;--verde:#008074;--tinta:#262626;--gris:#686868;--linea:#e2dfd8;--aviso:#9a6a00;--ease:cubic-bezier(.22,1,.36,1);
+  font-size:19px;line-height:1.5;color:var(--tinta);padding:1.2rem 0 4rem}
+#cong,#cong *{box-sizing:border-box}
+@keyframes cg-sube{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+#cong button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left;padding:0}
+#cong :focus-visible{outline:3px solid var(--verde);outline-offset:3px;border-radius:6px}
+#cong h1{font-size:clamp(36px,5vw,62px);line-height:1.04;letter-spacing:-.045em;font-weight:500;margin:0 0 18px;max-width:18ch}
+#cong h2{font-size:clamp(26px,2.8vw,34px);line-height:1.14;letter-spacing:-.03em;font-weight:500;margin:0 0 6px}
+#cong h3{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:38px 0 4px}
+#cong .lead{font-size:22px;line-height:1.45;color:#4a4a4a;max-width:62ch;margin:0}
+#cong .lead b{color:var(--tinta);font-weight:600}
+#cong .sub{color:var(--gris);font-size:17px;margin:0 0 14px;max-width:66ch}
+#cong .estado{font-size:1.15rem;color:#4a4a4a;padding:3rem 0}
+
+#cong .filtros{position:sticky;top:46px;z-index:4;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:44px 0 0;padding:12px 14px;border-radius:22px;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#cong .filtros input,#cong .filtros select{font:inherit;font-size:18px;color:var(--tinta);background:#fff;border:1px solid #cfcbc2;border-radius:99px;padding:.55rem 1.1rem;max-width:100%;transition:border-color .2s}
+#cong .filtros input{flex:1 1 260px;min-width:0}
+#cong .filtros input:hover,#cong .filtros select:hover,#cong .filtros input:focus{border-color:var(--verde)}
+#cong .pas{border:1px solid #cfcbc2!important;border-radius:99px;padding:.5rem 1.05rem!important;background:#fff!important;font-size:17px!important;transition:background .25s,color .25s,border-color .25s,transform .25s var(--ease)}
+#cong .pas:hover{border-color:var(--verde)!important}
+#cong .pas:active{transform:scale(.96)}
+#cong .pas.on{background:var(--grafito)!important;border-color:var(--grafito)!important;color:#fff!important}
+#cong .cuenta{color:var(--gris);font-size:17px;margin:6px 0 14px}
+
+#cong .lista{display:grid;gap:10px}
+#cong .fila{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px 24px;align-items:center;width:100%;border:1px solid var(--linea)!important;border-radius:16px;background:#fff!important;padding:18px 22px!important;
+  transition:transform .4s var(--ease),border-color .25s,box-shadow .4s;opacity:0;animation:cg-sube .55s var(--ease) forwards}
+#cong .fila:hover{transform:translateY(-2px);border-color:var(--verde)!important;box-shadow:0 14px 32px -22px rgba(0,80,72,.5)}
+#cong .fila b{display:block;font-size:21px;font-weight:600;letter-spacing:-.01em}
+#cong .fila small{display:block;color:var(--gris);font-size:16.5px;margin-top:2px}
+#cong .nums{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:flex-end;font-size:16.5px;color:var(--gris)}
+#cong .nums span b{display:inline;font-size:19px;color:var(--tinta);font-weight:600;margin-right:4px}
+#cong .mas{margin:18px auto 0;display:block;border:1px solid #cfcbc2!important;border-radius:99px;padding:.6rem 1.4rem!important;background:#fff!important}
+#cong .mas:hover{border-color:var(--verde)!important}
+
+#cong .notas{margin-top:70px;border-top:1px solid var(--linea);padding-top:26px}
+#cong .notas ul{margin:10px 0 0;padding-left:1.1em;color:#4a4a4a;font-size:17px;max-width:78ch}
+#cong .notas li{margin:0 0 8px}
+
+/* la ficha vive dentro de <main>: al abrirse, main pasa por encima de la barra */
+body.cg-abierto #app{position:relative;z-index:500}
+body.cg-abierto{overflow:hidden}
+#cong .velo{position:fixed;inset:0;background:rgba(38,38,38,.46);opacity:0;pointer-events:none;transition:opacity .35s;z-index:10}
+#cong .velo.on{opacity:1;pointer-events:auto}
+#cong .hoja{position:fixed;top:0;right:0;height:100%;width:min(760px,100%);background:#fff;z-index:11;transform:translateX(102%);visibility:hidden;transition:transform .5s var(--ease),visibility .5s;overflow-y:auto;overflow-x:hidden;overflow-wrap:anywhere;padding:28px 34px 70px}
+#cong .hoja.on{transform:none;visibility:visible}
+#cong .cerrar{border:1px solid #cfcbc2!important;border-radius:99px;padding:.4rem 1rem!important;font-size:16px!important;margin-bottom:22px}
+#cong .cerrar:hover{border-color:var(--verde)!important}
+#cong .de{color:var(--gris);font-size:17px;margin:0 0 4px}
+#cong .datos{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+#cong .dato{border:1px solid var(--linea);border-radius:12px;padding:8px 14px;font-size:16.5px;color:var(--gris)}
+#cong .dato b{display:block;color:var(--tinta);font-weight:600;font-size:18px}
+#cong .avisos{background:#fbf3df;border-radius:14px;padding:14px 18px;margin:18px 0 0;font-size:17px;color:#5c4200}
+#cong .avisos p{margin:0 0 6px}#cong .avisos p:last-child{margin:0}
+#cong .cifras{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0 0}
+#cong .cifra{background:#f4f8f7;border-radius:14px;padding:14px 16px}
+#cong .cifra b{display:block;font-size:34px;line-height:1;font-weight:500;letter-spacing:-.03em}
+#cong .cifra span{font-size:15.5px;color:var(--gris)}
+#cong .pasos{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+#cong .pry{border-top:1px solid var(--linea);padding:16px 0}
+#cong .pry:first-child{border-top:0}
+#cong .pry .cab{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:16px;color:var(--gris)}
+#cong .pry .num{font-weight:600;color:var(--tinta);font-variant-numeric:tabular-nums}
+#cong .rol{border-radius:99px;padding:2px 11px;font-size:15px;font-weight:600;background:#eceae4;color:#4a4a4a}
+#cong .rol.pf{background:var(--grafito);color:var(--menta)}
+#cong .rol.po{background:#dff3f0;color:#00574f}
+#cong .rol.ho{background:#f3ead7;color:#6b4c00}
+#cong .pry p{margin:6px 0 4px;font-size:18px;line-height:1.42}
+#cong .pry small{display:block;color:var(--gris);font-size:16px}
+#cong .voto{display:grid;grid-template-columns:54px 1fr;gap:4px 14px;border-top:1px solid var(--linea);padding:13px 0;font-size:17.5px}
+#cong .voto:first-child{border-top:0}
+#cong .voto i{font-style:normal;font-weight:600;border-radius:8px;text-align:center;padding:2px 0;align-self:start;background:#dff3f0;color:#00574f}
+#cong .voto i.no{background:#f6e1dc;color:#8a2c1a}
+#cong .voto i.mix{background:#eceae4;color:#4a4a4a;font-size:14px}
+#cong .voto small{color:var(--gris);font-size:16px;display:block}
+#cong .muro{margin:26px 0 0;border-radius:18px;background:var(--grafito);color:#fff;padding:26px 28px}
+#cong .muro b{display:block;font-size:23px;font-weight:500;letter-spacing:-.02em;margin-bottom:6px}
+#cong .muro p{margin:0 0 16px;color:#dcdcdc;font-size:17.5px}
+#cong .muro a{display:inline-block;background:var(--menta);color:#1d1d1d;font-weight:600;border-radius:99px;padding:.55rem 1.3rem;text-decoration:none;transition:transform .25s var(--ease),filter .2s}
+#cong .muro a:hover{filter:brightness(1.06);transform:translateY(-1px)}
+#cong .vacio{color:var(--gris);font-size:17.5px;margin:8px 0 0}
+@media(max-width:900px){
+  #cong .filtros{position:static}
+  #cong .fila{grid-template-columns:1fr}
+  #cong .nums{justify-content:flex-start}
+  #cong .cifras{grid-template-columns:repeat(2,1fr)}
+  #cong .hoja{padding:22px 20px 60px}
+}
+@media(prefers-reduced-motion:reduce){#cong .fila{animation:none;opacity:1}#cong .hoja,#cong .velo{transition:none}}
+</style>
+</head>
+<body class="caudal-app">
+  <a class="skip-link" href="#app">Saltar al contenido</a>
+  <div class="cur" id="cur"></div><div class="cur-ring" id="curRing"></div>
+
+  <div class="gate" id="gate">
+    <div class="gate-text">Verificando acceso</div>
+    <div class="gate-bar"></div>
+  </div>
+
+  <nav id="topNav" hidden>
+    <div class="e-nav-left">
+      <span class="priv-badge">Privado</span>
+      <button class="e-btn-logout" id="navLogout" type="button">Salir</button>
+    </div>
+    <div class="cobrand-cluster">
+      <a class="cobrand-link" href="caudal.html" aria-label="Inicio de Caudal"><img class="cobrand" src="imagenes/marca/caudal-logo-papel.png" width="623" height="161" alt="Caudal · Cauce" /></a>
+      <div class="poweredby">
+        <span class="pb-txt">powered by</span>
+        <a href="index.html" class="logo-link">
+          <svg class="logo-bars rr-simbolo" viewBox="0 0 22 24" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M3 3V21"/><path d="M11 3V14"/><path d="M19 3V7"/><path class="rr-alt" d="M19 17V21"/></svg>
+          <span class="logo-text">Ricardo Ruiz</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="wrap" id="app" tabindex="-1" hidden>
+    <div id="view-congresistas">
+      <a class="pill-back" href="caudal-mi.html">Volver a Mi Caudal</a>
+      <div id="cong"><p class="estado" id="cg-estado" role="status">Cargando los congresistas…</p></div>
+    </div>
+    <div class="foot">
+      Caudal · una alianza entre <a href="index.html">RicardoRuiz.co</a> (tecnología y automatización) y <a href="https://cauce.co/" target="_blank" rel="noopener">Cauce</a> (asesoría en asuntos públicos y regulatorios).<br />
+      Datos de los registros oficiales del Congreso. El criterio experto es del analista.
+    </div>
+  </main>
+
+<script src="caudal-comun.js?v=20261223f"></script>
+<script>window.CAUDAL_VISTA_INICIAL='congresistas';</script>
+<script src="caudal-base.js?v=20261224d"></script>
+<script>
+/* Congresistas, acto por acto · qué firmó, qué ponencias lleva, cómo votó y a quién citó cada uno.
+   Los datos salen de POST /caudal/congresistas (worker rr-auth): el índice es abierto y la ficha
+   llega entera solo con acceso a Caudal; sin acceso llega el recorte y eso se pinta.
+   Solo hechos de los registros oficiales. Los temas de cada congresista se suman cuando termine
+   su revisión. En localhost se puede apuntar a otro worker con ?api=<url>. */
+(function(){
+'use strict';
+window.initHome=window.initHome||function(){}; window.loadStats=window.loadStats||function(){}; reveal();
+const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname), Q=new URLSearchParams(location.search);
+const API=LOCAL&&Q.get('api')?Q.get('api'):'https://rr-auth.reruizc.workers.dev';
+const R=document.getElementById('cong');
+const $=s=>R.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fold=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const dia=f=>{ const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(f||''); return m?`${+m[3]} ${MES[+m[2]-1]} ${m[1]}`:''; };
+const pl=(n,s,p)=>`${n} ${n===1?s:p}`;
+const CAM={S:'Senado',C:'Cámara'};
+let I=null, est={q:'',c:'',com:'',l:'',orden:'n',ver:60}, turno=0, volver=null, ficha=null, filtro='todos';
+
+async function pide(cuerpo){
+  const tk=localStorage.getItem('rr-token'), acc=(Q.get('acceso')||'').trim();
+  const r=await fetch(API+'/caudal/congresistas',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},tk?{Authorization:'Bearer '+tk}:{}),
+    body:JSON.stringify(Object.assign({},cuerpo,acc?{_guest:acc}:{}))});
+  if(r.status===404||r.status===503) return null;
+  const d=await r.json(); if(!r.ok||!d.ok) throw new Error(d.detalle||''); return d;
+}
+const avisa=t=>{ R.innerHTML='<p class="estado" role="status"></p>'; R.firstChild.textContent=t; };
+
+/* ── la lista ── */
+function filtrados(){
+  const q=fold(est.q.trim());
+  const a=I.lista.filter(x=>(!est.c||x.c===est.c)&&(!est.com||x.com===est.com)&&(!est.l||x.l===est.l)&&(!q||fold(x.n+' '+x.l+' '+(x.com||'')).includes(q)));
+  const k={f:'f',p:'p',pf:'pf'}[est.orden];
+  return k?a.slice().sort((x,y)=>y[k]-x[k]||x.n.localeCompare(y.n,'es')):a;
+}
+function pintaLista(){
+  const a=filtrados(), ver=a.slice(0,est.ver);
+  $('#cg-cuenta').textContent=a.length===I.n?`${I.n} congresistas`:`${a.length} de ${I.n} congresistas`;
+  $('#cg-lista').innerHTML=ver.map((x,i)=>`<button class="fila" data-k="${esc(x.k)}" style="animation-delay:${Math.min(i,14)*25}ms">
+      <span><b>${esc(x.n)}</b><small>${CAM[x.c]} · ${x.com?'Comisión '+esc(x.com):'Sin comisión en el listado'} · Lista ${esc(x.l)}</small></span>
+      <span class="nums"><span><b>${x.f}</b>${x.f===1?'firma':'firmas'}</span><span><b>${x.p}</b>${x.p===1?'ponencia':'ponencias'}</span>${x.c==='S'?`<span><b>${x.v}</b>votos</span>`:''}${x.ci?`<span><b>${x.ci}</b>${x.ci===1?'citación':'citaciones'}</span>`:''}</span>
+    </button>`).join('')||'<p class="vacio">Ningún congresista coincide con esa búsqueda.</p>';
+  $('#cg-mas').hidden=a.length<=est.ver;
+}
+function pintaPagina(){
+  const coms=[...new Set(I.lista.map(x=>x.com).filter(Boolean))], ls=[...new Set(I.lista.map(x=>x.l))].sort((a,b)=>a.localeCompare(b,'es'));
+  const ORD=['Primera','Segunda','Tercera','Cuarta','Quinta','Sexta','Séptima']; coms.sort((a,b)=>ORD.indexOf(a)-ORD.indexOf(b));
+  R.innerHTML=`<h1>Congresistas, acto por acto</h1>
+  <p class="lead">Qué ha firmado, qué ponencias lleva, cómo ha votado y a quién ha citado cada uno de los <b>${I.n} congresistas</b>, sobre <b>${I.proyectos} proyectos</b> de la legislatura ${esc(I.legislatura)}. Registros oficiales con corte al ${dia(I.corte)}.</p>
+  <div class="filtros" id="cg-filtros">
+    <input id="cg-q" type="search" placeholder="Buscar por nombre, lista o comisión" aria-label="Buscar congresista" />
+    <button class="pas on" data-c="">Todos</button><button class="pas" data-c="S">Senado</button><button class="pas" data-c="C">Cámara</button>
+    <select id="cg-com" aria-label="Comisión"><option value="">Todas las comisiones</option>${coms.map(c=>`<option value="${esc(c)}">Comisión ${esc(c)}</option>`).join('')}</select>
+    <select id="cg-l" aria-label="Lista electoral"><option value="">Todas las listas</option>${ls.map(l=>`<option>${esc(l)}</option>`).join('')}</select>
+    <select id="cg-orden" aria-label="Orden"><option value="n">Por nombre</option><option value="f">Más firmas</option><option value="pf">Más primeras firmas</option><option value="p">Más ponencias</option></select>
+  </div>
+  <p class="cuenta" id="cg-cuenta" role="status"></p>
+  <div class="lista" id="cg-lista"></div>
+  <button class="mas" id="cg-mas" hidden>Mostrar más</button>
+  <div class="notas"><h2>Cómo leer estos datos</h2><ul>
+    <li>Son actos públicos tomados de los registros del Senado y de la Cámara. No dicen qué piensa nadie: dicen qué firmó, qué ponencia lleva y cómo votó.</li>
+    <li>«Lista» es la lista electoral por la que llegó al Congreso. No es la bancada oficial.</li>
+    <li>La primera firma solo se afirma en proyectos radicados en el Senado o con un único autor (${I.primera_conocida} de ${I.proyectos}). La Cámara publica los firmantes en orden alfabético, así que ahí no se sabe quién firmó primero.</li>
+    <li>Una ponencia asignada no dice si el ponente está a favor o en contra.</li>
+    <li>Los votos son del Senado, ${I.votos.asuntos} asuntos entre el ${dia(I.votos.desde)} y el ${dia(I.votos.hasta)}, una fila por asunto. Cuando el asunto es un proyecto, el registro no dice qué se votaba (un impedimento, el articulado o el proyecto completo). La Cámara no ha publicado voto nominal de esta legislatura.</li>
+    <li>Las citaciones son las ${I.citaciones.citaciones} agendadas desde el 20 de julio; ${I.citaciones.con_citante} traen el nombre de quien cita.</li>
+    <li>Antes de pedir una reunión con base en esta ficha, confirma el dato en la fuente oficial.</li>
+    <li>Los temas de cada congresista se suman cuando termine su revisión.</li>
+  </ul></div>
+  <div class="velo" id="cg-velo"></div>
+  <aside class="hoja" id="cg-hoja" role="dialog" aria-modal="true" aria-label="Ficha del congresista"></aside>`;
+  pintaLista();
+}
+
+/* ── la ficha ── */
+const ROL={'primera firma':'pf','ponente':'po','firma':''};
+function comoFirma(p){
+  const t=[];
+  if(p.rol.includes('primera firma')) t.push(p.firmantes===1&&!p.mas?'Único autor':`Primera de ${p.firmantes} firmas`+(p.mas?' y otras sin nombrar':''));
+  else if(p.rol.includes('firma')) t.push(p.gobierno?`Lo radica el Gobierno; firma como coautor junto con ${pl(p.firmantes-1,'persona más','personas más')}`
+    :p.firmantes===1?'Única firma con nombre en el registro'+(p.mas?'; hay otras sin nombrar':'')
+    :`Junto con ${pl(p.firmantes-1,'firmante más','firmantes más')}`+(p.mas?' y otras firmas sin nombrar':'')+(p.orden?' · la Cámara no publica el orden de firma':''));
+  if(p.rol.includes('ponente')) t.push(p.ponentes<=1?'Ponente único':`Uno de ${p.ponentes} ponentes`);
+  return t.join(' · ');
+}
+function unProyecto(p,completo){
+  const chips=p.rol.map(r=>`<span class="rol ${ROL[r]}">${r[0].toUpperCase()+r.slice(1)}</span>`).join('')+(p.honores?'<span class="rol ho">Honores</span>':'')+(p.acto?'<span class="rol">Acto legislativo</span>':'');
+  return `<div class="pry"><div class="cab"><span class="num">${esc(p.num)}</span>${chips}<span>${dia(p.fecha)}</span></div>
+    <p>${esc(p.titulo)}</p>${completo?`<small>${esc(comoFirma(p))}</small><small>${[p.com?'Comisión '+esc(p.com):'',esc(p.estado||'')].filter(Boolean).join(' · ')}</small>`:''}</div>`;
+}
+const FILTROS=[['todos','Todos',()=>true],['pf','Primera firma',p=>p.rol.includes('primera firma')],['po','Ponencias',p=>p.rol.includes('ponente')],
+  ['fi','Firmas compartidas',p=>p.rol.includes('firma')],['ho','Honores',p=>p.honores]];
+function pintaProyectos(){
+  const d=ficha, f=FILTROS.find(x=>x[0]===filtro)||FILTROS[0], a=d.proyectos.filter(f[2]);
+  $('#cg-pasos').innerHTML=FILTROS.map(([id,t,fn])=>{ const n=d.proyectos.filter(fn).length; return n||id==='todos'?`<button class="pas ${id===filtro?'on':''}" data-f="${id}">${t} · ${n}</button>`:''; }).join('');
+  $('#cg-pry').innerHTML=a.map(p=>unProyecto(p,true)).join('')||'<p class="vacio">No tiene proyectos en este grupo.</p>';
+}
+function pintaFicha(d){
+  ficha=d; filtro='todos';
+  const c=d.conteo, H=$('#cg-hoja');
+  const cab=`<button class="cerrar">Cerrar</button>
+    <p class="de">${esc(d.camara)} · ${esc(d.circ||'')}</p><h2>${esc(d.nombre)}</h2>
+    <div class="datos">
+      <div class="dato">Comisión<b>${d.comision?esc(d.comision):'No aparece en el listado'}</b>${d.comision_fuente?esc(d.comision_fuente):''}</div>
+      <div class="dato">Lista electoral<b>${esc(d.lista)}</b>no es la bancada oficial</div>
+      ${(d.mesa||[]).map(m=>`<div class="dato">Mesa directiva<b>${esc(m)}</b>de su comisión</div>`).join('')}
+    </div>
+    ${d.avisos&&d.avisos.length?`<div class="avisos">${d.avisos.map(a=>`<p>${esc(a)}</p>`).join('')}</div>`:''}
+    <div class="cifras">
+      <div class="cifra"><b>${c.firma}</b><span>${c.firma===1?'proyecto firmado':'proyectos firmados'}</span></div>
+      <div class="cifra"><b>${c.primera}</b><span>con su primera firma</span></div>
+      <div class="cifra"><b>${c.ponente}</b><span>${c.ponente===1?'ponencia':'ponencias'}</span></div>
+      <div class="cifra"><b>${c.honores}</b><span>de honores</span></div>
+    </div>`;
+  if(!d.acceso){
+    const falta=[d.resto?pl(d.resto,'proyecto','proyectos'):'', d.votos.disponible?pl(d.votos.n,'voto en el Senado','votos en el Senado'):'', d.citaciones?pl(d.citaciones,'citación','citaciones'):''].filter(Boolean);
+    H.innerHTML=cab+`<h3>Lo más reciente</h3><div>${d.proyectos.map(p=>unProyecto(p,false)).join('')||'<p class="vacio">No tiene proyectos firmados ni ponencias en esta legislatura.</p>'}</div>
+      <div class="muro"><b>${falta.length?(/^1 /.test(falta[0])&&falta.length===1?'Falta ':'Faltan ')+falta.join(', ').replace(/, ([^,]*)$/,' y $1'):'La ficha completa va con acceso'}</b>
+      <p>Con acceso a Caudal ves todos sus proyectos con el detalle de cada firma, sus ponencias, sus votos y sus citaciones.</p>
+      <a href="caudal-pricing.html?comprar=1">Conseguir acceso</a></div>
+      <p class="vacio">Registros oficiales con corte al ${dia(d.corte)}.</p>`;
+  } else {
+    const v=d.votos;
+    H.innerHTML=cab+`<h3>Proyectos · ${d.proyectos.length}</h3><div class="pasos" id="cg-pasos"></div><div id="cg-pry"></div>
+      <h3>Votos en el Senado${v.disponible?' · '+v.n:''}</h3>
+      ${v.disponible?`<p class="sub">Una fila por asunto. Cuando el asunto es un proyecto, el registro no dice qué se votaba (un impedimento, el articulado o el proyecto completo) ni permite fijar la fecha del voto.</p><div>${v.lista.map(x=>{
+        const cl=x.voto==='No'?'no':x.voto==='Sí'?'':'mix';
+        return `<div class="voto"><i class="${cl}">${esc(x.voto)}</i><span>${x.num?`<b>${esc(x.num)}</b> · `:''}${esc(x.titulo)}<small>${x.si} sí · ${x.no} no${x.dividida?' · votación dividida':''}</small></span></div>`; }).join('')}</div>`
+        :`<p class="vacio">${esc(v.nota||'No aparece en las votaciones nominales publicadas por el Senado.')}</p>`}
+      <h3>Citaciones · ${d.citaciones.length}</h3>
+      ${d.citaciones.length?d.citaciones.map(x=>`<div class="pry"><div class="cab"><span class="num">${esc(x.donde)}</span><span>${x.fechas.map(dia).join(' · ')}</span></div>
+        ${x.asunto?`<p>${esc(x.asunto)}</p>`:''}<small>Citados: ${esc(x.citados.join('; '))||'sin nombres en la agenda'}</small></div>`).join('')
+        :'<p class="vacio">No figura como citante en las citaciones agendadas desde el 20 de julio.</p>'}
+      <p class="vacio" style="margin-top:34px">Registros oficiales con corte al ${dia(d.corte)}; listados de comisiones y votos consultados el ${dia(d.fuentes)}. Confirma en la fuente antes de usarlo.</p>`;
+    pintaProyectos();
+  }
+  H.scrollTop=0; H.classList.add('on'); $('#cg-velo').classList.add('on'); document.body.classList.add('cg-abierto');
+  $('#cg-hoja .cerrar').focus({preventScroll:true});
+}
+async function abre(k,desde){
+  const yo=++turno; volver=desde||null;
+  const u=new URL(location.href); u.searchParams.set('c',k); history.replaceState(null,'',u);
+  let d;
+  try{ d=await pide({k}); }catch(e){ d=undefined; }
+  if(yo!==turno) return;
+  if(!d){ const H=$('#cg-hoja'); H.innerHTML=`<button class="cerrar">Cerrar</button><p class="estado">${d===null?'No encontramos la ficha de ese congresista.':'No pudimos cargar la ficha. Revisa tu conexión e inténtalo de nuevo.'}</p>`;
+    H.classList.add('on'); $('#cg-velo').classList.add('on'); document.body.classList.add('cg-abierto'); return; }
+  pintaFicha(d);
+}
+function cierra(){
+  turno++; $('#cg-hoja').classList.remove('on'); $('#cg-velo').classList.remove('on'); document.body.classList.remove('cg-abierto');
+  const u=new URL(location.href); u.searchParams.delete('c'); history.replaceState(null,'',u);
+  if(volver&&volver.isConnected) volver.focus({preventScroll:true});
+}
+
+R.addEventListener('click',e=>{
+  if(e.target.id==='cg-velo') return cierra();
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.classList.contains('cerrar')) return cierra();
+  if(b.id==='cg-mas'){ est.ver+=60; return pintaLista(); }
+  if(b.dataset.k) return abre(b.dataset.k,b);
+  if(b.dataset.f){ filtro=b.dataset.f; return pintaProyectos(); }
+  if('c' in b.dataset){ est.c=b.dataset.c; est.ver=60; R.querySelectorAll('#cg-filtros .pas').forEach(x=>x.classList.toggle('on',x===b)); return pintaLista(); }
+});
+R.addEventListener('input',e=>{ if(e.target.id==='cg-q'){ est.q=e.target.value; est.ver=60; pintaLista(); } });
+R.addEventListener('change',e=>{ const m={'cg-com':'com','cg-l':'l','cg-orden':'orden'}[e.target.id]; if(m){ est[m]=e.target.value; est.ver=60; pintaLista(); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.body.classList.contains('cg-abierto')) cierra(); });
+
+(async()=>{
+  try{ I=await pide({}); }catch(e){ return avisa(e instanceof TypeError||e instanceof SyntaxError||!e.message?'No pudimos cargar los congresistas. Revisa tu conexión y recarga la página.':e.message); }
+  if(!I) return avisa('Esta vista está en preparación.');
+  pintaPagina();
+  const c=(Q.get('c')||'').trim(); if(c) abre(c,null);
+})();
+})();
+</script>
+</body>
+</html>
