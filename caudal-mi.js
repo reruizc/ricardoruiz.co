@@ -527,7 +527,7 @@ async function hoyToca(box,pide,vale,radar){
     box.innerHTML='<h3 class="toca-t">Lo que afecta a tu empresa o sector</h3>'+['alto','medio','bajo'].map(n=>{
       const xs=G[n]; if(!xs.length) return '';
       const l=xs.filter(x=>x.xs), pl=xs.filter(x=>!x.xs), prop=pl.filter(x=>!x.g).length, c=Math.min(3,prop||3), k=n+'pl';
-      return `<h4 class="toca-n ${n}">${CAB[n][0]}<span>${n==='bajo'&&hoy>'2026-12-16'&&hoy<VUELVE?'En trámite. El Congreso vuelve el 16 de febrero':CAB[n][1]}</span></h4><div class="sig-list">${l.map(tLey).join('')}${(V[k]?pl:pl.slice(0,c)).map(x=>tPl(x,n)).join('')}</div>`
+      return `<h4 class="toca-n ${n}">${CAB[n][0]}<span>${n==='bajo'&&hoy>'2026-12-16'&&hoy<VUELVE?'En trámite. El Congreso vuelve el 16 de febrero':n==='medio'&&l.length?(pl.length?'Ya se aplica o está a un paso de ser ley':'Ya se aplica'):CAB[n][1]}</span></h4><div class="sig-list">${l.map(tLey).join('')}${(V[k]?pl:pl.slice(0,c)).map(x=>tPl(x,n)).join('')}</div>`
         +(pl.length>c?mas(k,0,pl.slice(c).every(x=>x.g)?`Los ${pl.length-c} que le tocan a cualquier empresa`:`Ver ${pl.length-c} más`,'Ver menos'):''); }).join('');
     box.querySelectorAll('.sig-title a').forEach(a=>a.addEventListener('click',ctxGuardar));
     box.querySelectorAll('[data-toca]').forEach(b=>b.onclick=()=>{ const q=b.dataset.toca; V[q]=!V[q]; pintar(); box.querySelector(`[data-toca="${q}"]`)?.focus({preventScroll:true}); });
