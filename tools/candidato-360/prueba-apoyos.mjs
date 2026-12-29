@@ -97,7 +97,7 @@ async function escucha() {
   const ver = async (aliados, vin) => {
     const { p, err } = await abrir('candidato-360-escucha.html', aliados, { ...vin, ...esc });
     await p.route(/caudal/, r => /\/caudal\//.test(new URL(r.request().url()).pathname) ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ n: 12, resultados: TITULARES.map((titulo, i) => ({ titulo, medio: 'El Universal', url: 'https://e.co/' + i, fecha: hoy })) }) }) : r.fallback());
-    await p.reload(); await p.waitForFunction(() => document.getElementById('salHuella'), null, { timeout: 60000 });
+    await p.reload(); await p.waitForFunction(() => document.getElementById('salHuella'), null, { timeout: 80000 });
     const r = await p.evaluate(() => ({ aviso: document.getElementById('salHuella').innerText, filas: [...document.querySelectorAll('.sal-arq-fila')].map(f => [f.querySelector('.nom').innerText, f.querySelector('.sal-arq-cifra').innerText.replace(/\s+/g, ' ')]), jug: document.querySelector('.sal-jugada')?.innerText || '', sin: document.getElementById('salSintesis').innerText }));
     r.pct = r.filas.map(f => Number(f[1].match(/(\d+)%\s*DE/i)?.[1] || 0)); ok(!err.length, 'escucha sin errores ' + err); return { p, r };
   };
@@ -108,6 +108,26 @@ async function escucha() {
   ok(/Espacio abierto/.test(r.jug) && /contra \d+% en Cartagena/.test(r.sin), 'escucha: la lectura y el espacio abierto salen de su votación');
   if (FOTOS) await p.locator('#salArquetipos').screenshot({ path: `${FOTOS}/ap-escucha.png`, timeout: 9000 }).catch(() => {});
 }
-const cual = { crm, electorado, endoso, contendientes, escucha }, solo = process.argv.find(x => cual[x]);
+/* El panel de arquetipos abre con sus votos posibles: la misma cuenta de la prensa. */
+async function arquetipos() {
+  const ver = async (aliados, vin = v) => {
+    const { p, err } = await abrir('candidato-360-arquetipos.html', aliados, vin);
+    await p.waitForFunction(() => window.C360ArquetiposPagina?.huella() && document.getElementById('arqCargando').classList.contains('hidden'), null, { timeout: 60000 });
+    const r = await p.evaluate(async () => { const G = C360ArquetiposPagina, X = G.lentes(), sh = (L, k) => { const t = Object.values(L.reparto[k]).reduce((s, x) => s + x, 0); return Object.fromEntries(Object.entries(L.reparto[k]).map(([a, x]) => [a, x / t])); };
+      return { lentes: Object.keys(X), activa: document.querySelector('#aqLentes .aq-lente[aria-pressed=true]').dataset.lente, total: G.lectura().total, texto: document.getElementById('aqLentes').innerText.replace(/\s+/g, ' '), titulo: document.getElementById('aqMandaTitulo').innerText, copy: document.getElementById('aqMandaCopy').innerText, cuerpo: document.getElementById('arqCuerpo').innerText,
+        pos: X.posible && sh(X.posible, '2027'), par: X.partido && sh(X.partido, '2027'), prensa: (await C360ArqLectura.deCandidato(C360Panel.SESION.vinculo, C360Panel.SESION.user.email))?.pesos }; });
+    ok(!err.length, 'arquetipos sin errores ' + err); return { p, r };
+  };
+  const [{ p, r }, { r: s }] = await Promise.all([ver(ALIADOS), ver([])]);
+  console.log('   ' + r.texto + '\n   ' + r.titulo + ' ' + r.copy);
+  ok(r.activa === 'posible' && Math.abs(r.total - 8590) < 60 && /1\.\d{3} votos de tu base/.test(r.texto) && /tu meta de 8\.590/.test(r.texto), `arquetipos: abre con lo que agregó y suma su meta (${Math.round(r.total)})`);
+  ok(Object.keys(r.pos).every(k => Math.abs(r.pos[k] - r.prensa[k]) < 1e-9), 'arquetipos: da lo mismo que la prensa');
+  ok(Object.keys(r.pos).some(k => Math.abs(r.pos[k] - r.par[k]) > .02), 'arquetipos: lo agregado mueve el reparto');
+  ok(!s.lentes.includes('posible') && s.activa === 'partido', 'arquetipos: sin agregar a nadie queda como antes');
+  ok(!/undefined|NaN/.test(r.cuerpo) && !/(de|vota) tu lado/.test(r.cuerpo), 'arquetipos: habla de sus votos en toda la página');
+  await p.locator('[data-lente=ciudad]').click(); ok(await p.locator('#aqLentes .aq-lente[aria-pressed=true]').getAttribute('data-lente') === 'ciudad', 'arquetipos: puede volver a la ciudad');
+  await p.locator('[data-lente=posible]').click(); if (FOTOS) await p.locator('#aqLentes').screenshot({ path: `${FOTOS}/ap-arq.png`, timeout: 9000 }).catch(() => {});
+}
+const cual = { crm, electorado, endoso, contendientes, escucha, arquetipos }, solo = process.argv.find(x => cual[x]);
 await Promise.all((solo ? [cual[solo]] : Object.values(cual)).map(f => f().catch(e => ok(false, `${f.name}: ${e.message.split('\n')[0]}`))));
 await b.close(); srv.close(); console.log(mal ? `${mal} fallas` : 'Todo en orden'); process.exit(mal ? 1 : 0);

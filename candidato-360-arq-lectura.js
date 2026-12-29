@@ -489,6 +489,7 @@
     const filas = Object.entries(final).filter(([, x]) => x > 0); if (!filas.length) return null;
     let L = await leer(ciudad, filas.map(([k, x]) => ({ dep: k.slice(0, 2), mun: k.slice(2, 5), zon: k.slice(5, 7), pue: k.slice(7), v: x })), opts), LT = LC;
     if (!L.conVotos) return null;
+    const Lciudad = L;   /* sin recortar: la página de arquetipos compara contra la ciudad */
     if (c.corp === 'jal' && c.localidad) {
       const a = recortar(LC, c.localidad), b = recortar(L, c.localidad);
       if (a.total && b.total) { LT = a; L = b; }
@@ -497,7 +498,7 @@
     const shares = X => { const r = X.reparto[corte] || {}, t = Object.values(r).reduce((s, x) => s + x, 0); return t ? Object.fromEntries(Object.entries(r).map(([k, x]) => [k, x / t])) : null; };
     const pesos = shares(L), ciudadPesos = shares(LT); if (!pesos || !ciudadPesos) return null;
     return { ciudad, nombreCiudad: L.nombreCiudad, pesos, ciudadPesos, corte, lente, familia: h?.familia || '', partido: h?.partido || '', vecinas: Boolean(h?.vecinas),
-      apoyos: cuenta ? A : 0, sinMeta: A >= 1 && !cuenta, meta: ap?.meta || 0, sinBarrio: ap?.sinBarrio || 0, recorte: L.recorte || '', L, LT };
+      apoyos: cuenta ? A : 0, sinMeta: A >= 1 && !cuenta, meta: ap?.meta || 0, sinBarrio: ap?.sinBarrio || 0, recorte: L.recorte || '', L, LT, Lciudad };
   }
 
   global.C360ArqLectura = { MEDELLIN, CARTAGENA, BOGOTA, ciudadDe, codigoDe, nombreDe, modeloDe, esMedida, MUNICIPIOS_QUINDIO, municipioDeCampana, leer, principal, huella, deCandidato, afinidad, recortar, emocion, normBarrio };

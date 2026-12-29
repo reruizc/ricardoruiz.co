@@ -299,7 +299,8 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12.5px}
 <script src="data-client.js"></script>
 <script src="partidos-bloques.js?v=20261102"></script>
 <script src="candidato-360-electorado.js?v=20261229"></script>
-<script src="candidato-360-arq-lectura.js?v=20261229"></script>
+<script src="candidato-360-endoso.js?v=20261229"></script>
+<script src="candidato-360-arq-lectura.js?v=20261230"></script>
 <script src="candidato-360-arquetipos.js?v=20261229"></script>
 <script src="candidato-360-arq-modos.js?v=20261229"></script>
 <script src="candidato-360-cand.js?v=20261228d"></script><script src="candidato-360-data/prensa-local.js?v=20261229"></script><script src="candidato-360-panel.js?v=20261229"></script>
@@ -370,8 +371,14 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12.5px}
     if (h.fuente === 'familia') return h.vecinas ? `${(LABEL[h.familia] || '').toLowerCase()} y sus vecinas del espectro` : `tu familia política (${(LABEL[h.familia] || '').toLowerCase()})`;
     return P.lugar(h.partido);
   }
+  /* «Con lo que agregaste» (dic-2026): sus votos o los de su lado, repartidos en
+     su meta, más su base, sus líderes y sus aliados donde están. Es la misma
+     cuenta de la prensa y del mapa de la meta (C360ArqLectura.deCandidato). */
+  let ELIGIO = false;
+  const mia = () => LENTE === 'propio' || LENTE === 'posible';
   /* El vocabulario de cada lente: de quién son los votos que se leen. */
   function voz() {
+    if (LENTE === 'posible') return { Voto: 'Tu voto posible', votos: 'tus votos posibles', de: 'tu votación posible', unidad: H.agregado?.lente ? 'Votos de tu meta' : 'Votos que agregaste' };
     if (LENTE === 'propio') return { Voto: 'Tu voto', votos: 'tus votos', de: 'tu votación', unidad: 'Tus votos' };
     if (LENTE === 'partido') { const n = nombreHuella(); return { Voto: `El voto de ${n}`, votos: `los votos de ${n}`, de: `la votación de ${n}`, unidad: H.huella?.fuente === 'camara' ? 'Votos a Cámara 2026' : 'Votos de tu lado 2023' }; }
     return { Voto: L.nombreCiudad, votos: 'los votos de la ciudad', de: 'la ciudad', unidad: 'Votos 2023' };
@@ -387,19 +394,26 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12.5px}
   /* ── Las lentes ─────────────────────────────────────────────────────── */
   function pintarLentes() {
     const h = H.huella, op = [];
+    const g = H.agregado;
+    if (LENTES.posible) op.push(['posible', 'Con lo que agregaste', `${num(g.apoyos)} votos agregados`]);
     if (LENTES.propio) op.push(['propio', 'Tus votos', `${num(LENTES.propio.total)} votos ubicados`]);
     op.push(['partido', h?.fuente === 'familia' ? 'Tu familia política' : 'Tu partido',
       h?.fuente ? `${nombreHuella(h)}${h.fuente === 'camara' ? ' · Cámara 2026' : h.fuente === 'lista' ? ' · Concejo 2023' : ' · Concejo 2023'}` : (h ? 'sin huella en la ciudad' : 'cargando…')]);
     op.push(['ciudad', `${LC?.nombreCiudad || 'La ciudad'} entera`, 'votos de 2023 por barrio']);
-    const nota = LENTE === 'partido' && h?.fuente
+    const sinB = g?.sinBarrio >= 1 ? ` ${num(g.sinBarrio)} votos que agregaste no tienen barrio y no entran.` : '';
+    const nota = LENTE === 'posible'
+      ? (g.lente ? `<b>${num(g.apoyos)}</b> votos de tu base, tus líderes y tus aliados, en el barrio donde están: ${pct0(Math.min(1, g.apoyos / g.meta))} de tu meta de ${num(g.meta)}. El resto de la meta sigue ${g.lente === 'propio' ? 'tu votación anterior' : `la votación de ${esc(nombreHuella(h))}`}.${sinB}`
+        : `Los <b>${num(g.apoyos)}</b> votos de tu base, tus líderes y tus aliados, en el barrio donde están. Con partido o espectro y una meta en el CRM se completa con tu lado político.${sinB}`)
+      : LENTE === 'partido' && h?.fuente
       ? (h.fuente === 'lista' ? `Los votos de la lista de ${esc(P.lugar(h.partido))} al Concejo de ${esc(LC.nombreCiudad)} en 2023 (${pct0(h.share)} de los válidos), puesto por puesto.`
         : h.fuente === 'camara' ? `${esc(P.lugar(h.partido))} no tuvo lista al Concejo de ${esc(LC.nombreCiudad)} en 2023 (o no llegó al 1%), así que su huella es la de su lista a la <b>Cámara de 2026</b> en la ciudad (${pct0(h.share)} de los votos), puesto por puesto.`
         : `${h.partido ? `${esc(P.lugar(h.partido))} no tiene lista con votos en ${esc(LC.nombreCiudad)} ni en 2023 ni a Cámara en 2026, así que se lee` : 'Se lee'} con ${esc(nombreHuella(h))}: los partidos de esa familia al Concejo 2023 (${pct0(h.share)} de los válidos).`)
       : LENTE === 'ciudad' ? (bog() ? 'La ciudad entera, pesada por los votantes de 2023 de cada barrio: el terreno sobre el que compites.' : 'La ciudad entera, pesada por los votos de 2023 que el estudio le asigna a cada barrio: el terreno sobre el que compites.')
       : LENTE === 'propio' ? (qui() ? 'Tu votación, puesto por puesto.' : 'Tu votación mesa a mesa, ubicada en su barrio por el puesto de votación.') : '';
     $('aqLentes').innerHTML = `<span class="rot">Leer desde</span>` + op.map(([k, t, sub]) => `<button type="button" class="aq-lente" data-lente="${k}" aria-pressed="${LENTE === k}" ${k === 'partido' && !h?.fuente ? 'disabled' : ''}>${esc(t)}<small>${esc(sub)}</small></button>`).join('') + (nota ? `<p>${nota}</p>` : '')
+      + (g?.sinMeta ? '<p>Abre el CRM una vez para calcular tu meta: con ella se suma aquí lo que agregaste.</p>' : '')
       + (h && !h.fuente ? `<p>${h.partido || h.familia ? `No encontramos votos de ${esc(h.partido ? P.lugar(h.partido) : (LABEL[h.familia] || '').toLowerCase())} en ${esc(LC.nombreCiudad)} ni al Concejo 2023 ni a Cámara 2026.` : 'Tu campaña todavía no tiene partido ni espectro: elígelo en el CRM y aparece la lectura desde tu lado político.'}</p>` : '');
-    $('aqLentes').querySelectorAll('[data-lente]').forEach(b => b.addEventListener('click', () => { if (!b.disabled) usarLente(b.dataset.lente); }));
+    $('aqLentes').querySelectorAll('[data-lente]').forEach(b => b.addEventListener('click', () => { if (!b.disabled) { ELIGIO = true; usarLente(b.dataset.lente); } }));
   }
   function usarLente(k) {
     if (!LENTES[k]) return;
@@ -450,7 +464,7 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12.5px}
     const k = K()[0], af = A.afinidad(L, LC, k, { minimo: .05 });
     if (!af.length) { caja.classList.add('hidden'); return; }
     const [p1, p2] = af, f1 = L.ficha(p1.id), f2 = p2 && L.ficha(p2.id);
-    const nom = primerNombre(), quien = LENTE === 'propio' ? 'tu votación' : `la votación de ${nombreHuella()}`, sus = LENTE === 'propio' ? 'tus' : 'sus';
+    const nom = primerNombre(), quien = mia() ? 'tu votación' : `la votación de ${nombreHuella()}`, sus = mia() ? 'tus' : 'sus';
     const fuertes = L.filasBarrio.filter(f => f.a23 === p1.id).slice(0, 3).map(f => P.lugar(f.nombre));
     const masPesa = A.principal(L, k);
     const minus = s => String(s || '').charAt(0).toLowerCase() + String(s || '').slice(1);
@@ -464,7 +478,7 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12.5px}
       qui() ? `${esc(f1.lema)} ${esc(f1.quien || '')}` : `Es el barrio que ${esc(minus(f1.lema).replace(/\.$/, ''))}. ${esc(f1.quien || '')}`,
       fuertes.length ? `Ahí ${fuertes.length === 1 ? 'está' : 'están'} ${esc(fuertes.join(', '))}, entre ${sus} barrios más fuertes.` : '',
       asc ? `El ascendente, «${esc(f2.nombre)}» (${veces(p2.ratio)}), es el segundo tipo de barrio donde rinde por encima de la ciudad: ${esc(minus(f2.lema))}` : '',
-      masPesa && masPesa.id !== p1.id ? `Ojo: donde ${LENTE === 'propio' ? 'tienes' : 'tiene'} más votos es en «${esc(L.nombreDe(masPesa.id))}» (${pct0(masPesa.share)}), pero ahí rinde ${veces((LC.reparto[k]?.[masPesa.id] || 0) / (LC.total || 1) ? masPesa.share / ((LC.reparto[k]?.[masPesa.id] || 0) / (LC.total || 1)) : 1)} lo de la ciudad: es volumen, no afinidad.` : '',
+      masPesa && masPesa.id !== p1.id ? `Ojo: donde ${mia() ? 'tienes' : 'tiene'} más votos es en «${esc(L.nombreDe(masPesa.id))}» (${pct0(masPesa.share)}), pero ahí rinde ${veces((LC.reparto[k]?.[masPesa.id] || 0) / (LC.total || 1) ? masPesa.share / ((LC.reparto[k]?.[masPesa.id] || 0) / (LC.total || 1)) : 1)} lo de la ciudad: es volumen, no afinidad.` : '',
     ].filter(Boolean);
     caja.innerHTML = `<span class="panel-num">Tu lectura en una frase</span><h2>${titulo}</h2><ul>${razones.map(r => `<li>${r}</li>`).join('')}</ul>
       <p class="helper" style="margin:8px 0 0">Principal y ascendente se miden con ${esc(L.corteArt(k))}, la corporación de tu campaña. Es una lectura del territorio, no de tus votantes. <button type="button" class="aq-volver" id="aqVerIntro">¿Qué es un arquetipo?</button></p>`;
@@ -477,9 +491,9 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12.5px}
   function tarjetaBogota(id, f) {
     const k = f.corp || K()[0], sh = (L.reparto[k]?.[id] || 0) / (L.total || 1), shc = (LC?.reparto[k]?.[id] || 0) / (LC?.total || 1);
     const top = A.principal(L, k)?.id === id;
-    const cab = LENTE === 'ciudad' ? `${pct0(sh)} de la ciudad${qui() ? ` · ${pct0(L.depto(id, k))} del Quindío` : ''}` : `${pct0(sh)} de ${LENTE === 'propio' ? 'tu voto' : 'tu lado'} · ${pct0(shc)} ciudad`;
+    const cab = LENTE === 'ciudad' ? `${pct0(sh)} de la ciudad${qui() ? ` · ${pct0(L.depto(id, k))} del Quindío` : ''}` : `${pct0(sh)} de ${mia() ? 'tu voto' : 'tu lado'} · ${pct0(shc)} ciudad`;
     const ratio = LENTE !== 'ciudad' && shc ? `<span class="ratio">afinidad ${veces(sh / shc)}</span>` : '';
-    return `<article class="aq-card ${top ? 'suyo' : ''}" style="--c:${L.colorDe(id)}">${f.imagen ? `<img class="aq-card-img" src="${esc(f.imagen)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="sh">${cab}${top ? ` · donde más votos ${LENTE === 'propio' ? 'tienes' : 'tiene'}` : ''}</span><h4>${esc(f.nombre)}</h4>${f.tecnico ? `<p class="aq-tecnico">${esc(f.tecnico)}</p>` : ''}
+    return `<article class="aq-card ${top ? 'suyo' : ''}" style="--c:${L.colorDe(id)}">${f.imagen ? `<img class="aq-card-img" src="${esc(f.imagen)}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="sh">${cab}${top ? ` · donde más votos ${mia() ? 'tienes' : 'tiene'}` : ''}</span><h4>${esc(f.nombre)}</h4>${f.tecnico ? `<p class="aq-tecnico">${esc(f.tecnico)}</p>` : ''}
       <p><b>${esc(f.lema)}</b></p>${f.emocion ? `<p><em>La emoción:</em> ${esc(f.emocion)}.</p>` : ''}${f.quien ? `<p><em>Quién vive aquí:</em> ${esc(f.quien)}</p>` : ''}<p><em>Cómo vota:</em> ${esc(f.decide)}</p>
       <p class="oficio"><em>Cómo ganárselo:</em> ${esc(f.oficio)} <small style="color:var(--muted)">(criterio de oficio)</small></p>${ratio}</article>`;
   }
@@ -507,7 +521,7 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12.5px}
       h['!cols'] = [5, 30, 34, 12, 34, 34, 18, 26, 8].slice(0, cab.length).map(wch => ({ wch }));
       h['!autofilter'] = { ref: `A1:${col(cab.length - 1)}${filas.length + 1}` };
       filas.forEach((_, i) => { h[`D${i + 2}`].z = '#,##0'; if (bog() && typeof h[`G${i + 2}`]?.v === 'number') h[`G${i + 2}`].z = '0%'; });
-      const quien = { propio: 'Tus votos', partido: 'Tu partido o tu familia política', ciudad: 'La ciudad entera' }[LENTE] || LENTE;
+      const quien = { posible: 'Tus votos posibles: tu meta con lo que agregaste', propio: 'Tus votos', partido: 'Tu partido o tu familia política', ciudad: 'La ciudad entera' }[LENTE] || LENTE;
       const nota = X.utils.aoa_to_sheet([['Barrios por arquetipo'], [], ['Leído desde', quien], ['Barrios', filas.length], ['Fecha', new Date().toLocaleDateString('es-CO')], [], ['Cómo leerlo', texto($('aqBarriosCopy').innerHTML)], ['', 'Es una lectura del territorio, no de tus votantes.'], [], ['Fuente', 'Candidato 360 · ricardoruiz.co']]);
       nota['!cols'] = [{ wch: 16 }, { wch: 110 }];
       const libro = X.utils.book_new(); X.utils.book_append_sheet(libro, h, 'Barrios'); X.utils.book_append_sheet(libro, nota, 'Cómo leerlo');
@@ -617,7 +631,7 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12.5px}
      hay votos, con la intensidad de cuánto pesa ese barrio. */
   function pintarControles() {
     const ops = K().map(k => [k, bog() ? corteTxt(k) : `${k} · ${rotulo(k)}`]);
-    const vistas = LENTE !== 'ciudad' ? [['dominante', 'Toda la ciudad'], ['suyos', LENTE === 'propio' ? 'Solo donde tienes votos' : 'Solo donde vota tu lado']] : [];
+    const vistas = LENTE !== 'ciudad' ? [['dominante', 'Toda la ciudad'], ['suyos', mia() ? 'Solo donde tienes votos' : 'Solo donde vota tu lado']] : [];
     $('aqControles').innerHTML = `<span class="rot">${bog() ? 'Corporación' : 'Año'}</span>${ops.map(([k, t]) => `<button type="button" class="aq-tog" data-ano="${k}" aria-pressed="${ANO === k}">${esc(t)}</button>`).join('')}`
       + (vistas.length ? `<span class="rot" style="margin-left:12px">Qué pinta</span>${vistas.map(([k, t]) => `<button type="button" class="aq-tog" data-ver="${k}" aria-pressed="${VER === k}">${esc(t)}</button>`).join('')}` : '');
     $('aqControles').querySelectorAll('[data-ano]').forEach(b => b.addEventListener('click', () => { ANO = b.dataset.ano; pintarControles(); pintarMapa(); }));
@@ -713,7 +727,7 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12.5px}
   }
   function pintarBarrios() {
     const filas = L.filasBarrio.slice(0, 10), V = voz();
-    $('aqBarriosTitulo').textContent = LENTE === 'propio' ? 'Tus barrios más fuertes.' : LENTE === 'partido' ? `Donde más vota ${nombreHuella()}.` : `Los barrios con más votos de ${L.nombreCiudad}.`;
+    $('aqBarriosTitulo').textContent = mia() ? 'Tus barrios más fuertes.' : LENTE === 'partido' ? `Donde más vota ${nombreHuella()}.` : `Los barrios con más votos de ${L.nombreCiudad}.`;
     $('aqBarriosCopy').innerHTML = `Ordenados por ${esc(V.votos)}${LENTE === 'ciudad' ? (bog() ? ' (votantes de 2023 en sus puestos)' : ' que el estudio le asigna a cada barrio en 2023') : ''}. ${bog() ? `«De frontera» marca los barrios cuyo arquetipo en ${esc(L.corteArt(K()[0]))} es poco nítido: caen en él en menos del 60% de 200 re-muestras de los datos, así que leen casi igual de bien como su vecino.` : ctg() ? 'La volatilidad dice qué tan seguido ha cambiado de arquetipo ese barrio; «heredado» marca un barrio sin puesto propio, que toma la lectura del vecino.' : 'El riesgo de cambio es el que calcula el estudio para 2027.'}`;
     const riesgo = f => f.riesgo ? `<span class="aq-marca">${bog() ? '' : ctg() ? 'volatilidad ' : 'riesgo '}${esc(String(f.riesgo).toLowerCase())}</span>` : '';
     $('aqBarrios').innerHTML = filas.map((f, i) => `<tr><td class="num">${i + 1}</td><td><b>${esc(P.lugar(f.nombre))}</b>${f.comuna ? `<small>${esc(unidadTxt(f.comuna))}</small>` : ''}</td><td class="num">${num(f.votos)}</td><td>${chip(f.a23)}${riesgo(f)}${f.heredado ? '<span class="aq-marca">heredado</span>' : ''}</td><td>${chip(f.a27)}</td></tr>`).join('');
@@ -745,7 +759,7 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12.5px}
         : ctg()
         ? `<p>${esc(f.lema)}.</p><p><em>Emoción:</em> ${esc(f.emocion)}.</p>${f.sube ? `<p><em>Se enciende con</em> ${esc(String(f.sube).replace(/\.$/, '').toLowerCase())}.</p>` : ''}`
         : `<p>${esc(f.lema)}</p><p><em>Emoción:</em> ${esc(f.emocion)}.</p>${f.nombre27 ? `<p><em>Hacia 2027:</em> ${esc(f.nombre27)}.</p>` : ''}`;
-      const cab = LENTE === 'ciudad' ? `${pct0(sh)} de la ciudad` : `${pct0(sh)} de ${LENTE === 'propio' ? 'tu voto' : 'tu lado'} · ${pct0(shC(id))} ciudad`;
+      const cab = LENTE === 'ciudad' ? `${pct0(sh)} de la ciudad` : `${pct0(sh)} de ${mia() ? 'tu voto' : 'tu lado'} · ${pct0(shC(id))} ciudad`;
       const ratio = LENTE !== 'ciudad' && shC(id) ? `<span class="ratio">afinidad ${veces(sh / shC(id))}</span>` : '';
       return `<article class="aq-card ${top ? 'suyo' : ''}" style="--c:${L.colorDe(id)}"><span class="sh">${cab}${top ? ' · el que manda' : ''}</span><h4>${esc(f.nombre)}</h4>${cuerpo}${ratio}</article>`;
     };
@@ -768,7 +782,7 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12.5px}
     const [mesas, municipio] = await Promise.all([E.mesasDe(slugs), A.municipioDeCampana(CAMPANA)]);
     CIUDAD = A.ciudadDe(municipio, mesas);
     if (!CIUDAD) return aviso('Los arquetipos —cómo vota cada barrio— existen, por ahora, para <b>Medellín</b>, <b>Cartagena</b>, <b>Bogotá</b> y los doce municipios del <b>Quindío</b>. Tu campaña y tus votos están en otra ciudad; cuando existan para la tuya, esta página se arma sola.');
-    Object.keys(LENTES).forEach(k => delete LENTES[k]); H.huella = null;
+    Object.keys(LENTES).forEach(k => delete LENTES[k]); H.huella = H.agregado = null; ELIGIO = false;
     /* Bogotá ordena sus dos tipologías por la corporación de la campaña. */
     const opts = { corp: CAMPANA.corp };
     const [Lc, Lp] = await Promise.all([A.leer(CIUDAD, [], opts), A.leer(CIUDAD, mesas, opts)]);
@@ -807,7 +821,13 @@ table.aq-mini{width:100%;border-collapse:collapse;font-size:12.5px}
       }
     } catch (e) { H.huella = { fuente: null, error: String(e) }; }
     /* Sin votos propios, lo útil para quien arranca es leer desde su lado. */
-    if (!LENTES.propio && LENTES.partido) usarLente('partido'); else pintarLentes();
+    if (!ELIGIO && !LENTES.propio && LENTES.partido) usarLente('partido'); else pintarLentes();
+    /* Y si agregó gente, desde sus votos posibles. */
+    try {
+      const g = await A.deCandidato(v, P.SESION.user?.email);
+      if (g && (g.apoyos || g.sinMeta)) { H.agregado = g; if (g.apoyos) LENTES.posible = g.Lciudad; }
+    } catch (e) { console.warn('[arquetipos] sin lo agregado', e); }
+    if (LENTES.posible && !ELIGIO) usarLente('posible'); else if (H.agregado) pintarLentes();
   }
 
   window.C360ArquetiposPagina = { armar, lectura: () => L, mapa: () => MAPA, lentes: () => LENTES, huella: () => H.huella, usarLente };   /* para depurar y para las pruebas */
