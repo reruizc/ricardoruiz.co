@@ -181,11 +181,13 @@ def lugar_de(item):
     if corp in ('asamblea', 'gobernacion'):
         lugar = M.oracion(dep)
         locales = M.toks(dep, 4)
-        consultas = [f'"Gobernación de {lugar}" 2027', f'"{lugar}" precandidato gobernación'] if corp == 'gobernacion' else \
-                    [f'"Asamblea de {lugar}" 2027', f'"{lugar}" aspira Asamblea']
+        de = 'del Quindío' if M.norm(dep) == 'QUINDIO' else f'de {lugar}'
+        consultas = [f'"Gobernación {de}" 2027', f'"{lugar}" precandidato gobernación'] if corp == 'gobernacion' else \
+                    [f'"Asamblea {de}" 2027', f'"{lugar}" aspira Asamblea']
     else:
         lugar = base
         locales = ['BOGOTA'] if es_bogota else M.toks(mun, 4)
+        z = M.zona_de({'dep_nombre': dep, 'es_bogota': es_bogota})
         if corp == 'alcaldia':
             consultas = [f'"Alcaldía de {base}" 2027', f'"{base}" precandidato alcaldía']
         elif corp == 'concejo':
@@ -194,6 +196,11 @@ def lugar_de(item):
             lugar = f'{M.oracion(loc)} · {base}' if loc else base
             locales = (M.toks(loc, 4) or []) + locales
             consultas = [f'"{M.oracion(loc)}" edil 2027', f'"{M.oracion(loc)}" JAL candidato'] if loc else [f'"{base}" JAL 2027']
+        # Municipio con nombre ambiguo (Quindío): el departamento en la consulta
+        # y los medios de la zona, que son los que cuentan quién aspira.
+        if z:
+            cargo = {'alcaldia': 'alcaldía', 'concejo': 'concejo'}.get(corp, 'edil')
+            consultas = [f'{q} {z["nombre"]}' for q in consultas] + [f'"{base}" {cargo} (aspirante OR precandidato OR candidato) site:{s}' for s in z['sitios']]
     return {'corp': corp, 'lugar': lugar, 'locales': [x for x in locales if x], 'consultas': consultas}
 
 

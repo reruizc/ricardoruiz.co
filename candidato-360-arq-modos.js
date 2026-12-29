@@ -127,6 +127,34 @@
         campana: id => { const f = F[id] || {}; return { lema: f.lema, perfil: f.quien, decide: f.decide, oficio: f.oficio }; },
       };
     },
+    /* Quindío: los puestos de UN municipio (L ya viene recortada), con la
+       tipología del departamento. No hay encuesta que mida al alcalde, así que
+       esa palanca no aparece. Responde más al escenario el puesto de lectura
+       menos nítida: es el que ya está cerca de otro arquetipo. */
+    quindio(L) {
+      const D = L.D, F = D.familias, cs = L.cortes, ck = k => k.charAt(0);
+      const B = {};
+      for (const [code, b] of Object.entries(D.barrios)) {
+        const dom = {}, mez = {}, peso = {};
+        cs.forEach(k => { dom[k] = b[ck(k)]?.d; mez[k] = b[ck(k)]?.m || null; peso[k] = b.w; });
+        B[code] = { nombre: b.n, unidad: b.l, dom, mez, resp: Math.max(.3, 1.2 - .9 * Number(b[ck(cs[0])]?.k ?? .6)), peso, raw: b, relleno: b.r || null };
+      }
+      return {
+        id: 'quindio', clave: L.clave, nombre: L.nombreCiudad, ventana: null, sim: true, cortes: cs,
+        corteNombre: k => L.corteNombre(k), corteArt: k => L.corteArt(k), corteTxt: k => `${L.corteNombre(k)} 2023`,
+        nat: Object.fromEntries(cs.map(k => [k, 'lectura 2023'])),
+        orden: [...(D.orden?.[cs[0]] || []), ...(D.orden?.[cs[1]] || [])], ordenDe: k => D.orden?.[k] || [],
+        B,
+        fam: id => F[id] && { nombre: F[id].nombre, largo: F[id].nombre, color: F[id].color, sens: F[id].sens || {} },
+        mezcla: 'mezcla', share: () => null, movilidad: 'Vías, transporte y movilidad', ancla: null, alcaldia: { mas: {}, menos: {} },
+        senses: 'heuristica',
+        introVer: n => `${n === 1 ? 'El único puesto' : `Los ${n} puestos`} de votación de ${L.nombreCiudad} y cómo vota cada uno: una tipología para el Concejo y otra para la Alcaldía, medidas en los doce municipios del Quindío. Cada puesto es una mezcla; el color es el que manda.`,
+        toque: ' Toca un puesto para ver su ficha: qué arquetipo manda y con cuánto, cómo vota y qué significa para una campaña.',
+        notaMapa: ' El área de cada puesto es la que le queda más cerca, no un límite oficial.',
+        ficha: null,
+        campana: id => { const f = F[id] || {}; return { lema: f.lema, perfil: f.quien, decide: f.decide, oficio: f.oficio }; },
+      };
+    },
     cartagena(L) {
       const D = L.D, F = D.familias;
       const B = {};
@@ -218,11 +246,12 @@
 
   const esc = s => C.P.esc(s);
   const $ = id => document.getElementById(id);
-  const pct = x => `${Math.round((x || 0) * 100)} %`;
+  const pct = x => `${Math.round((x || 0) * 100)}%`;
   const pp = x => { const r = Math.round(x * 1000) / 10; return `${r > 0 ? '+' : r < 0 ? '−' : '±'}${Math.abs(r).toString().replace('.', ',')} pp`; };
   const num = x => Math.round(Number(x || 0)).toLocaleString('es-CO');
   const dec = x => String(x).replace('.', ',');
   const lugar = s => C.P.lugar(s);
+  const sitio = s => X.id === 'quindio' ? String(s || '') : lugar(s);   /* «Comuna 3 · Alfonso López» ya viene escrito */
   const L = () => C.lectura();
   const F = id => X.fam(id);
   const color = id => F(id)?.color || '#9aa09a';
@@ -231,7 +260,7 @@
   const orden = mez => Object.entries(mez || {}).sort((a, b) => b[1] - a[1]);
   const top = mez => orden(mez)[0]?.[0];
   const valorAlcaldia = v => X.ancla.valor + v * X.ancla.paso;
-  const visible = p => p.especial || X.orden.some(id => F(id)?.sens?.[p.tema] != null);
+  const visible = p => p.ancla ? !!X.ancla : p.especial || X.orden.some(id => F(id)?.sens?.[p.tema] != null);
 
   /* La ciudad: participación de cada arquetipo, pesada por el volumen de
      cada barrio en ese año. Cartagena la trae calculada por el estudio. */
@@ -374,11 +403,11 @@
     const fila = (t, v) => v ? `<p><span>${t}:</span> ${esc(v)}</p>` : '';
     $('aqVerFicha').innerHTML = `
       <h4>${esc(lugar(b.nombre))}</h4>
-      <p class="aq-v-sub">${esc(lugar(b.unidad))}${X.ficha.sub(b)}</p>
+      <p class="aq-v-sub">${esc(sitio(b.unidad))}${X.ficha.sub(b)}</p>
       ${votos ? `<p class="aq-v-votos">${esc(C.voz().unidad)} acá: <b>${num(votos)}</b></p>` : ''}
       <p class="aq-v-relato">${relato(code, a)}</p>
       ${b.mez?.[a] ? `<h5>${X.mezcla === 'perfil' ? 'Su perfil' : 'La mezcla'} en ${esc(txtCorte(a))}</h5>${barra(b.mez[a])}
-      <ul class="aq-lista">${orden(b.mez[a]).filter(([, p]) => p >= .02).map(([id, p]) => `<li><span class="pt" style="background:${color(id)}"></span><b>${pct(p)}</b><span>${esc(nombre(id))}</span><em>ciudad ${pct(sh?.[id])}</em></li>`).join('')}</ul>
+      <ul class="aq-lista">${orden(b.mez[a]).filter(([, p]) => p >= .02).map(([id, p]) => `<li><span class="pt" style="background:${color(id)}"></span><b>${pct(p)}</b><span>${esc(nombre(id))}</span><em>${X.id === 'quindio' ? 'municipio' : 'ciudad'} ${pct(sh?.[id])}</em></li>`).join('')}</ul>
       ${X.id === 'medellin' ? `<p class="aq-v-nota">${a === '2027' ? 'Probabilidad de cada arquetipo en la proyección 2027.' : 'Puntaje relativo de cada arquetipo en el estudio, llevado a 100.'}</p>` : ''}` : ''}
       <h5>${X.cortes ? 'En cada corporación' : 'Su trayectoria'}</h5><div class="aq-tray">${tray}</div>
       ${X.ficha.cuerpo(b, a)}
@@ -389,8 +418,8 @@
         ${fila('A qué le teme', cp.miedo)}${fila('Si no se le cumple', cp.fuga)}${fila('Cómo hablarle', cp.tono)}${fila('Por dónde', cp.canales)}
         ${cp.temas ? `<p><span>Temas que lo mueven:</span> ${esc(cp.temas)}.</p>` : ''}
       </div>
-      <p class="aq-v-nota">En ${esc(lugar(b.unidad))}, ${locIgual} de ${loc.length} barrios tienen el mismo arquetipo dominante en ${esc(X.cortes ? X.corteArt(a) : a)}.</p>
-      <button type="button" class="ghost aq-v-cerrar" id="aqVerCerrar">← Ver la ciudad</button>`;
+      <p class="aq-v-nota">En ${esc(sitio(b.unidad))}, ${locIgual} de ${loc.length} barrios tienen el mismo arquetipo dominante en ${esc(X.cortes ? X.corteArt(a) : a)}.</p>
+      <button type="button" class="ghost aq-v-cerrar" id="aqVerCerrar">Ver la ciudad</button>`;
     $('aqVerCerrar').onclick = () => { S.verSel = null; pintarVer(); };
   }
 
@@ -408,6 +437,20 @@
           + llaves.map(k => { const x = v(k); return `<div class="fila"><span>${esc(x.t)}</span><b>${esc(x.v)} <em>· ${esc(x.c)}</em></b></div>`; }).join('')
           + `<div class="fila"><span>Votantes 2023</span><b>${num(r.w)}</b></div>`
           + '<p class="aq-v-nota">El voto con base propia es lo que las candidaturas al Concejo sacan aquí por encima de lo que su lista saca en la zona, descontado el azar. La movilización local compara la participación de 2023 con la de la primera vuelta de 2026: más de ×1 es que el barrio sale más por lo local que el promedio.</p>';
+      },
+    },
+    quindio: {
+      sub: b => { const r = b.raw; if (r.r) return ` · puesto nuevo en 2026 · lectura heredada de ${esc(lugar(X.B[r.r.de]?.nombre || 'su vecino'))}`; const k = r[S.verAno.charAt(0)]?.k; return k != null ? ` · confianza ${pct(k)}${k < .6 ? ' · de frontera' : ''}` : ''; },
+      cuerpo: (b, a) => {
+        const r = b.raw, v = k => L().variable(k, r.x?.[k]);
+        const donde = `<div class="fila"><span>Dónde se vota</span><b>${esc(r.pu || '')}</b></div>${r.cerca?.length ? `<p class="aq-v-nota">Cerca quedan ${esc(r.cerca.slice(0, 6).join(', '))}.</p>` : ''}`;
+        if (r.r) return `${donde}<p class="aq-v-nota">Este puesto abrió después de 2023: no tiene votos de esa elección, toma la lectura del vecino más cercano y no entra a ningún total.</p>`;
+        const llaves = a === 'alcaldia' ? ['p', 'ml', 'na', 'ba', 'pa', 'der', 'iz', 'j', 'my'] : ['p', 'ml', 'la', 't1', 't3', 'de', 'co', 'j', 'my'];
+        return `<h5>Cómo se vota aquí <small>(${esc(txtCorte(a))} · contra el Quindío)</small></h5>`
+          + llaves.map(k => { const x = v(k); return `<div class="fila"><span>${esc(x.t)}</span><b>${esc(x.v)} <em>· ${esc(x.c)}</em></b></div>`; }).join('')
+          + `<div class="fila"><span>Votantes 2023</span><b>${num(r.w)}</b></div>${donde}`
+          + (r.w < 400 ? '<p class="aq-v-nota">Son menos de 400 votantes: con tan pocos, un porcentaje cambia mucho por diez votos. Úsalo como pista.</p>' : '')
+          + '<p class="aq-v-nota">La movilización local compara la participación de 2023 con la de la primera vuelta de 2026: más de ×1 es que aquí se sale más por lo local que por la Presidencia.</p>';
       },
     },
     cartagena: {
@@ -495,14 +538,14 @@
 
   function pintarSim() {
     const l = L(), A = X.ancla;
-    $('aqSimIntro').innerHTML = `Cada palanca va de −5 a +5. Cuando un tema se deteriora, ganan peso los arquetipos más sensibles a ese tema${X.senses === 'heuristica' ? ' (en Bogotá esa sensibilidad es criterio del equipo: no hay estudio de emociones)' : ' según el estudio'}; cuando mejora, se calman. Lo que se mueve es ${X.id === 'medellin' ? 'el perfil de cada barrio en los cinco arquetipos' : `la mezcla de los ocho arquetipos de cada barrio${X.cortes ? ` (${esc(txtCorte(S.simBase))})` : ''}`}, y el mapa pinta el que queda mandando.`;
-    $('aqSimNota').innerHTML = `La simulación es nuestra: parte del ${X.mezcla} de cada barrio y de qué tan sensible es cada arquetipo a cada tema, y aplica una regla declarada: el peso de cada arquetipo se multiplica según qué tan sensible es a los temas que se movieron, más en los barrios que históricamente han sido más volátiles. La palanca del alcalde arranca en la cifra medida: <b>${A.valor} %</b> califica buena o muy buena la gestión de ${esc(A.alcalde)} y <b>${A.imagen} %</b> tiene imagen favorable de él (<a href="${A.url}" target="_blank" rel="noopener">${esc(A.fuente)}</a>, ${esc(A.detalle)}); se usa la gestión porque es lo que un barrio premia o castiga. ${esc(A.nota)} A qué arquetipos mueve esa palanca es regla nuestra. Sirve para comparar escenarios, no para pronosticar.`;
-    if ($('aqSimPalancas').dataset.ciudad !== X.id) {
+    $('aqSimIntro').innerHTML = `Cada palanca va de −5 a +5. Cuando un tema se deteriora, ganan peso los arquetipos más sensibles a ese tema${X.senses === 'heuristica' ? ` (en ${X.id === 'quindio' ? 'el Quindío' : 'Bogotá'} esa sensibilidad es criterio del equipo: no hay estudio de emociones)` : ' según el estudio'}; cuando mejora, se calman. Lo que se mueve es ${X.id === 'medellin' ? 'el perfil de cada barrio en los cinco arquetipos' : `la mezcla de los ${ordenDe(S.simBase).length === 6 ? 'seis' : 'ocho'} arquetipos de cada barrio${X.cortes ? ` (${esc(txtCorte(S.simBase))})` : ''}`}, y el mapa pinta el que queda mandando.`;
+    $('aqSimNota').innerHTML = `La simulación es nuestra: parte del ${X.mezcla} de cada barrio y de qué tan sensible es cada arquetipo a cada tema, y aplica una regla declarada: el peso de cada arquetipo se multiplica según qué tan sensible es a los temas que se movieron, más en los barrios ${X.ancla ? 'que históricamente han sido más volátiles' : 'de lectura menos nítida'}. ${!A ? 'No hay una encuesta pública que mida la gestión del alcalde, así que esa palanca no aparece.' : `La palanca del alcalde arranca en la cifra medida: <b>${A.valor} %</b> califica buena o muy buena la gestión de ${esc(A.alcalde)} y <b>${A.imagen} %</b> tiene imagen favorable de él (<a href="${A.url}" target="_blank" rel="noopener">${esc(A.fuente)}</a>, ${esc(A.detalle)}); se usa la gestión porque es lo que un barrio premia o castiga. ${esc(A.nota)} A qué arquetipos mueve esa palanca es regla nuestra.`} Sirve para comparar escenarios, no para pronosticar.`;
+    if ($('aqSimPalancas').dataset.ciudad !== (X.clave || X.id)) {
       $('aqSimPalancas').innerHTML = `<div class="aq-esc"><span class="rot">Escenarios</span>${ESCENARIOS.map(([t], i) => `<button type="button" class="aq-tog" data-esc="${i}">${esc(t)}</button>`).join('')}<button type="button" class="aq-tog" data-esc="reset">↻ Todo en cero</button></div>`
         + PALANCAS.filter(visible).map(p => `<label class="aq-pal${p.ancla ? ' aq-pal-ancla' : ''}"><span class="aq-pal-n">${esc(p.id === 'movilidad' ? X.movilidad : p.label)}<b id="aqPalV-${p.id}">0</b></span><input type="range" min="-5" max="5" step="1" value="${S.pal[p.id]}" data-pal="${p.id}"><small>${p.ancla
           ? `Hoy: <b>${A.valor} %</b> califica buena la gestión de ${esc(A.alcalde)} (imagen favorable: ${A.imagen} %). Cada paso, ${A.paso} puntos: de ${valorAlcaldia(-5)} % a ${valorAlcaldia(5)} %. <a href="${A.url}" target="_blank" rel="noopener">${esc(A.fuente)}</a>.`
           : esc(p.hint)}</small></label>`).join('');
-      $('aqSimPalancas').dataset.ciudad = X.id;
+      $('aqSimPalancas').dataset.ciudad = X.clave || X.id;
       valoresPal();
       let t = null;
       $('aqSimPalancas').querySelectorAll('[data-pal]').forEach(inp => inp.addEventListener('input', () => {
@@ -583,7 +626,7 @@
   function fichaSim() {
     const code = S.simSel, r = RS[code], b = X.B[code]; if (!r || !b) return;
     const movs = ordenDe(S.simBase).map(id => [id, (r.sim[id] || 0) - (r.base[id] || 0)]).sort((x, y) => Math.abs(y[1]) - Math.abs(x[1])).slice(0, 4);
-    $('aqSimFicha').innerHTML = `<h5>${esc(lugar(b.nombre))}</h5><div style="color:var(--muted);font-size:12px;margin-bottom:6px">${esc(lugar(b.unidad))}${b.volNivel ? ` · ${X.id === 'cartagena' ? 'volatilidad' : 'riesgo de cambio'} ${esc(String(b.volNivel).toLowerCase())}` : ''}</div>
+    $('aqSimFicha').innerHTML = `<h5>${esc(lugar(b.nombre))}</h5><div style="color:var(--muted);font-size:12px;margin-bottom:6px">${esc(sitio(b.unidad))}${b.volNivel ? ` · ${X.id === 'cartagena' ? 'volatilidad' : 'riesgo de cambio'} ${esc(String(b.volNivel).toLowerCase())}` : ''}</div>
       <div class="fila"><span>Manda hoy (${esc(txtCorte(S.simBase))})</span><b>${chip(r.d0)}</b></div>
       <div class="fila"><span>En el escenario</span><b>${chip(r.d1)}${r.d0 !== r.d1 ? '<span class="aq-marca">cambia</span>' : ''}</b></div>
       <div style="margin-top:8px;font-size:11.5px;color:var(--muted)">Antes</div><div class="mez">${orden(r.base).map(([id, p]) => `<i style="flex:${p};background:${color(id)}"></i>`).join('')}</div>

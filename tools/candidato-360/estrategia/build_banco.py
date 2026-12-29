@@ -440,10 +440,78 @@ FILAS_EQUIPO = {
 RAMAS_EQUIPO = {'R2': ['QMI', 'EQR'], 'R3': ['BQR', 'EQR'], 'R4': ['ODT'], 'R5': ['CDV']}
 
 
+# ── Quindío: filas del equipo, SIN VALIDAR (dic-28-2026) ───────────────────
+# Doce arquetipos de comportamiento electoral (tools/candidato-360/
+# arquetipos-quindio/), seis por corporación. Se redactaron leyendo lo medido de
+# cada uno: participación, voto a la persona o al partido, voto que se pierde.
+FILAS_QUINDIO = {
+    'QCC': ('Cara Conocida', 'concejo', 'conocida',
+            {'A1': (2, 'posicionamiento del nombre'), 'A2': (0, ''), 'A3': (0, ''), 'A4': (0, ''), 'A5': (1, 'recordar el nombre puerta a puerta'),
+             'A6': (1, 'medir por puesto'), 'A7': (2, 'publicidad del nombre'), 'A8': (1, 'difundir en grupos del barrio')}),
+    'QGC': ('Ganas de Creer', 'concejo', 'perdido',
+            {'A1': (1, 'una razón concreta para votar'), 'A2': (0, ''), 'A3': (2, 'esperanza, no miedo'), 'A4': (-1, 'el ataque aleja al desencantado'),
+             'A5': (2, 'enseñar a marcar el tarjetón [R2]'), 'A6': (2, 'el voto perdido se ve por puesto [T18]'), 'A7': (0, ''), 'A8': (0, '')}),
+    'QPC': ('Aquí nos Conocemos', 'concejo', 'pueblo',
+            {'A1': (1, 'la persona antes que el partido'), 'A2': (1, 'lo nuestro como valor'), 'A3': (1, 'el «nosotros» del pueblo [R4]'),
+             'A4': (-1, 'todos se conocen: el ataque se devuelve'), 'A5': (1, 'cara a cara [R2]'), 'A6': (1, 'pocos puestos, medibles'),
+             'A7': (2, 'crédito por lo cumplido [R3]'), 'A8': (1, 'WhatsApp y Facebook del pueblo')}),
+    'QSU': ('Silencio en las Urnas', 'concejo', 'ausente',
+            {'A1': (-1, 'casi irrelevante si no vota'), 'A2': (0, ''), 'A3': (0, ''), 'A4': (0, ''), 'A5': (2, 'cara a cara y transporte [R2]'),
+             'A6': (2, 'visible solo por puesto [T18]'), 'A7': (-1, 'no basta'), 'A8': (-1, 'la pauta no lo saca [T24]')}),
+    'QCP': ('Criterio Propio', 'concejo', 'opinion',
+            {'A1': (2, 'posición en los temas de ciudad'), 'A2': (1, 'reencuadre en sus valores [T6]'), 'A3': (0, ''), 'A4': (2, 'contraste con hechos'),
+             'A5': (-1, 'ya vota: persuadible solo temprano'), 'A6': (0, ''), 'A7': (2, 'toma de posición'), 'A8': (1, 'medios y redes de opinión')}),
+    'QPV': ('Palabra de Vereda', 'concejo', 'vereda',
+            {'A1': (0, ''), 'A2': (1, 'reciprocidad y palabra'), 'A3': (0, ''), 'A4': (0, ''), 'A5': (2, 'líder de vereda y visita [R2]'),
+             'A6': (1, 'puestos chicos: mide el costo por voto'), 'A7': (2, 'obra que se ve [R3]'), 'A8': (-1, 'lo digital llega poco')}),
+    'QVR': ('Voto Repartido', 'alcaldia', 'repartida',
+            {'A1': (2, 'un lugar distinto entre muchos'), 'A2': (0, ''), 'A3': (1, 'una historia que se recuerde'), 'A4': (1, 'contraste con datos'),
+             'A5': (0, ''), 'A6': (2, 'medir el blanco y el voto suelto'), 'A7': (2, 'publicidad y posición'), 'A8': (1, 'difusión')}),
+    'QAN': ('Aire Nuevo', 'alcaldia', 'rumbo',
+            {'A1': (1, 'empleo y estudio como tema propio'), 'A2': (1, 'oportunidad'), 'A3': (2, 'esperanza y futuro [R5]'), 'A4': (0, ''),
+             'A5': (1, 'jóvenes que invitan a jóvenes'), 'A6': (1, 'medir por puesto'), 'A7': (1, 'posición clara'), 'A8': (2, 'TikTok e Instagram [T25]')}),
+    'QCE': ('La Ciudad que Exige', 'alcaldia', 'exigente',
+            {'A1': (2, 'seguridad y gestión como valencia'), 'A2': (2, 'orden y responsabilidad'), 'A3': (0, ''), 'A4': (1, 'contraste con cifras, no ataque'),
+             'A5': (-1, 'ya vota'), 'A6': (2, 'resultados medibles'), 'A7': (2, 'posición y crédito'), 'A8': (1, 'medios y redes')}),
+    'QPT': ('Puerta Cerrada', 'alcaldia', 'cerrada',
+            {'A1': (-1, 'casi irrelevante si no vota'), 'A2': (0, ''), 'A3': (0, ''), 'A4': (-1, 'el ataque desmoviliza más'),
+             'A5': (2, 'movilizar a los suyos [R2]'), 'A6': (2, 'la abstención se ve por puesto [T18]'), 'A7': (0, ''), 'A8': (-1, 'la pauta no lo saca [T24]')}),
+    'QDB': ('Dos Bandos', 'alcaldia', 'bandos',
+            {'A1': (1, 'ser uno de los dos'), 'A2': (1, 'pertenencia'), 'A3': (2, 'el «nosotros» [R4]'), 'A4': (1, 'contraste entre dos'),
+             'A5': (2, 'cada voto propio cuenta'), 'A6': (1, 'conteo por puesto'), 'A7': (0, ''), 'A8': (0, '')}),
+    'QLN': ('Lo Nuestro Primero', 'alcaldia', 'propio',
+            {'A1': (2, 'agenda del municipio'), 'A2': (2, 'orgullo local'), 'A3': (1, 'historia del pueblo [R4]'), 'A4': (0, ''),
+             'A5': (0, ''), 'A6': (1, 'participación alta y medible'), 'A7': (2, 'crédito por obra local [R3]'), 'A8': (1, 'WhatsApp comunitario')}),
+}
+RAMAS_QUINDIO = {'R2': ['QGC', 'QPC', 'QSU', 'QPV', 'QPT'], 'R3': ['QPC', 'QPV', 'QLN'], 'R4': ['QPC', 'QDB', 'QLN'], 'R5': ['QAN']}
+ADV_QUINDIO = 'Las filas del Quindío (sus 12 arquetipos) son criterio del equipo SIN VALIDAR: salen de cómo vota cada puesto, no de un estudio de emociones.'
+
+
+def poner_quindio(banco):
+    """Agrega o rehace las filas del Quindío en un banco ya armado."""
+    for c, (nombre, corte, aid, celdas) in FILAS_QUINDIO.items():
+        if len(celdas) != 8:
+            sys.exit(f'fila del Quindío {c}: sin los 8 principios')
+        banco['matriz'][c] = {p: v for p, (v, _) in celdas.items()}
+        banco['notas_matriz'][c] = {p: n for p, (v, n) in celdas.items() if v != 0 and n}
+        banco['arquetipos'][c] = {'nombre': nombre, 'familia': f'quindio-{corte}', 'ciudad': 'quindio', 'corte': corte, 'id': aid, 'fuente': 'equipo-sin-validar'}
+    for r in banco['ramas']:
+        r['arquetipos'] = r['arquetipos'] + [c for c in RAMAS_QUINDIO.get(r['id'], []) if c not in r['arquetipos']]
+    if ADV_QUINDIO not in banco['advertencias']:
+        banco['advertencias'] = banco['advertencias'] + [ADV_QUINDIO]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--anexo', default=str(ANEXO))
+    ap.add_argument('--quindio', action='store_true', help='solo rehace las filas del Quindío en el JSON que ya existe (no necesita el anexo)')
     a = ap.parse_args()
+    if a.quindio:
+        crudo = SALIDA.read_text(encoding='utf-8')
+        banco = json.loads(crudo)
+        poner_quindio(banco)
+        SALIDA.write_text(json.dumps(banco, ensure_ascii=False, **({'indent': 1} if crudo.startswith('{\n') else {'separators': (',', ':')})) + ('\n' if crudo.endswith('\n') else ''), encoding='utf-8')
+        return print('filas del Quindío:', len(FILAS_QUINDIO))
     if not a.anexo:
         sys.exit('falta el anexo: --anexo RUTA o C360_ESTRATEGIA_ANEXO')
     if not PROHIBIDO_TXT.exists():
@@ -508,6 +576,7 @@ def main():
         'acciones': ACCIONES,
         'calendario': CALENDARIO,
     }
+    poner_quindio(banco)
     salida = json.dumps(banco, ensure_ascii=False, indent=1)
     if PROHIBIDO.search(salida):
         sys.exit('⚠️ el banco trae algo del caso: ' + PROHIBIDO.search(salida)[0])

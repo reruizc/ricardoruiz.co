@@ -100,7 +100,7 @@
   const cache = new Map();
   function mesas(url) {
     if (!url) return Promise.reject(new Error('Candidatura sin archivo de datos'));
-    if (!cache.has(url)) cache.set(url, fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(d => d.mesas || []).catch(e => { cache.delete(url); throw e; }));
+    if (!cache.has(url)) cache.set(url, fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(d => global.C360Electorado?.mesasHoy ? C360Electorado.mesasHoy(d.mesas || [], url) : d.mesas || []).catch(e => { cache.delete(url); throw e; }));
     return cache.get(url);
   }
   const suma = ms => ms.reduce((s, m) => s + Number(m.v || 0), 0);
@@ -155,7 +155,7 @@
   const S3_OUT = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output';
   const totalesCache = new Map();
   function totales(nombre) {
-    if (!totalesCache.has(nombre)) totalesCache.set(nombre, fetch(`${S3_OUT}/totales-puesto/${nombre}.json`).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(d => d.puestos || {}).catch(e => { totalesCache.delete(nombre); throw e; }));
+    if (!totalesCache.has(nombre)) totalesCache.set(nombre, fetch(`${S3_OUT}/totales-puesto/${nombre}.json`).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(d => global.C360Electorado?.codigosHoy ? C360Electorado.codigosHoy(d.puestos || {}, nombre.split('-').pop()) : d.puestos || {}).catch(e => { totalesCache.delete(nombre); throw e; }));
     return totalesCache.get(nombre);
   }
   /* Qué archivo de totales es cada candidatura y a qué escala compite. El

@@ -419,10 +419,11 @@ def marcar_sancionadas(raw_pdly):
         return 0
     mes = ('ENERO FEBRERO MARZO ABRIL MAYO JUNIO JULIO AGOSTO SEPTIEMBRE OCTUBRE '
            'NOVIEMBRE DICIEMBRE').split()
-    por_id = {x['id']: x for x in json.loads(SANCIONADAS.read_text('utf-8'))['leyes']}
+    # str: el histórico trae el id como número y la legislatura viva como texto
+    por_id = {str(x['id']): x for x in json.loads(SANCIONADAS.read_text('utf-8'))['leyes']}
     n = 0
     for r in raw_pdly:
-        x = por_id.pop(r['id'], None)
+        x = por_id.pop(str(r['id']), None)
         if not x or norm_resultado(r.get('estado', '')) == 'LEY':
             continue
         if x['senado'] != r.get('numero_senado'):

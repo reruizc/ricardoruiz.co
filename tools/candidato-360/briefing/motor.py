@@ -48,6 +48,7 @@ import sys
 import unicodedata
 import urllib.error
 import urllib.request
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 # El repo es público y cualquiera lee los registros de GitHub Actions: ahí no sale
@@ -243,8 +244,9 @@ def territorio_de(v):
     # Etiqueta legible del territorio y el nombre de lo que "gobierna" ahí.
     if departamental:
         etiqueta = dep_nombre
-        entidad = f'Gobernación de {dep_nombre}'
-        cuerpo = f'Asamblea de {dep_nombre}'
+        # La prensa escribe «del Quindío»: «de Quindío» entre comillas no trae nada.
+        de = 'del Quindío' if norm(dep_nombre) == 'QUINDIO' else f'de {dep_nombre}'
+        entidad, cuerpo = f'Gobernación {de}', f'Asamblea {de}'
     else:
         etiqueta = (f'{oracion(loc)} · ' if corp == 'jal' and loc else '') + (oracion(mun_limpio) if not es_bogota else 'Bogotá')
         base = 'Bogotá' if es_bogota else oracion(mun_limpio)
@@ -293,7 +295,39 @@ _INSTITUCIONAL = ('ALCALD', 'CONCEJO', 'CONCEJAL', 'GOBERN', 'ASAMBLEA', 'DIPUTA
 _RUIDO_TITULAR = re.compile(r'\b(CLIMA|LOTER|HOROSCOP|CORTES? DE LUZ|PICO Y PLACA|SORTEO|BALOTO|VACANTES|PRONOSTICO|TEMPERATURA|RESULTADOS? DE LA LOTER|CHANCE|MILLONARIOS VS|VS MILLONARIOS)\b')
 
 
-def puntaje_local(titulo, t, locales):
+# Departamentos cuyos municipios se llaman como otra cosa (hoy, el Quindío): el
+# mismo archivo que lee candidato-360-panel.js. Lo que va tras el «=» es JSON.
+def _prensa_local():
+    p = Path(__file__).resolve().parents[3] / 'candidato-360-data' / 'prensa-local.js'
+    try:
+        return json.loads(p.read_text(encoding='utf-8').split('window.C360PrensaLocal =', 1)[1].strip().rstrip(';'))
+    except (OSError, IndexError, ValueError) as e:
+        print(f'⚠️ prensa-local.js no se pudo leer ({e}): se busca sin los medios de la zona')
+        return {}
+
+
+PRENSA_LOCAL = _prensa_local()
+
+
+def zona_de(t):
+    return None if t.get('departamental') or t.get('es_bogota') else PRENSA_LOCAL.get(norm(t.get('dep_nombre')))
+
+
+def es_de_la_zona(n, t, medio=''):
+    """¿El titular habla de ESTE municipio y no de su homónimo?"""
+    z = zona_de(t)
+    if not z:
+        return True
+    mun = norm(t['mun_limpio'])
+    if any(x in n for x in z['trampas'].get(mun, [])):
+        return False
+    if mun not in z['estrictos']:
+        return True
+    m = norm(medio)
+    return any(x in m for x in z['medios']) or any(x in n for x in z['senas'])
+
+
+def puntaje_local(titulo, t, locales, medio=''):
     """Cuánto le importa el titular a ESTE territorio. 0 = no cuenta.
 
     En Bogotá, Medellín o Cali «Bogotá» aparece en cualquier cosa (clima, vacantes,
@@ -310,7 +344,7 @@ def puntaje_local(titulo, t, locales):
     if any(x in n for x in locales):
         p += 1
     grande = t['es_bogota'] or norm(t['mun_limpio']) in ('MEDELLIN', 'CALI', 'BARRANQUILLA', 'CARTAGENA')
-    if not any(x in n for x in locales):
+    if not any(x in n for x in locales) or not es_de_la_zona(n, t, medio):
         return 0
     return p if (p >= 2 or not grande) else 0
 
@@ -326,12 +360,12 @@ _MEDIOS_TRADICIONALES = ['EL TIEMPO', 'EL ESPECTADOR', 'SEMANA', 'CARACOL', 'RCN
     'EL COLOMBIANO', 'EL PAIS', 'EL HERALDO', 'EL UNIVERSAL', 'VANGUARDIA', 'LA OPINION', 'EL NUEVO SIGLO', 'EL NUEVO DIA', 'LA PATRIA', 'EL PILON',
     'DIARIO DEL MAGDALENA', 'DIARIO DEL HUILA', 'DIARIO DEL SUR', 'LA CRONICA', 'EL MERIDIANO', 'DIARIO OCCIDENTE', 'EL DIARIO', 'Q HUBO', 'QHUBO', 'ADN',
     'CITY TV', 'CITYTV', 'CANAL 1', 'CANAL UNO', 'TELEANTIOQUIA', 'TELECARIBE', 'TELEPACIFICO', 'TELEMEDELLIN', 'CANAL CAPITAL', 'EXTRA', 'EL INFORMADOR',
-    'LA NACION', 'EL PERIODICO', 'DINERO', 'VALORA ANALITIK', 'NOTICIAS UNO', 'RED MAS', 'CM&', 'CMI']
+    'LA NACION', 'EL PERIODICO', 'CRONICA DEL QUINDIO', 'TELECAFE', 'DINERO', 'VALORA ANALITIK', 'NOTICIAS UNO', 'RED MAS', 'CM&', 'CMI']
 _MEDIOS_ALTERNATIVOS = ['LA SILLA VACIA', 'LAS2ORILLAS', 'LAS 2 ORILLAS', 'CUESTION PUBLICA', 'VORAGINE', 'CEROSETENTA', '070', 'MUTANTE', 'PARES',
     'PAZ Y RECONCILIACION', 'RUTAS DEL CONFLICTO', 'COLOMBIACHECK', 'COLOMBIA CHECK', 'LA LIGA CONTRA EL SILENCIO', 'RAZON PUBLICA', 'KIENYKE', 'PULZO',
     'INFOBAE', 'VERDAD ABIERTA', 'CONSONANTE', 'BAUDO', 'MANIFIESTA', 'VOLCANICAS', 'LA COLA DE RATA', 'HACEMOS MEMORIA', 'PERIFERIA', 'DE LA URBE',
     'MINUTO30', 'MINUTO 30', 'CONFIDENCIAL COLOMBIA', 'CONTAGIO RADIO', 'PACIFISTA', 'EL UNICORNIO', 'CAMBIO', 'LOS DANIELES', 'AGENDA PROPIA',
-    'EL CUARTO MOSQUETERO', 'LA NUEVA PRENSA', 'PUBLIMETRO', 'CANAL TRECE', 'ALPONIENTE', 'AL PONIENTE', 'LA ORIGINAL', 'ANALISIS URBANO']
+    'EL CUARTO MOSQUETERO', 'LA NUEVA PRENSA', 'PUBLIMETRO', 'CANAL TRECE', 'ALPONIENTE', 'AL PONIENTE', 'LA ORIGINAL', 'ANALISIS URBANO', 'EL QUINDIANO', 'LA CUYABRA']
 
 
 def tipo_medio(medio):
@@ -420,11 +454,15 @@ def prensa(v, t, dias, visto, prefs=None):
         if t['departamental']:
             consultas += [f'"{t["dep_nombre"]}"', f'"{t["entidad"]}"', f'"{t["cuerpo"]}"']
         else:
+            z = zona_de(t)
+            dep = f' {z["nombre"]}' if z else ''
             if t['corp'] == 'jal' and t['loc']:
-                consultas.append(f'"{oracion(t["loc"])}" {base}')
-            consultas += [f'"{t["entidad"]}"', f'"{t["cuerpo"]}"']
+                consultas.append(f'"{oracion(t["loc"])}" {base}{dep}')
+            consultas += [f'"{t["entidad"]}"{dep}', f'"{t["cuerpo"]}"{dep}']
             if not t['es_bogota']:
-                consultas.append(f'"{base}"')
+                consultas.append(f'"{oracion(base) if z else base}"{dep}')
+            if z:
+                consultas += [f'"{oracion(base)}" site:{s}' for s in z['sitios']]
     for n in (v.get('nombre'), v.get('nombrePublico')):
         if n and len(toks(n, 3)) >= 2:
             consultas.append(f'"{n}"')
@@ -452,7 +490,7 @@ def prensa(v, t, dias, visto, prefs=None):
             if menciona_persona(titulo, personas):
                 usted.append(item)
             else:
-                pts = puntaje_local(titulo, t, locales)
+                pts = puntaje_local(titulo, t, locales, r.get('medio') or '')
                 if pts:
                     item['pts'] = pts
                     territorio.append(item)
@@ -475,7 +513,7 @@ def prensa(v, t, dias, visto, prefs=None):
                 k = norm(titulo)[:90]
                 if not k or k in seen or not pasa_tipo(prefs, r.get('medio') or ''):
                     continue
-                if menciona_persona(titulo, personas) or puntaje_local(titulo, t, locales):
+                if menciona_persona(titulo, personas) or puntaje_local(titulo, t, locales, r.get('medio') or ''):
                     continue
                 crudos.append({'titulo': titulo, 'medio': r.get('medio') or '', 'url': r.get('url') or '', 'fecha': r.get('fecha') or ''})
         for g in agrupar_por_cobertura(crudos):

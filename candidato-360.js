@@ -183,7 +183,9 @@ function avanzarIntro() {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 function volverPasoIntro() {
-  if ($('intro').dataset.stage === 'country') volverIntro();
+  const etapa = $('intro').dataset.stage;
+  if (etapa === 'country') volverIntro();
+  else if (etapa === 'options') mostrarRol();
   else cambiarPais();
 }
 function volverIntro() {
@@ -240,7 +242,7 @@ const INTRO_INFO = {
 <li><b>Historial mesa a mesa, 2010 a 2026, todas las corporaciones.</b> Más de 400.000 candidaturas buscables por nombre, con su perfil y el de su familia política.</li>
 <li><b>Cada puesto conectado con su barrio.</b> La lista de puestos existe; saber en qué barrios están tus votos, no. Nosotros lo cruzamos.</li>
 <li><b>La meta con la ley, no un número redondo.</b> Umbral, cifra repartidora y curules reales, en cuatro escalones: del mínimo al deseado.</li>
-<li><b>Arquetipos: qué mueve el voto en cada barrio.</b> Qué decide a la gente, qué la moviliza y qué la aleja, en Bogotá, Medellín y Cartagena. Ningún competidor lo tiene.</li>
+<li><b>Arquetipos: qué mueve el voto en cada barrio.</b> Qué decide a la gente, qué la moviliza y qué la aleja, en Bogotá, Medellín, Cartagena y el Quindío. Ningún competidor lo tiene.</li>
 <li><b>Quién puede votar por ti, puesto por puesto.</b> Censo oficial de 2026 por sexo y edad.</li>
 <li><b>Rivales y aliados medidos con votos y curados cada mes.</b> Quién entra, quién se baja y quién cambia de aval: la lectura se mueve con tu posicionamiento.</li>
 <li><b>El día de la elección, planeado antes.</b> En qué puestos necesitas testigo y la ficha logística de cada uno: señal, internet, acceso, orden público.</li>
@@ -340,16 +342,24 @@ function linkDePago(llave) { const l = SESSION.planes?.links?.[llave]; return ty
 function textoEscucha(P) { return (P.ESCUCHA_PLANES || []).map(p => `${escHtml(p.nombre.replace(/^Escucha /, ''))}, + ${P.cop(p.mensual)} al mes`).join(', o ') || `+ ${P.cop(P.precioEscucha())} al mes`; }
 /* El número visible del nivel; una tabla vieja guardada en el navegador solo trae el id. */
 const numNivel = n => n.num || n.id;
+/* La cuenta ya tiene al menos otra candidatura además de la que está abierta. */
+function agregaOtra() { return Boolean(window.C360Cand?.lista.some(c => c.n !== C360Cand.n)); }
 function abrirPaywall(motivo) {
   const modal = $('c360Paywall'), P = window.C360Precios; if (!modal || !P) return;
   const cand = candidaturaParaPrecio(), conCuenta = Boolean(SESSION.token);
+  /* Quien ya tiene una candidatura y agrega otra: ni prueba gratis (el worker la
+     niega, es una por cuenta) ni el aviso de que su plan del sitio va aparte. */
+  const agrega = agregaOtra();
   /* Una prueba o cortesía vencida tiene su propio mensaje: «todavía no tienes
      acceso» confundía a quien ya lo tuvo. */
   const vencio = SESSION.fuente === 'vencido' && SESSION.expiraEn ? new Date(SESSION.expiraEn) : null;
   const textoVencido = vencio && !isNaN(vencio) ? `Tu acceso de prueba terminó el ${vencio.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}. Actívalo para seguir con tu candidatura; lo que configuraste se conserva.` : '';
+  $('c360PaywallRegla').innerHTML = agrega
+    ? '<b>Cada candidatura va aparte.</b> Tiene su propio tablero y su propio pago. Una vez agregada no se cambia por otra persona desde la plataforma; la corporación y el territorio sí los ajustas cuando quieras.'
+    : '<b>Una cuenta, una candidatura.</b> Cada cuenta se vincula a una sola persona y no se cambia desde la plataforma; la corporación y el territorio sí los ajustas cuando quieras.';
   $('c360PaywallTitle').textContent = cand ? 'Activa tu candidatura.' : 'Un precio según tu candidatura.';
   $('c360PaywallMotivo').textContent = motivo || textoVencido || (cand
-    ? 'Con el acceso se abre todo el tablero: el detalle por barrio y por puesto, y todos los módulos. Tu cuenta queda vinculada a esta candidatura.'
+    ? `Con el acceso se abre todo el tablero: el detalle por barrio y por puesto, y todos los módulos. ${agrega ? 'Se agrega a tu cuenta, sin tocar las que ya tienes' : 'Tu cuenta queda vinculada a esta candidatura'}.`
     : 'El precio depende de a qué te lanzas y del tamaño de tu territorio. Elige tu candidatura y te mostramos el tuyo.');
   const boton = (ciclo, texto) => `<button type="button" class="wall-btn primary" onclick="elegirPlan('${ciclo}')">${conCuenta ? texto : 'Crear cuenta y activar'}</button>`;
   let cuerpo;
@@ -371,8 +381,8 @@ function abrirPaywall(motivo) {
   $('c360PaywallPlanes').innerHTML = cuerpo;
   /* Quien ya paga Pro o Premium en ricardoruiz.co suele creer que esto viene incluido. */
   const planSitio = String(SESSION.user?.plan || '').toLowerCase();
-  const avisoPlan = ['pro', 'premium'].includes(planSitio) ? `<p class="c360-aviso-plan">Tu plan ${planSitio === 'pro' ? 'Pro' : 'Premium'} de ricardoruiz.co es el de los datos electorales y el Laboratorio. Candidato 360 es un producto aparte y se activa aquí.</p>` : '';
-  const puedeProbar = !SESSION.acceso && SESSION.fuente !== 'vencido';
+  const avisoPlan = !agrega && ['pro', 'premium'].includes(planSitio) ? `<p class="c360-aviso-plan">Tu plan ${planSitio === 'pro' ? 'Pro' : 'Premium'} de ricardoruiz.co es el de los datos electorales y el Laboratorio. Candidato 360 es un producto aparte y se activa aquí.</p>` : '';
+  const puedeProbar = !agrega && !SESSION.acceso && SESSION.fuente !== 'vencido';
   const wa = P.whatsapp({ tema: 'pregunta', corp: cand?.corp, lugar: cand?.lugar, nivel: cand?.nivel });
   $('c360PaywallBotones').innerHTML = avisoPlan
     + (puedeProbar ? `<button type="button" class="wall-btn" onclick="pedirPrueba()">Probar ${P.PRUEBA_DIAS} días gratis</button>` : '')
@@ -464,7 +474,11 @@ async function guardarVinculo(payload) {
   if (r.status === 409) { SESSION.vinculo = r.data.vinculo || SESSION.vinculo; return { ok: false, existente: true }; }
   if (r.status === 403) { SESSION.acceso = false; return { ok: false, sinAcceso: true }; }
   if (!r.ok) return { ok: false, error: r.data?.error || `HTTP ${r.status}` };
-  SESSION.vinculo = r.data.vinculo; borrarPendiente(); return { ok: true };
+  SESSION.vinculo = r.data.vinculo; borrarPendiente();
+  /* La lista del selector cambió: sin releerla, la recién vinculada seguía
+     saliendo como «Candidatura nueva» hasta recargar. */
+  try { const me = await apiC360('/c360/me'); if (me.ok) { window.C360Cand?.recibir(me.data); pintarNav(); } } catch {}
+  return { ok: true };
 }
 let CAMPANA_ACTUAL = null;
 /* Lo que la persona escribió o escogió en el CRM y ningún formulario de ruta
@@ -618,23 +632,81 @@ function elegirPais(codigo) {
   $('paisPaso').classList.add('hidden');
   if (codigo !== 'co') { mostrarConstruccion(codigo); return; }
   $('partidaPaso').classList.remove('hidden');
-  $('partidaOpciones').classList.add('hidden');
+  $('partidaOpciones').classList.add('hidden'); $('rolOpciones').classList.add('hidden');
   $('partidaSkip').classList.remove('hidden');
   clearTimeout(partidaTimer);
   etapaIntro('greeting');
   window.scrollTo({ top: 0, behavior: 'instant' });
   $('lunaSaludoTitulo').focus({ preventScroll: true });
   // Texto siempre disponible, incluso si el atlas de la mascota falla.
-  partidaTimer = setTimeout(mostrarOpcionesPartida, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 7500);
+  partidaTimer = setTimeout(mostrarRol, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 7500);
 }
-function mostrarOpcionesPartida() {
+/* ¿Quién está armando la campaña? (dic-28-2026, idea de Ricardo). Quien agrega
+   una candidatura muchas veces no es el candidato sino alguien de su equipo, y
+   todo el recorrido le hablaba como si fuera él. Se pregunta siempre, antes del
+   punto de partida, y solo cambia textos: ni datos, ni pasos, ni precio. No se
+   guarda; quien vuelve a entrar ya no pasa por acá. */
+let ROL = 'candidato';
+const esEquipo = () => ROL === 'equipo';
+function mostrarRol() {
   clearTimeout(partidaTimer);
-  if ($('intro').dataset.stage !== 'greeting' || $('intro').classList.contains('hidden')) return;
-  $('partidaOpciones').classList.remove('hidden');
-  const moveFocus = document.activeElement === $('partidaSkip');
-  $('partidaSkip').classList.add('hidden');
+  if (!['greeting', 'options'].includes($('intro').dataset.stage) || $('intro').classList.contains('hidden')) return;
+  const moveFocus = $('intro').dataset.stage === 'options' || document.activeElement === $('partidaSkip');
+  $('partidaOpciones').classList.add('hidden'); $('partidaSkip').classList.add('hidden');
+  $('rolOpciones').classList.remove('hidden');
+  etapaIntro('role');
+  if (moveFocus) $('rolTitulo').focus({ preventScroll: true });
+}
+function elegirRol(rol) {
+  ROL = rol === 'equipo' ? 'equipo' : 'candidato';
+  aplicarRol();
+  $('rolOpciones').classList.add('hidden'); $('partidaOpciones').classList.remove('hidden');
   etapaIntro('options');
-  if (moveFocus) $('partidaTitulo').focus({ preventScroll: true });
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  $('partidaTitulo').focus({ preventScroll: true });
+}
+/* Lo que cambia para el equipo. El texto del candidato es el del HTML: se
+   recuerda la primera vez y vuelve si se cambia la respuesta. Los títulos de la
+   ruta con historial van aparte, en PASO_COPY_EQUIPO. */
+const TEXTO_EQUIPO = {
+  '#partidaTitulo': '¿Esta persona ya fue candidata?',
+  '#rutaHistorial b': 'Sí, tiene historial electoral',
+  '#rutaHistorial small': 'Encuentra y activa sus resultados anteriores.',
+  '#rutaNueva b': 'No, es su primera vez',
+  '#rutaNueva small': 'Construye su mapa estratégico desde cero.',
+  '#historicalTitle': 'Busca a la persona en la historia electoral.',
+  '#historicalGreeting .historical-guide .kicker': 'Cómo buscar',
+  '#historicalGreeting .historical-guide p': 'Escribe el nombre completo de la persona, con los dos apellidos, tal como se inscribió. Buscaremos sus candidaturas y sus resultados. Si hay personas con el mismo nombre, revisa el municipio y la votación para reconocer el perfil correcto.',
+  '#historicalSkip': 'Escribir el nombre',
+  '#candidateRoute .paso[data-paso="ruta"] > label': '¿A qué corporación se va a lanzar?',
+  '#avalOpciones [data-aval="indeciso"] strong': 'No se ha decidido',
+  '#avalOpciones [data-aval="indeciso"] small': 'Queda más de un año: elige su familia política ahora y el partido después.',
+  '#espectroField > label': '¿Dónde se ubica en el espectro político?',
+  'label[for="campaignParty"]': '¿Con qué partido o movimiento se va a lanzar?',
+  '#new .flow-copy h2': 'Construyamos su punto cero.',
+  '#new .flow-copy p': 'Con estos datos definiremos la escala territorial, las fuentes normativas y el universo electoral que el equipo debe monitorear.',
+  '.new-wizard-step[data-step="0"] > h3': '¿Cómo aparecerá en campaña?',
+  '.new-wizard-step[data-step="0"] > p': 'Empecemos por el nombre completo del candidato o la candidata.',
+  '.new-wizard-step[data-step="1"] > h3': '¿Cómo se le conoce en público?',
+  '.new-wizard-step[data-step="1"] > p': 'Su nombre público y si tiene redes sociales. Los usuarios de cada cuenta se piden más adelante.',
+  'label[for="publicFigure"] ~ .helper': 'Marca esta opción si su nombre público, apodo o trayectoria puede ser relevante para encontrar señales abiertas.',
+  '#publicNameField .deepsec-note': 'Con esta identidad prepararemos la escucha de medios y redes de la candidatura.',
+  '#redesField > label': '¿Tiene redes sociales?',
+  '.redes-opcion[data-tiene="si"] b': 'Sí, tiene',
+  '#redesCuales > label': '¿En cuáles está?',
+  '.new-wizard-step[data-step="2"] > h3': '¿A qué corporación aspira?',
+  '.new-wizard-step[data-step="3"] > p': 'Ubica el territorio en el que va a competir.',
+  '#partyEspectro > label': '¿Dónde se siente mejor ideológicamente?',
+  '#partyEspectro .helper': 'Queda más de un año: con su familia política se calcula todo (la meta, el mapa, el electorado) y el partido se pone después, desde el CRM.',
+  '.new-wizard-step[data-step="5"] > p': 'Con esto cerraremos su punto de partida.',
+};
+const textoPropio = new Map();
+function aplicarRol() {
+  Object.entries(TEXTO_EQUIPO).forEach(([sel, texto]) => {
+    const el = document.querySelector(sel); if (!el) { console.warn('[c360] texto de equipo sin elemento:', sel); return; }
+    if (!textoPropio.has(sel)) textoPropio.set(sel, el.innerHTML);
+    if (esEquipo()) el.textContent = texto; else el.innerHTML = textoPropio.get(sel);
+  });
 }
 /* Ecuador y Paraguay todavía no tienen datos: en vez del saludo de Candi se
    dice que está en construcción y se ofrece hablar (agenda, WhatsApp, correo). */
@@ -742,7 +814,7 @@ function aplicarGate() {
   const intro = $('introVinculo');
   if (intro) {
     if (PRUEBAS) intro.innerHTML = `<b>Modo pruebas · cuenta de administración.</b> La restricción de «un solo candidato» está levantada: puedes abrir cualquier candidatura por las dos rutas y nada se guarda en el servidor.${SESSION.vinculo && !SESSION.vinculo.local ? ` El vínculo real de la cuenta sigue siendo <b>${escHtml(vinculoDescripcion())}</b> y las páginas de medios y redes lo leen de ahí: <button type="button" class="enlace-boton" onclick="borrarVinculoPropio()">borrarlo de la cuenta</button>.` : ''} Para ver la página como la ve un cliente, abre <a href="${PAGINA}?pruebas=0">${PAGINA}?pruebas=0</a>.`;
-    else if (window.C360Cand?.varias()) intro.innerHTML = (SESSION.vinculo ? `Candidatura abierta: <b>${escHtml(vinculoDescripcion())}</b>. <a href="${PAGINA}?cand=${C360Cand.n}&abrir=1">Entrar</a>.` : `Candidatura nueva: con «Siguiente» se escoge la persona y la campaña.${SESSION.acceso ? '' : ' Se paga aparte: el precio depende del cargo y del territorio, y lo ves antes de pagar.'}`)
+    else if (window.C360Cand?.varias()) intro.innerHTML = (SESSION.vinculo ? `Candidatura abierta: <b>${escHtml(vinculoDescripcion())}</b>. <a href="${PAGINA}?cand=${C360Cand.n}&abrir=1">Entrar</a>.` : `Candidatura nueva: con «Siguiente» se escoge la persona y la campaña.${SESSION.acceso ? '' : SESSION.precioAcordado && window.C360Precios ? ` Se paga aparte: ${C360Precios.cop(SESSION.precioAcordado)} al mes, para cualquier cargo.` : ' Se paga aparte: el precio depende del cargo y del territorio, y lo ves antes de pagar.'}`)
       + C360Cand.lista.filter(c => c.n !== C360Cand.n).map(c => ` <a href="${PAGINA}?cand=${c.n}&abrir=1">Abrir ${escHtml(C360Cand.etiqueta(c))}</a>.`).join('')
       + (SESSION.vinculo && C360Cand.libre() ? ` <a href="${PAGINA}?cand=${C360Cand.libre()}">Agregar otra candidatura</a>.` : '');
     else if (SESSION.vinculo) intro.innerHTML = `Tu cuenta está vinculada a <b>${escHtml(vinculoDescripcion())}</b>. Cualquiera de las dos rutas abre esa candidatura; para cambiarla escribe a <a href="mailto:${escHtml(SESSION.soporte)}">${escHtml(SESSION.soporte)}</a>.`;
@@ -805,7 +877,7 @@ function aplicarGateRuta() {
     aviso.className = 'c360-vitrina';
     (form.querySelector('.paso-pie') || boton)?.before(aviso);
   }
-  aviso.innerHTML = `<p>Sin cuenta puedes ver el CRM en vista previa: mapa, historial, proyección y meta de votos. El detalle por barrio y los módulos —briefing, escucha, arquetipos, perfil del votante— se abren con el acceso activo, que deja tu cuenta vinculada a <b>este candidato</b>.</p>`;
+  aviso.innerHTML = `<p>${SESSION.token ? 'Primero ves' : 'Sin cuenta puedes ver'} el CRM en vista previa: mapa, historial, proyección y meta de votos. El detalle por barrio y los módulos —briefing, escucha, arquetipos, perfil del votante— se abren con el acceso activo, que ${agregaOtra() ? '<b>agrega esta candidatura</b> a tu cuenta' : 'deja tu cuenta vinculada a <b>este candidato</b>'}.</p>`;
 }
 /* Oct-26-2026 (pedido de Ricardo, probando como usuario externo): la
    candidatura nueva ya NO se tapa. Igual que la ruta con historial, sin cuenta
@@ -825,7 +897,7 @@ function aplicarGateNuevo() {
     aviso.className = 'c360-vitrina';
     box.querySelector('.new-wizard')?.after(aviso);
   }
-  aviso.innerHTML = `<p>Puedes armar tu candidatura sin cuenta y verla en vista previa. Los módulos se abren con el acceso activo, que vincula tu cuenta a <b>esta candidatura</b>.</p>`;
+  aviso.innerHTML = agregaOtra() ? '<p>Primero la ves en vista previa, sin pagar. Los módulos se abren con el acceso activo, que <b>agrega esta candidatura</b> a tu cuenta.</p>' : `<p>Puedes armar tu candidatura ${SESSION.token ? '' : 'sin cuenta '}y verla en vista previa. Los módulos se abren con el acceso activo, que vincula tu cuenta a <b>esta candidatura</b>.</p>`;
 }
 
 /* ─── 4. Índice electoral y pantalla de espera ───────────────────────────── */
@@ -1321,6 +1393,13 @@ const PASO_COPY = {
   lugar: ['¿Dónde será la candidatura?', 'El territorio decide contra qué votación se mide tu meta y qué mapa abre el CRM.'],
   partido: ['¿Con qué partido te lanzas?', 'No tiene por qué ser el de tu última elección: la mitad de las candidaturas territoriales cambia de aval de una elección a la siguiente.'],
 };
+const PASO_COPY_EQUIPO = {
+  ruta: ['Definamos su próxima corporación.', 'Si cambia de corporación, ubica la candidatura: el territorio no tiene por qué ser el mismo de su elección anterior.'],
+  corporacion: ['¿A cuál se lanza?', PASO_COPY.corporacion[1]],
+  lugar: [PASO_COPY.lugar[0], 'El territorio decide contra qué votación se mide la meta y qué mapa abre el CRM.'],
+  partido: ['¿Con qué partido se lanza?', 'No tiene por qué ser el de su última elección: la mitad de las candidaturas territoriales cambia de aval de una elección a la siguiente.'],
+};
+const pasoCopy = paso => { const t = esEquipo() ? PASO_COPY_EQUIPO : PASO_COPY; return t[paso] || t.ruta; };
 let pasoRuta = 'ruta';
 function rutaEsOtra() { return document.querySelector('input[name="corporationRoute"]:checked')?.value === 'other'; }
 function pasosDeLaRuta() { return rutaEsOtra() ? ['ruta', 'corporacion', 'lugar', 'partido'] : ['ruta', 'partido']; }
@@ -1341,7 +1420,7 @@ function irAPaso(nombre, { animar = false } = {}) {
   $('continuarLugar').classList.toggle('hidden', pasoRuta !== 'lugar');
   if (pasoRuta === 'partido') prepararPasoPartido();
   if (pasoRuta === 'lugar') { mapaDeptoRuta(); refrescarContinuar(); } else ocultarMapaDepto();
-  const [titulo, copy] = PASO_COPY[pasoRuta] || PASO_COPY.ruta;
+  const [titulo, copy] = pasoCopy(pasoRuta);
   $('rutaTitulo').textContent = titulo; $('rutaCopy').textContent = copy;
   if (animar) document.querySelector('#candidateRoute .search-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
@@ -1789,9 +1868,9 @@ function elegirAval({ animar = false } = {}) {
   revelar($('campaignPartyField'), avalElegidoPartido(), animar);
   revelar($('vitrinaPartidos'), avalElegidoPartido() && vitrinaTienePartidos(), animar);
   if (espectro) pintarEspectro(); else refrescarPartidoCampana();
-  if (pasoRuta === 'partido' && firmas) { $('rutaTitulo').textContent = '¿Dónde te ubicas?'; $('rutaCopy').textContent = 'Por firmas no hay partido cuya huella seguir. Con el espectro buscamos dónde votan los partidos de tu familia: ahí es donde las firmas se recogen más rápido.'; }
-  else if (pasoRuta === 'partido' && indeciso) { $('rutaTitulo').textContent = '¿Dónde te sientes mejor ideológicamente?'; $('rutaCopy').textContent = 'Todavía no tienes partido y queda más de un año de campaña. Con tu familia política se calcula todo —la meta, el mapa proyectado, el electorado— y el partido se pone cuando lo tengas, desde el CRM.'; }
-  else if (pasoRuta === 'partido') { const [t, c] = PASO_COPY.partido; $('rutaTitulo').textContent = t; $('rutaCopy').textContent = c; }
+  if (pasoRuta === 'partido' && firmas) { $('rutaTitulo').textContent = esEquipo() ? '¿Dónde se ubica?' : '¿Dónde te ubicas?'; $('rutaCopy').textContent = 'Por firmas no hay partido cuya huella seguir. Con el espectro buscamos dónde votan los partidos de ' + (esEquipo() ? 'su' : 'tu') + ' familia: ahí es donde las firmas se recogen más rápido.'; }
+  else if (pasoRuta === 'partido' && indeciso) { $('rutaTitulo').textContent = esEquipo() ? '¿Dónde se siente mejor ideológicamente?' : '¿Dónde te sientes mejor ideológicamente?'; $('rutaCopy').textContent = esEquipo() ? 'Todavía no tiene partido y queda más de un año de campaña. Con su familia política se calcula todo (la meta, el mapa proyectado, el electorado) y el partido se pone cuando lo tenga, desde el CRM.' : 'Todavía no tienes partido y queda más de un año de campaña. Con tu familia política se calcula todo —la meta, el mapa proyectado, el electorado— y el partido se pone cuando lo tengas, desde el CRM.'; }
+  else if (pasoRuta === 'partido') { const [t, c] = pasoCopy('partido'); $('rutaTitulo').textContent = t; $('rutaCopy').textContent = c; }
   refrescarContinuarPartido();
 }
 function revelar(el, visible, animar) {
@@ -2168,7 +2247,9 @@ const NOMBRE_BONITO = s => String(s || '').trim().replace(/\s+/g, ' ').toLowerCa
      Cartagena se llama UCG y «Ucg 5» no es nada. Van una a una a propósito:
      una regla de «tres letras en mayúscula es sigla» dejaría USME y BOSA
      gritando. */
-  .replace(/\b(Ucg|Jal)\b/g, w => w.toUpperCase());
+  .replace(/\b(Ucg|Jal)\b/g, w => w.toUpperCase())
+  /* La Registraduría escribe sin tilde y «La» es parte del nombre. */
+  .replace(/\bCalarca\b/g, 'Calarcá').replace(/\bGenova\b/g, 'Génova').replace(/\bCordoba\b/g, 'Córdoba').replace(/\bla Tebaida\b/g, 'La Tebaida');
 /* «CONCEJO · MEDELLIN · 2019» → { tipo: 'concejo', lugar: 'Medellín', año: 2019 } */
 function leerCorpHistorica(corp) {
   const partes = String(corp || '').split('·').map(x => x.trim()).filter(Boolean);
@@ -2587,7 +2668,7 @@ function pintarVitrina() {
     banda = document.createElement('div'); banda.id = 'crmVitrinaBanda'; banda.className = 'c360-vitrina crm-vitrina-banda';
     crm.querySelector('.dash-head')?.after(banda);
   }
-  banda.innerHTML = `<p><b>Vista previa.</b> Esto es lo que ve tu campaña: el historial, la proyección y la meta. El detalle por barrio y los módulos se abren con el acceso activo, que deja tu cuenta vinculada a <b>este candidato</b>.</p><button type="button" onclick="abrirPaywall()">Activar mi candidatura</button>`;
+  banda.innerHTML = `<p><b>Vista previa.</b> Esto es lo que ve tu campaña: el historial, la proyección y la meta. El detalle por barrio y los módulos se abren con el acceso activo, que ${agregaOtra() ? '<b>agrega esta candidatura</b> a tu cuenta' : 'deja tu cuenta vinculada a <b>este candidato</b>'}.</p><button type="button" onclick="abrirPaywall()">Activar mi candidatura</button>`;
   candadoDetalle();
 }
 /* El detalle (barrios o puestos) existe cuando crmBarrioLayer está en el mapa.
@@ -2660,7 +2741,7 @@ async function launchCRM(event) {
   } else guardarCampana(campana);
   CAMPANA_ACTUAL = campana;
 
-  $('crmBack').textContent = '← Cambiar corporación'; $('crmBack').onclick = () => showScreen('candidateRoute');
+  $('crmBack').textContent = 'Cambiar corporación'; $('crmBack').onclick = () => showScreen('candidateRoute');
   $('crmInitials').textContent = initials(nombreCorto(crmCandidate.nombre)); $('crmName').textContent = nombreCorto(crmCandidate.nombre);
   $('crmTarget').textContent = `Candidatura 2027 · ${corporation}${territory ? ` · ${territory}` : ''}`;
   $('crmPartidaTit').textContent = 'Tu historial, conectado a la nueva campaña.';
@@ -2700,7 +2781,7 @@ async function abrirCRMNuevo() {
   crmCandidate = null;
   const c = n.campana, lugar = [c.localidad, c.municipio, c.departamentoNombre].filter(Boolean).map(NOMBRE_BONITO).join(' · ');
   const indeciso = c.avales === 'indeciso', partido = indeciso ? '' : (n.partido || c.partido || '');
-  $('crmBack').textContent = '← Inicio'; $('crmBack').onclick = () => showScreen('intro');
+  $('crmBack').textContent = 'Inicio'; $('crmBack').onclick = () => showScreen('intro');
   $('crmInitials').textContent = initials(nombreCorto(n.nombre)); $('crmName').textContent = nombreCorto(n.nombre);
   $('crmTarget').textContent = `Candidatura 2027 · ${CRM_CORPORATIONS[c.corp]} · ${lugar}`;
   {
@@ -3570,7 +3651,7 @@ async function datosCandidatura(candidate) {
   /* Sin archivo no hay nada que pedir: `fetch('')` se trae la página actual y
      el error aparece como si la fuente estuviera caída. */
   if (!url) throw new Error('Candidatura sin archivo de datos');
-  if (!datosCandidaturaCache.has(url)) datosCandidaturaCache.set(url, fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).catch(error => { datosCandidaturaCache.delete(url); throw error; }));
+  if (!datosCandidaturaCache.has(url)) datosCandidaturaCache.set(url, fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(async d => ({ ...d, mesas: await C360Electorado.mesasHoy(d.mesas || [], url) })).catch(error => { datosCandidaturaCache.delete(url); throw error; }));
   const data = await datosCandidaturaCache.get(url), alcance = alcanceObjetivo(), mesas = data.mesas || [];
   if (!alcance) { recorteActivo = null; return { ...data, mesas, recorte: null }; }
   const dentro = mesas.filter(mesa => mesaEnAlcance(mesa, alcance)), votos = m => m.reduce((sum, mesa) => sum + Number(mesa.v || 0), 0);
@@ -3727,15 +3808,17 @@ const CITY_JAL_LAYERS = [
   { match: ['NEIVA'], path: 'NEIVAX.json', title: 'comuna', code: p => String(p.comuna || '').replace(/\D/g, '').padStart(2, '0'), name: p => String(p.comuna || 'Comuna').replace(/\s+/g, ' ') },
   { match: ['POPAYAN'], path: 'POPAYANX.json', title: 'comuna', code: p => String(p.COMUNAS || p.ACAD_TEXT || '').replace(/\D/g, '').padStart(2, '0'), name: p => p.COMUNAS || 'Comuna' },
   { match: ['SINCELEJO'], path: 'SINCELEJOX.json', title: 'comuna', code: p => String(p.Nombre || '').replace(/\D/g, '').padStart(2, '0'), name: p => p.Nombre || 'Comuna' },
+  /* Comunas de Armenia (Quindío), de OpenStreetMap. Hay otra Armenia en Antioquia. */
+  { match: ['ARMENIA'], dep: '26', path: 'ARMENIAX.json', title: 'comuna', code: p => String(p.CODIGO || '').padStart(2, '0'), name: p => p.NOMBRE || 'Comuna' },
   { match: ['VILLAVICENCIO'], path: 'VILLAVICENCIOX.json', title: 'comuna', code: p => String(p.Comuna || '').replace(/\D/g, '').padStart(2, '0'), name: p => p.Comuna || 'Comuna' }
 ];
 /* Una ciudad con varias escalas (Cartagena) abre en la que la persona eligió
    en el mapa; si no ha elegido, en la de su corporación: la JAL se elige por
    localidad, el Concejo y la Alcaldía se leen por UCG. */
 const CAPA_ELEGIDA = {};
-function cityLayerFor(nombre, { jal = false } = {}) {
+function cityLayerFor(nombre, { jal = false, dep = '' } = {}) {
   const city = normalizedText(nombre);
-  const base = CITY_JAL_LAYERS.find(item => item.match.some(name => city.includes(name))) || null;
+  const base = CITY_JAL_LAYERS.find(item => (!item.dep || !dep || item.dep === String(dep).padStart(2, '0')) && item.match.some(name => city.includes(name))) || null;
   if (!base?.familia) return base;
   return base.familia[CAPA_ELEGIDA[base.match[0]]] || (jal ? base.familia.localidad : null) || base;
 }
@@ -3770,7 +3853,7 @@ async function ciudadDeLaCandidatura(candidate) {
   const mesas = (await datosCandidatura(candidate)).mesas || [];
   const municipios = new Set(mesas.filter(m => Number(m.v || 0)).map(m => `${m.dep}-${m.mun}`));
   if (municipios.size !== 1) return null;
-  const config = cityLayerFor(mesas.find(m => m.munNom)?.munNom || candidate.circunscripcion, { jal: esJalCandidatura(candidate) });
+  const config = cityLayerFor(mesas.find(m => m.munNom)?.munNom || candidate.circunscripcion, { jal: esJalCandidatura(candidate), dep: mesas[0]?.dep });
   return config ? { config, mesas } : null;
 }
 async function renderCiudadMap(candidate, ciudad) {
@@ -4577,7 +4660,7 @@ async function renderTerritorioDeCampana() {
    La JAL sigue en renderTerritorioObjetivo: compite en UNA localidad. */
 async function renderTerritorioCiudad(c, modo = 'total') {
   if (!['concejo', 'alcaldia'].includes(c?.corp) || !c.municipio) return false;
-  const config = cityLayerFor(c.municipio); if (!config) return false;
+  const config = cityLayerFor(c.municipio, { dep: c.departamento }); if (!config) return false;
   /* cityLayerFor casa por «contiene»: CALIMA contiene CALI. Acá eso dibujaría
      el mapa de Cali con los puestos de Calima. Se exige que el nombre empiece
      o termine en la ciudad (SANTIAGO DE CALI, CARTAGENA DE INDIAS, BOGOTÁ D.C.). */
@@ -4677,8 +4760,8 @@ async function renderTerritorioObjetivo(c) {
       const src = rotateGeoJSON90Left(await fetchJSON(`${S3}/mapas-2026/Ciudades-COM-LOC/BOG-LOCALIDADX.json`)); rotate = true; unidad = 'localidad';
       geoData = src;   /* Sumapaz entra al dibujo; el encuadre la deja fuera (ES_SUMAPAZ) */
       nameOf = f => f.properties.LocNombre || 'Localidad'; isTarget = f => c.corp !== 'jal' || normalizedText(f.properties.LocNombre) === normalizedText(cortoLocal(c.localidad));
-    } else if (CORP_MUNICIPAL.includes(c.corp) && c.corp === 'jal' && cityLayerFor(c.municipio, { jal: true })) {
-      const cfg = cityLayerFor(c.municipio, { jal: true }); let src = await fetchJSON(`${S3}/mapas-2026/Ciudades-COM-LOC/${cfg.path}`); if (cfg.rotate) { src = rotateGeoJSON90Left(src); rotate = true; }
+    } else if (CORP_MUNICIPAL.includes(c.corp) && c.corp === 'jal' && cityLayerFor(c.municipio, { jal: true, dep: c.departamento })) {
+      const cfg = cityLayerFor(c.municipio, { jal: true, dep: c.departamento }); let src = await fetchJSON(`${S3}/mapas-2026/Ciudades-COM-LOC/${cfg.path}`); if (cfg.rotate) { src = rotateGeoJSON90Left(src); rotate = true; }
       geoData = src; unidad = cfg.title; nameOf = f => cfg.name(f.properties); isTarget = f => { if (cfg.casaLocalidad) return cfg.casaLocalidad(f.properties, c.localidad); const n = normalizedText(cfg.name(f.properties)), corto = normalizedText(cortoLocal(c.localidad)); return n === loc || (corto && (n === corto || n.includes(corto) || corto.includes(n))); };
     } else {
       geoData = await fetchJSON(`${S3}/mapas-2026/Departamentos-mps/${dep}.json`);
@@ -4749,16 +4832,15 @@ async function pintarArquetipos() {
   const ciudad = A.ciudadDe(await municipioArquetipos(), mesas);
   if (!ciudad) {
     card.classList.add('module-apagado');
-    $('crmArqTitulo').textContent = 'Por ahora, Medellín, Cartagena y Bogotá.';
-    $('crmArqCopy').textContent = 'Los arquetipos —cómo vota cada barrio— existen para Medellín y Cartagena (cartografía emocional con las elecciones de 2015, 2019 y 2023) y para Bogotá (comportamiento electoral de 2019 y 2023). Cuando existan para tu ciudad, esta tarjeta se enciende sola.';
+    $('crmArqTitulo').textContent = 'Por ahora, Medellín, Cartagena, Bogotá y el Quindío.';
+    $('crmArqCopy').textContent = 'Los arquetipos —cómo vota cada barrio— existen para Medellín y Cartagena (cartografía emocional con las elecciones de 2015, 2019 y 2023) y para Bogotá y los doce municipios del Quindío (comportamiento electoral de 2019 y 2023). Cuando existan para tu ciudad, esta tarjeta se enciende sola.';
     $('crmArqDato').textContent = '—'; $('crmArqSub').textContent = 'sin arquetipos acá';
     return;
   }
-  const nombreCiudad = { cartagena: 'Cartagena', medellin: 'Medellín', bogota: 'Bogotá' }[ciudad];
-  const bog = ciudad === 'bogota';
+  const nombreCiudad = A.nombreDe(ciudad), bog = A.esMedida(ciudad), qui = A.modeloDe(ciudad) === 'quindio';
   card.classList.remove('module-apagado');
-  $('crmArqTitulo').textContent = `Leyendo los barrios de ${nombreCiudad}…`;
-  $('crmArqCopy').textContent = bog ? 'Cruzando tu votación con los arquetipos de voto de Bogotá: cómo vota cada barrio al Concejo y a la Alcaldía.' : ciudad === 'cartagena' ? 'Cruzando tu votación con los ocho arquetipos de la ciudad.' : 'Cruzando tu votación con los cinco arquetipos del territorio.';
+  $('crmArqTitulo').textContent = `Leyendo los ${qui ? 'puestos' : 'barrios'} de ${nombreCiudad}…`;
+  $('crmArqCopy').textContent = bog ? `Cruzando tu votación con los arquetipos de voto ${qui ? 'del Quindío' : 'de Bogotá'}: cómo vota cada ${qui ? 'puesto' : 'barrio'} al Concejo y a la Alcaldía.` : ciudad === 'cartagena' ? 'Cruzando tu votación con los ocho arquetipos de la ciudad.' : 'Cruzando tu votación con los cinco arquetipos del territorio.';
   try {
     /* Bogotá tiene una tipología por corporación: manda la de la campaña. */
     const corp = currentTargetTerritory()?.corporation || CAMPANA_ACTUAL?.corp || SESSION.vinculo?.campana?.corp || corporacionHistorica(crmCandidate);
@@ -4770,11 +4852,11 @@ async function pintarArquetipos() {
     /* Cartagena: el nombre es una frase propia («Primero el Trabajo»), va entre comillas. */
     const enFrase = n => ciudad === 'cartagena' ? `«${n}»` : n.toLowerCase();
     $('crmArqTitulo').textContent = bog
-      ? (L.conVotos ? `Tu voto ${L.corteA(L.cortes[0])} está sobre todo en barrios «${f.nombre}».` : `En ${L.corteArt(L.cortes[0])} de Bogotá pesa más «${f.nombre}».`)
+      ? (L.conVotos ? `Tu voto ${L.corteA(L.cortes[0])} está sobre todo en ${qui ? 'puestos' : 'barrios'} «${f.nombre}».` : `En ${L.corteArt(L.cortes[0])} de ${nombreCiudad} pesa más «${f.nombre}».`)
       : L.conVotos ? `Tu voto vive en barrios de ${ciudad === 'cartagena' ? 'arquetipo ' : ''}${enFrase(f.nombre)}.` : `${nombreCiudad} vota desde ${ciudad === 'cartagena' ? 'el arquetipo ' : ''}${enFrase(f.nombre)}.`;
-    $('crmArqCopy').textContent = `${lema} ${L.conVotos ? `Es el arquetipo de ${pct} % de tus votos en la ciudad, repartidos en ${unidades}.` : 'Es el arquetipo con más peso en la ciudad; cuando tengas votos propios acá la lectura se hace con ellos.'}`;
-    $('crmArqDato').textContent = `${pct} %`;
-    $('crmArqSub').textContent = L.conVotos ? 'de tus votos, en ese arquetipo' : 'del voto de la ciudad';
+    $('crmArqCopy').textContent = `${lema} ${L.conVotos ? `Es el arquetipo de ${pct}% de tus votos en ${qui ? 'el municipio' : 'la ciudad'}, repartidos en ${unidades}.` : `Es el arquetipo con más peso en ${qui ? 'el municipio' : 'la ciudad'}; cuando tengas votos propios acá la lectura se hace con ellos.`}`;
+    $('crmArqDato').textContent = `${pct}%`;
+    $('crmArqSub').textContent = L.conVotos ? 'de tus votos, en ese arquetipo' : qui ? 'del voto del municipio' : 'del voto de la ciudad';
   } catch (e) {
     $('crmArqTitulo').textContent = 'No pudimos leer los arquetipos.';
     $('crmArqCopy').textContent = 'La fuente de la cartografía emocional no respondió. Vuelve a abrir el CRM en un momento.';
@@ -4813,10 +4895,10 @@ async function pintarDiaD() {
     const av = D.alertas(c), peor = av[0], N = x => x.toLocaleString('es-CO');
     const T = F.modo === 'territorio';
     $('crmDiaDTitulo').textContent = T
-      ? `Con ${N(n)} testigo${n === 1 ? '' : 's'} cubres el 70 % de los votos de ${F.famTexto}.`
+      ? `Con ${N(n)} testigo${n === 1 ? '' : 's'} cubres el 70 % de los votos de ${F.famTexto}.`.replace(/ de el /, ' del ')
       : `Con ${N(n)} testigo${n === 1 ? '' : 's'} cubres el 70 % de tu votación.`;
     $('crmDiaDCopy').textContent = (T
-      ? `Para ${F.corpTexto} tus testigos cuidan la lista en ${N(plan.puestos.length)} puestos. Los ${N(n)} primeros, según ${F.fuenteTexto}, suman ${N(c.mesas)} mesas.`
+      ? `Para ${F.corpTexto} tus testigos cuidan la lista en ${N(plan.puestos.length)} puestos. ${n === 1 ? 'El primero' : `Los ${N(n)} primeros`}, según ${F.fuenteTexto}, ${n === 1 ? 'suma' : 'suman'} ${N(c.mesas)} mesas.`
       : `Tus votos están repartidos en ${N(plan.puestos.length)} puestos y no pesan igual: los ${N(n)} primeros suman ${N(c.mesas)} mesas.`) +
       (peor ? ` De esos, ${N(peor.n)} están ${peor.titulo}.` : '');
     $('crmDiaDDato').textContent = N(n);
@@ -4863,6 +4945,12 @@ async function pintarPerfil() {
     $('crmPerfilDato').textContent = pct1(P.mujeres);
     $('crmPerfilSub').textContent = 'mujeres en el censo de tus puestos';
   } catch (e) {
+    /* Quien arranca de cero no tiene puestos propios: no es que falte el censo. */
+    if (!crmCandidate) {
+      $('crmPerfilTitulo').textContent = 'Quién puede votar en tu territorio.';
+      $('crmPerfilCopy').textContent = 'Todavía no tienes votación propia que leer. En el panel ves quién puede votar en cada puesto, por sexo y edad, y dónde rinde tu familia política.';
+      $('crmPerfilDato').textContent = '—'; $('crmPerfilSub').textContent = 'sin votación propia todavía'; return;
+    }
     $('crmPerfilTitulo').textContent = 'Todavía no hay perfil para esta candidatura.';
     $('crmPerfilCopy').textContent = 'Los puestos de tu votación no tienen censo publicado, así que preferimos no estimar un perfil que no podemos sostener.';
     $('crmPerfilDato').textContent = '—'; $('crmPerfilSub').textContent = 'sin censo por puesto';
@@ -5232,7 +5320,7 @@ async function pintarEstrategia() {
     }
     const R = S.evaluar(entrada);
     if (turno !== ESTR_TURNO) return;
-    ESTR = { R, banco, huella, L: entrada.L || null, nombre: crmCandidate?.nombre || NUEVO?.nombre || 'Tu candidatura', ciudadNombre: { bogota: 'Bogotá', medellin: 'Medellín', cartagena: 'Cartagena' }[ciudad] || '' };
+    ESTR = { R, banco, huella, L: entrada.L || null, nombre: crmCandidate?.nombre || NUEVO?.nombre || 'Tu candidatura', ciudadNombre: A.nombreDe(ciudad) };
     REINTENTO_ESTR = 0;
     pintarTarjetaEstrategia();
   } catch (e) {
@@ -5481,6 +5569,7 @@ async function senalesEje() {
     arquetipos: (R.arquetipos || []).map(a => ({ id: a.id, nombre: a.nombre, share: a.share, ratio: R.lente === 'ciudad' ? null : a.ratio, temas: temasIdsArquetipo(a.id) })),
     figura: R.figura?.lectura || '', historial: { n: crmCandidate?.history?.length || (crmCandidate ? 1 : 0) },
     nuevo: !crmCandidate, iglesias, redes: pubs.length ? C360Ejes.redesPorTema(pubs) : null, cargo: cargoActualEstr(),
+    unidad: ESTR?.L?.ciudad === 'quindio' ? 'puestos' : 'barrios',
   };
 }
 async function prepararEje() {
@@ -5614,7 +5703,7 @@ async function noticiasEstrategia() {
   const locales = P.terminosLocales(t), vistos = new Set(), items = [];
   rs.forEach(d => (d?.resultados || []).forEach(r => {
     const tit = r.titulo || '', key = P.norm(tit).slice(0, 90);
-    if (!key || vistos.has(key) || !(P.puntajeLocal(tit, t, locales) > 0)) return;
+    if (!key || vistos.has(key) || !(P.puntajeLocal(tit, t, locales, r.medio) > 0)) return;
     vistos.add(key); items.push({ titulo: tit, medio: r.medio || '', url: r.url || '', fecha: String(r.fecha || '').slice(0, 10) });
   }));
   const out = P.agruparPorCobertura(items).slice(0, 8).map(g => ({ ...g.titular, medios: g.medios }));

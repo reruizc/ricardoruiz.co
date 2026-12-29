@@ -40,7 +40,7 @@ await p.waitForFunction(() => typeof window.municipioImplicito === 'function');
 await p.waitForFunction(() => document.getElementById('department').options.length > 2);
 
 const r = {};
-await p.click('#paisPaso [data-pais="co"]'); await p.click('#rutaNueva');
+await p.click('#introNext'); await p.click('#paisPaso [data-pais="co"]'); await p.click('#rolCandidato'); await p.click('#rutaNueva');
 /* El wizard mueve cada campo a su paso y solo el paso activo se ve: el
    departamento vive en el 3. */
 await p.evaluate(() => { document.getElementById('newName').value = 'ALGUIEN NUEVO'; document.getElementById('election').value = 'concejo'; updateTerritory(); showNewWizardStep(3); });
