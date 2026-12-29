@@ -194,11 +194,21 @@ def fetch(todo):
     try:
         circ = circulares()
         prevc = (C.leer(OUT / 'conceptos.json', {}) or {}).get('items', {})
-        conc, nuevos = conceptos(prevc, todo)
-        C.escribir(OUT / 'conceptos.json', {'generado': gen, 'items': conc})
+        # (28-dic-2026) la relatoría cerró su API: pide un token (HTTP 401). Eso no
+        # se rodea; los conceptos quedan en la última copia y las circulares, que
+        # salen de otro sitio, siguen al día. Otro error sí es falla.
+        cerrada = ''
+        try:
+            conc, nuevos = conceptos(prevc, todo)
+            C.escribir(OUT / 'conceptos.json', {'generado': gen, 'items': conc})
+        except Exception as e:
+            if not prevc or not any(c in str(e) for c in ('http=401', 'http=403')):
+                raise
+            conc, nuevos = prevc, 0
+            cerrada = ' · ⚠ la API de conceptos pide token: quedan los ya leídos'
         C.escribir(OUT / 'normas.json', {'generado': gen, 'entidad': ENTIDAD,
                                          'items': circ + list(conc.values())})
-        res['normas'] = f'{len(circ)} circulares · {len(conc)} conceptos ({nuevos} nuevos)'
+        res['normas'] = f'{len(circ)} circulares · {len(conc)} conceptos ({nuevos} nuevos){cerrada}'
     except Exception as e:
         ok, res['normas'] = False, f'FALLÓ ({e}) — se conserva el archivo anterior'
     try:
