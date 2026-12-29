@@ -33,7 +33,8 @@
 #   gacetas_enumera/texto/build/upload  enumerar_gacetas.py …  Gaceta del Congreso (ventana de 45 días)
 #   control_fetch/build/upload  harvest_jurisprudencia.py  Corte Constitucional (una vez al día)
 #   anla_fetch/build          harvest_anla.py             Gaceta Ambiental (pilar Regulatorio)
-#   supers_fetch_sic_circulares / supers_fetch_supersalud_registro   (nov-2026) dos fuentes que no se cosechaban
+#   supers_fetch_sic_circulares   (nov-2026) una fuente que no se cosechaba
+#   sns_registro_* / supers_baja_supersalud_registro   (dic-2026) lee el Mac, la EC2 toma la copia de S3
 #   sociedades_portal_* / supersociedades_baja   (dic-2026) lee el Mac, la EC2 toma la copia de S3
 #   supers_consolida          harvest_supers.py normalize las 12 fuentes del pilar en un dataset
 #   supers_build_s3           build_s3.py                 el slim que lee la Lambda
@@ -644,12 +645,20 @@ etapa() {
   etapa --nombre supers_fetch_sic_circulares --timeout 900 \
         --desc "SIC · circulares y resoluciones de carácter general (sede electrónica)" \
         -- python3 tools/caudal/supers/harvest_sic_circulares.py fetch
-  etapa --nombre supers_fetch_supersalud_registro --timeout 1800 \
+  # (dic-2026) La EC2 no tiene permiso para leer la llave de DeepSeek: las 40
+  # extracciones fallaban en cada corrida y el registro llevaba en 30 actos desde
+  # julio. Lee el Mac (`sns_registro_*`, fuera del CAUDAL_ETAPAS de la EC2) y la
+  # EC2 toma la copia de S3 (`supers_baja_*`, que el Mac excluye).
+  etapa --nombre sns_registro_fetch --timeout 2400 --rc-aviso 75 \
         --desc "Supersalud · registro de actos (PDF → DeepSeek, incremental, tope 40)" \
         -- bash -c 'export DEEPSEEK_API_KEY="${DEEPSEEK_API_KEY:-$(aws lambda get-function-configuration --function-name caudal-analiza --query Environment.Variables.DEEPSEEK_API_KEY --output text)}"; \
-           python3 tools/caudal/supers/harvest_supersalud_registro.py enumerate && \
-           python3 tools/caudal/supers/harvest_supersalud_registro.py download --limit 80 && \
-           python3 tools/caudal/supers/harvest_supersalud_registro.py extract --limit 40'
+           python3 tools/caudal/supers/harvest_supersalud_registro.py diario --bajar 80 --extraer 40'
+  etapa --nombre sns_registro_sube --timeout 300 \
+        --desc "Supersalud · copia para la EC2 → S3 (piso 90 %)" \
+        -- python3 tools/caudal/supers/paso_s3.py subir supersalud-registro.json
+  etapa --nombre supers_baja_supersalud_registro --timeout 300 --rc-aviso 75 \
+        --desc "Supersalud · copia que leyó el Mac ← S3" \
+        -- python3 tools/caudal/supers/paso_s3.py bajar supersalud-registro.json
 
   # Supersociedades tiene dos colas y la que importa refrescar a diario es la de
   # PROYECTOS: sus ventanas de comentarios duran entre 4 y 15 días, así que un
@@ -666,10 +675,10 @@ etapa() {
   # con el buscador caído los proyectos en consulta sí llegan. `subir` trae su piso.
   etapa --nombre sociedades_portal_sube --timeout 600 \
         --desc "Supersociedades · copia para la EC2 → S3 (piso 90 %)" \
-        -- python3 tools/caudal/supers/harvest_supersociedades.py subir
+        -- python3 tools/caudal/supers/paso_s3.py subir supersociedades.json supersociedades-nodos.json
   etapa --nombre supersociedades_baja --timeout 600 --rc-aviso 75 \
         --desc "Supersociedades · copia que leyó el Mac ← S3" \
-        -- python3 tools/caudal/supers/harvest_supersociedades.py bajar
+        -- python3 tools/caudal/supers/paso_s3.py bajar supersociedades.json
 
   # ⚠ `normalize` y `build_s3` consolidan las DOCE fuentes del pilar, no solo
   # ANLA: leen todos los `raw/*.json` que haya en disco. Eso es lo correcto (el

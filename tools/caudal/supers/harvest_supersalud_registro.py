@@ -42,6 +42,7 @@ Salida final: RAW/supersalud-registro.json (filas YA en el esquema normalizado)
 identidad en fuentes.json) → build_s3.py. Todo stdlib salvo pypdf.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -168,7 +169,16 @@ def _docrank(title):
     return 0          # citación u otros
 
 
+def _doc_id(e):
+    """Id estable. Sin nº de resolución sale de la RUTA y no de la posición: con
+    la posición (`x0768`) un documento nuevo corría a los demás y el texto ya
+    guardado de uno quedaba pegado al enlace de otro."""
+    return 'sns-reg-' + (e['resolucion']
+                         or 'h' + hashlib.sha1(e['path'].encode('utf-8')).hexdigest()[:12])
+
+
 def cmd_enumerate():
+    """→ True si dejó un manifest nuevo; False si conservó el anterior."""
     REG.mkdir(parents=True, exist_ok=True)
     cand = {}
     for slug, path in FOLDERS:
@@ -187,13 +197,20 @@ def cmd_enumerate():
                     or (entry['rank'] == prev['rank'] and entry['write'] > prev['write'])):
                 cand[key] = entry
     manifest = sorted(cand.values(), key=lambda e: (e['write'] or ''), reverse=True)
-    for i, e in enumerate(manifest):
-        e['id'] = f'sns-reg-{e["resolucion"] or f"x{i:04d}"}'
+    for e in manifest:
+        e['id'] = _doc_id(e)
+    # el consolidado sale del manifest: uno recortado borraría actos ya leídos
+    prev = json.loads(MANIFEST.read_text(encoding='utf-8')) if MANIFEST.exists() else []
+    if not manifest or len(manifest) < len(prev) * 0.9:
+        print(f'  ⚠ el buscador devolvió {len(manifest)} candidatos contra {len(prev)}: '
+              f'se conserva la lista anterior')
+        return False
     MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding='utf-8')
     con_num = sum(1 for e in manifest if e['resolucion'])
     print(f'\n  manifest: {len(manifest)} candidatos únicos (dedup por nº de '
           f'resolución) · con nº {con_num}')
     print(f'  → {MANIFEST.relative_to(REPO)}')
+    return True
 
 
 # -------------------------------------------------------------- download
@@ -414,7 +431,9 @@ def cmd_extract(limit=None):
         print('corre "enumerate" + "download" primero', file=sys.stderr); sys.exit(1)
     manifest = {e['id']: e for e in json.loads(MANIFEST.read_text(encoding='utf-8'))}
     EXDIR.mkdir(parents=True, exist_ok=True)
-    txts = sorted(TXTDIR.glob('*.txt'))
+    # en el orden del manifest: lo más reciente primero. Por nombre de archivo
+    # empezaba por 2015 y lo de este mes quedaba al final de la cola.
+    txts = [t for t in (TXTDIR / f'{i}.txt' for i in manifest) if t.exists()]
     done = err = 0
     tipos = Counter()
     tok_in = tok_out = 0
@@ -463,6 +482,7 @@ def cmd_extract(limit=None):
         usd = tok_in / 1e6 * 0.28 + tok_out / 1e6 * 0.42
         print(f'  tokens: {tok_in:,} in · {tok_out:,} out  ≈ USD {usd:.4f} '
               f'({usd / max(done, 1):.5f}/doc)')
+    return done, err
 
 
 def _consolidar(manifest):
@@ -490,6 +510,21 @@ def _consolidar(manifest):
           f'{con_m} con monto) → {(RAW / "supersalud-registro.json").relative_to(REPO)}')
 
 
+def cmd_diario(bajar, extraer):
+    """Las tres fases con un rc que dice la verdad. Antes las 40 extracciones
+    podían fallar todas y la etapa salía con 0: así pasó meses sin leer nada."""
+    nuevo = cmd_enumerate()
+    cmd_download(bajar)
+    done, err = cmd_extract(extraer)
+    if done and err == done:
+        print('  ✗ fallaron todas las extracciones')
+        return 1
+    if not nuevo:
+        dias = (time.time() - MANIFEST.stat().st_mtime) / 86400 if MANIFEST.exists() else 99
+        return 1 if dias > 7 else 75
+    return 75 if err > done * 0.2 else 0
+
+
 def cmd_stats():
     if MANIFEST.exists():
         m = json.loads(MANIFEST.read_text(encoding='utf-8'))
@@ -511,6 +546,9 @@ def main():
     sub.add_parser('enumerate')
     dp = sub.add_parser('download'); dp.add_argument('--limit', type=int)
     xp = sub.add_parser('extract'); xp.add_argument('--limit', type=int)
+    dd = sub.add_parser('diario')
+    dd.add_argument('--bajar', type=int, default=80)
+    dd.add_argument('--extraer', type=int, default=40)
     sub.add_parser('stats')
     a = ap.parse_args()
     if a.cmd == 'enumerate':
@@ -519,6 +557,8 @@ def main():
         cmd_download(a.limit)
     elif a.cmd == 'extract':
         cmd_extract(a.limit)
+    elif a.cmd == 'diario':
+        sys.exit(cmd_diario(a.bajar, a.extraer))
     else:
         cmd_stats()
 
