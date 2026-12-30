@@ -4,195 +4,131 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title id="pageTitle">Accediendo · Ricardo Ruiz</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Fraunces:opsz,wght@9..144,300;9..144,400&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --black: #0a0a0a; --white: #f4f3ef; --blue: #0047FF;
-      --gray: #888; --gray-light: #e0dfd9; --error: #ff4757; --success: #00d68f;
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    /* Llegada del enlace por correo, en el estilo claro del sitio (dic-2026): hermana de
+       login.html y register.html. Lo común vive en claro-rr.css y barra-rr.css. */
     body {
-      background: var(--black); color: var(--white);
-      font-family: 'Fraunces', serif;
-      min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      padding: 2rem; cursor: none;
+      --card:#fffaf7;
+      --ink:#0d1017; --ink-2:#3c3a3e; --ink-3:#5a5558;
+      --linea:#ecccc0; --linea-2:#dcb5a6;
+      --accent:#1b3fd0; --accent-2:#1632a8; --danger:#a3182b;
+      --blue:#1b3fd0; /* lo usa el cursor desde el script */
+      --curva:cubic-bezier(.2,.8,.2,1);
     }
-    .cursor { position:fixed; width:12px; height:12px; background:var(--blue); border-radius:50%; pointer-events:none; z-index:9999; transition:transform .15s ease,background .2s; transform:translate(-50%,-50%); }
-    .cursor-ring { position:fixed; width:36px; height:36px; border:1.5px solid var(--blue); border-radius:50%; pointer-events:none; z-index:9998; transition:transform .35s ease,opacity .3s; transform:translate(-50%,-50%); opacity:.4; }
 
-    .wrap { max-width: 420px; width: 100%; }
-
-    .logo-wrap {
-      display: flex; align-items: center; gap: .65rem;
-      text-decoration: none; margin-bottom: 3rem;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-size: 17px; line-height: 1.5; min-height: 100vh;
+      display: flex; flex-direction: column;
+      cursor: none; overflow-x: hidden; text-rendering: optimizeLegibility;
     }
-    .logo { font-family:'Syne',sans-serif; font-weight:800; font-size:1.2rem; letter-spacing:-.02em; color:var(--white); }
-    .logo span { color:var(--blue); }
-    .logo-bars { display:flex; align-items:flex-end; gap:3px; height:18px; }
-    .logo-bar { width:5px; background:var(--blue); border-radius:1px 1px 0 0; opacity:.85; }
+    ::selection { background: var(--accent); color: #fff; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: inherit; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
-    /* LOADING STATE */
-    .state { display: none; }
-    .state.active { display: block; }
+    .cursor { position: fixed; width: 12px; height: 12px; background: var(--accent); border-radius: 50%; pointer-events: none; z-index: 100000; transition: transform .15s ease, background .2s, border .2s; transform: translate(-50%,-50%); }
+    .cursor-ring { position: fixed; width: 36px; height: 36px; border: 1.5px solid var(--accent); border-radius: 50%; pointer-events: none; z-index: 99999; transition: transform .35s ease, opacity .3s; transform: translate(-50%,-50%); opacity: .4; }
+    .logo-link { display: flex; align-items: center; text-decoration: none; }
 
-    .loader-wrap { text-align: center; padding: 2rem 0; }
-    .loader-ring {
-      width: 44px; height: 44px;
-      border: 2px solid rgba(0,71,255,.2);
-      border-top-color: var(--blue);
-      border-radius: 50%;
-      animation: spin .8s linear infinite;
-      margin: 0 auto 1.5rem;
-    }
+    .wrap { flex: 1; width: 100%; max-width: 640px; margin: 0 auto; padding: 2.5rem 24px; display: flex; flex-direction: column; justify-content: center; }
+    @keyframes entra { from { opacity: 0; transform: translateY(14px); } }
+    .state { display: none; background: var(--card); border-radius: 28px; padding: 2.3rem 2.2rem; }
+    .state.active { display: block; animation: entra .6s var(--curva) both; }
+
+    /* VERIFICANDO */
+    .loader-wrap { text-align: center; padding: 1.4rem 0; }
+    .loader-ring { width: 48px; height: 48px; border: 3px solid var(--linea); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; margin: 0 auto 1.2rem; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .loader-label {
-      font-family:'DM Mono',monospace; font-size:.68rem;
-      letter-spacing:.15em; text-transform:uppercase; color:#555;
-    }
+    .loader-label { font-size: 17px; color: var(--ink-3); }
 
-    /* SUCCESS STATE */
-    .success-icon {
-      width: 52px; height: 52px; border: 2px solid var(--success);
-      border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      margin: 0 0 1.5rem; font-size: 1.3rem; color: var(--success);
-    }
-    .state-step {
-      font-family:'DM Mono',monospace; font-size:.65rem;
-      letter-spacing:.18em; text-transform:uppercase; color:var(--blue); margin-bottom:.75rem;
-    }
-    .state-title {
-      font-family:'Syne',sans-serif; font-weight:800;
-      font-size: clamp(1.6rem, 3vw, 2.2rem);
-      letter-spacing:-.03em; line-height:1; margin-bottom:.6rem;
-    }
-    .state-desc {
-      font-family:'Fraunces',serif; font-weight:300;
-      font-size:.95rem; color:#555; margin-bottom:2rem; line-height:1.7;
-    }
+    /* LISTO Y ERROR */
+    #state-success, #state-error { text-align: center; }
+    .success-icon, .error-icon { width: 60px; height: 60px; border-radius: 50%; margin: 0 auto 1.2rem; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; }
+    .success-icon { background: #168a4a1f; color: #0b5a34; }
+    .error-icon { background: #a3182b1a; color: var(--danger); }
+    .state-step { font-size: 16px; font-weight: 500; color: var(--accent); margin-bottom: .35rem; }
+    #state-error .state-step { color: var(--danger); }
+    .state-title, .form-title { font-size: clamp(1.9rem, 2.6vw, 2.3rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.06; }
+    .state-desc { margin-top: .7rem; color: var(--ink-3); text-wrap: pretty; }
 
-    /* ERROR STATE */
-    .error-icon {
-      width: 52px; height: 52px; border: 2px solid var(--error);
-      border-radius: 50%; display: flex; align-items: center; justify-content: center;
-      margin: 0 0 1.5rem; font-size: 1.3rem; color: var(--error);
-    }
-
-    /* FORM (nuevo usuario) */
-    .form-step {
-      font-family:'DM Mono',monospace; font-size:.65rem;
-      letter-spacing:.18em; text-transform:uppercase; color:var(--blue); margin-bottom:.75rem;
-    }
-    .form-title {
-      font-family:'Syne',sans-serif; font-weight:800;
-      font-size: clamp(1.6rem, 3vw, 2.2rem);
-      letter-spacing:-.03em; line-height:1; margin-bottom:.5rem;
-    }
-    .form-subtitle {
-      font-family:'Fraunces',serif; font-weight:300;
-      font-size:.95rem; color:#555; margin-bottom:2rem; line-height:1.7;
-    }
-    .form-group { margin-bottom:1.4rem; }
-    .form-group label {
-      display:block; font-family:'DM Mono',monospace; font-size:.6rem;
-      letter-spacing:.18em; text-transform:uppercase; color:#444; margin-bottom:.5rem; transition:color .2s;
-    }
-    .form-group:focus-within label { color:var(--blue); }
+    /* PERFIL (cuenta nueva): de a dos por renglón mientras quepan */
+    #state-setup.active { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 1.1rem; align-items: start; }
+    #state-setup > * { grid-column: 1 / -1; }
+    #state-setup > .mitad { grid-column: auto; }
+    /* El rótulo «01 — Perfil» era del diseño anterior; el título ya dice lo mismo. */
+    .form-step { display: none; }
+    .form-subtitle { margin: .45rem 0 1.6rem; color: var(--ink-3); }
+    .form-group { margin-bottom: 1.15rem; }
+    .form-group label { display: block; font-size: 16px; font-weight: 500; margin-bottom: .4rem; }
+    .form-group label .opt-hint { font-weight: 400; color: var(--ink-3); }
     .form-group input, .form-group select {
-      width:100%; background:transparent; border:none;
-      border-bottom:1.5px solid #222; padding:.7rem 0;
-      font-family:'Fraunces',serif; font-size:1rem;
-      color:var(--white); outline:none; transition:border-color .25s;
-      appearance:none; -webkit-appearance:none;
+      width: 100%; font: inherit; font-size: 17px; color: var(--ink);
+      background: #fff; border: 1.5px solid var(--linea-2); border-radius: 12px;
+      padding: .85rem 1rem; outline: none; cursor: text; transition: border-color .2s, box-shadow .2s;
     }
     .form-group select {
-      background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23444' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
-      background-repeat:no-repeat; background-position:right 0 center; padding-right:1.2rem; cursor:none;
+      cursor: inherit; appearance: none; -webkit-appearance: none; text-overflow: ellipsis; padding-right: 2.6rem;
+      background: #fff url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%235a5558' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 1.05rem center;
     }
-    .form-group select option { background:#111; color:var(--white); }
-    .form-group input:focus, .form-group select:focus { border-color:var(--blue); }
-    .form-group input::placeholder { color:#333; }
-    .btn-submit {
-      width:100%; background:var(--blue); color:#fff;
-      border:2px solid var(--blue); padding:1rem 2rem;
-      font-family:'DM Mono',monospace; font-size:.78rem;
-      letter-spacing:.1em; text-transform:uppercase;
-      cursor:none; margin-top:2rem;
-      transition:background .25s, border-color .25s;
-    }
-    .btn-submit:hover { background:#0035cc; border-color:#0035cc; }
-    .btn-submit:disabled { background:#1e1e1e; border-color:#1e1e1e; color:#444; }
-    .btn-link {
-      display:block; text-align:center; margin-top:1.5rem;
-      font-family:'DM Mono',monospace; font-size:.62rem;
-      letter-spacing:.1em; text-transform:uppercase;
-      color:#444; text-decoration:none; transition:color .2s;
-    }
-    .btn-link:hover { color:var(--blue); }
+    .form-group select:has(option[value=""]:checked) { color: #7a7376; }
+    .form-group select option { color: var(--ink); background: #fff; }
+    .form-group input::placeholder { color: #7a7376; opacity: 1; }
+    .form-group input:focus, .form-group select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #1b3fd033; }
 
-    /* Hint opcional al lado del label */
-    .form-group label .opt-hint {
-      font-family:'Fraunces',serif; font-size:.68rem;
-      letter-spacing:0; text-transform:none; color:#444;
-      margin-left:.4rem; font-style:italic;
-    }
+    /* AUTORIZACIÓN DE DATOS (Ley 1581 de 2012) */
+    .form-consent { margin: .25rem 0 .5rem; }
+    .form-group label.consent-wrap { display: flex; align-items: flex-start; gap: .75rem; margin: 0; position: relative; font-size: 16px; font-weight: 400; line-height: 1.45; color: var(--ink-2); }
+    .consent-wrap input[type="checkbox"] { position: absolute; opacity: 0; width: 0; height: 0; padding: 0; border: 0; pointer-events: none; }
+    .consent-box { flex: none; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid #b98a78; background: #fff; display: inline-flex; align-items: center; justify-content: center; transition: border-color .2s, background .2s; }
+    .consent-wrap input:checked + .consent-box { border-color: var(--accent); background: var(--accent); }
+    .consent-wrap input:checked + .consent-box::after { content: ''; width: 11px; height: 6px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px, -1px); }
+    .consent-wrap input:focus-visible + .consent-box { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .form-consent.error .consent-box { border-color: var(--danger); }
+    .field-error { display: none; font-size: 15px; color: var(--danger); margin-top: .4rem; }
+    .form-consent.error .field-error { display: block; margin-left: calc(22px + .75rem); }
 
-    /* Consent checkbox (Ley 1581/2012) */
-    .form-consent { margin-top:1.4rem; margin-bottom:0; }
-    .consent-wrap {
-      display:flex; align-items:flex-start; gap:.65rem;
-      cursor:none; font-family:'Fraunces',serif;
-      font-size:.82rem; line-height:1.55; color:#888;
-      position:relative;
-    }
-    .consent-wrap input[type="checkbox"] {
-      position:absolute; opacity:0; width:0; height:0; pointer-events:none;
-    }
-    .consent-box {
-      flex:0 0 16px; width:16px; height:16px; margin-top:3px;
-      border:1.5px solid #333; background:transparent;
-      display:inline-flex; align-items:center; justify-content:center;
-      transition:border-color .2s, background .2s;
-    }
-    .consent-wrap input:checked + .consent-box { border-color:var(--blue); background:var(--blue); }
-    .consent-wrap input:checked + .consent-box::after {
-      content:''; width:9px; height:5px;
-      border-left:1.5px solid #fff; border-bottom:1.5px solid #fff;
-      transform:rotate(-45deg) translate(1px,-1px);
-    }
-    .consent-wrap a { color:#aaa; text-decoration:underline; text-underline-offset:3px; }
-    .consent-wrap a:hover { color:var(--blue); }
-    .form-consent.error .consent-box { border-color:#ff4757; }
-    .form-consent .field-error {
-      display:none; font-family:'DM Mono',monospace; font-size:.58rem;
-      letter-spacing:.1em; text-transform:uppercase; color:#ff4757;
-      margin-top:.4rem; margin-left:28px;
-    }
-    .form-consent.error .field-error { display:block; }
+    /* BOTONES */
+    .btn-submit, .btn-link { display: block; width: 100%; padding: .95rem 1.6rem; background: var(--accent); color: #fff; font-size: 17px; font-weight: 500; text-align: center; border-radius: 99px; transition: background .2s, transform .25s var(--curva); }
+    .btn-submit { margin-top: .7rem; }
+    .btn-link { margin-top: 1.6rem; }
+    .btn-submit:disabled { opacity: .55; }
 
-    @media (max-width: 480px) {
-      body { cursor:auto; padding:1.5rem; }
-      .cursor,.cursor-ring { display:none; }
+    .pie { width: 100%; padding: 0 24px 1.6rem; font-size: 15px; color: var(--ink-3); text-align: center; }
+
+    @media (hover: hover) {
+      .btn-submit:not(:disabled):hover, .btn-link:hover { background: var(--accent-2); transform: translateY(-1px); }
+      .consent-wrap:hover .consent-box { border-color: var(--accent); }
+    }
+    @media (max-width: 620px) { #state-setup.active { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 860px) { .rr-secc { flex-basis: 100% !important; } }
+    @media (max-width: 768px) {
+      body { cursor: auto; }
+      .cursor, .cursor-ring { display: none; }
+      .wrap { padding: 1.4rem 14px 2rem; justify-content: flex-start; }
+      .state { border-radius: 22px; padding: 1.7rem 1.25rem 1.5rem; }
+    }
+    @media (hover: none) { body { cursor: auto; } .cursor, .cursor-ring { display: none; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+      .state.active { animation: none; }
+      .loader-ring { animation-duration: 2.4s; }
     }
   </style>
+<link rel="stylesheet" href="claro-rr.css?v=1">
+<link rel="stylesheet" href="barra-rr.css?v=11">
 <script defer src="/track.js"></script>
 </head>
-<body>
+<body class="rr-claro"><!-- tema-claro v1 -->
   <div class="cursor" id="cursor"></div>
   <div class="cursor-ring" id="cursorRing"></div>
 
-  <div class="wrap">
-    <a href="index.html" class="logo-wrap">
-      <div class="logo-bars">
-        <div class="logo-bar" style="height:18px"></div>
-        <div class="logo-bar" style="height:14px"></div>
-        <div class="logo-bar" style="height:9px"></div>
-        <div class="logo-bar" style="height:5px"></div>
-      </div>
-      <span class="logo">Ricardo<span>.</span>Ruiz</span>
-    </a>
+  <nav class="electoral-nav">
+    <a href="index.html" class="logo-link" aria-label="Ricardo Ruiz, inicio"><span class="logo-bars" aria-hidden="true"></span><span class="logo-text">Ricardo<span>.</span>Ruiz</span></a>
+  </nav>
 
+  <main class="wrap">
     <!-- LOADING -->
     <div class="state active" id="state-loading">
       <div class="loader-wrap">
@@ -210,7 +146,7 @@
         <label id="setup-label-name">Nombre completo</label>
         <input type="text" id="setup-name" placeholder="María García" autocomplete="name" />
       </div>
-      <div class="form-group">
+      <div class="form-group mitad">
         <label id="setup-label-country">País</label>
         <select id="setup-country">
           <option value="" disabled selected>— Selecciona —</option>
@@ -223,7 +159,7 @@
           <option value="other">Otro / Other</option>
         </select>
       </div>
-      <div class="form-group">
+      <div class="form-group mitad">
         <label id="setup-label-role">Rol</label>
         <select id="setup-role">
           <option value="" disabled selected id="setup-role-placeholder">— Selecciona —</option>
@@ -248,7 +184,7 @@
         </label>
         <span class="field-error" id="setup-err-consent">Debes aceptar para continuar</span>
       </div>
-      <button class="btn-submit" id="setup-btn" onclick="completeProfile()">Entrar al dashboard →</button>
+      <button class="btn-submit" id="setup-btn" onclick="completeProfile()">Entrar al dashboard</button>
     </div>
 
     <!-- SUCCESS -->
@@ -265,11 +201,14 @@
       <div class="state-step">Error</div>
       <h2 class="state-title" id="error-title">Enlace inválido</h2>
       <p class="state-desc" id="error-desc">Este enlace expiró o ya fue usado. Solicita uno nuevo.</p>
-      <a href="login.html" class="btn-link" id="error-btn">← Volver al login</a>
+      <a href="login.html" class="btn-link" id="error-btn">Volver al login</a>
     </div>
 
-  </div>
+  </main>
 
+  <footer class="pie">© 2026 Ricardo Ruiz · ricardoruiz.co</footer>
+
+  <script src="barra-rr.js?v=5"></script>
   <script>
     const params     = new URLSearchParams(window.location.search);
     const token      = params.get('token');
@@ -306,11 +245,11 @@
       document.getElementById('setup-org').placeholder           = 'Party, firm, outlet…';
       document.getElementById('setup-consent-text').innerHTML    = 'I authorize the processing of my personal data as described in the Privacy policy (Colombia, Law 1581/2012).';
       document.getElementById('setup-err-consent').textContent   = 'You must accept to continue';
-      document.getElementById('setup-btn').textContent           = 'Go to dashboard →';
+      document.getElementById('setup-btn').textContent           = 'Go to dashboard';
       document.getElementById('success-step').textContent    = 'Access verified';
       document.getElementById('success-title').textContent   = 'Welcome!';
       document.getElementById('success-desc').textContent    = 'Redirecting to dashboard...';
-      document.getElementById('error-btn').textContent       = '← Back to login';
+      document.getElementById('error-btn').textContent       = 'Back to login';
     } else if (isCN) {
       document.getElementById('pageTitle').textContent       = '登录中 · Ricardo Ruiz';
       document.getElementById('loading-label').textContent   = '正在验证链接...';
@@ -332,11 +271,11 @@
       document.getElementById('setup-org').placeholder           = '政党、公司、媒体…';
       document.getElementById('setup-consent-text').innerHTML    = '我授权按照隐私政策处理我的个人数据（哥伦比亚2012年第1581号法）。';
       document.getElementById('setup-err-consent').textContent   = '您必须接受才能继续';
-      document.getElementById('setup-btn').textContent           = '前往仪表板 →';
+      document.getElementById('setup-btn').textContent           = '前往仪表板';
       document.getElementById('success-step').textContent    = '访问已验证';
       document.getElementById('success-title').textContent   = '欢迎！';
       document.getElementById('success-desc').textContent    = '正在跳转到仪表板...';
-      document.getElementById('error-btn').textContent       = '← 返回登录';
+      document.getElementById('error-btn').textContent       = '返回登录';
     }
 
     // ── Flujo ──
@@ -434,7 +373,7 @@
           showState('state-error');
         }
       } catch {
-        btn.textContent = isEN ? 'Go to dashboard →' : isCN ? '前往仪表板 →' : 'Entrar al dashboard →';
+        btn.textContent = isEN ? 'Go to dashboard' : isCN ? '前往仪表板' : 'Entrar al dashboard';
         btn.disabled = false;
       }
     }
