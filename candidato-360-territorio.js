@@ -15,6 +15,7 @@
      · Educación · MEN (cobertura neta y deserción, 2018-2024).
      Empleo y educación salen de candidato-360/territorio.json, que arma
      tools/candidato-360/territorio/build.py.
+   El mapa por barrio, comuna o municipio vive en candidato-360-territorio-mapa.js.
    Lo comparten la tarjeta 12 del CRM (resumen) y candidato-360-territorio.html.
    Todo número que no corresponde exactamente al territorio lo dice: un
    municipio sin dato de empleo lee el de la capital de su departamento,
@@ -33,7 +34,7 @@
   const DANE_A_ELEC = { '05': '01', '08': '03', '11': '16', '13': '05', '15': '07', '17': '09', '18': '44', '19': '11', '20': '12', '23': '13', '25': '15', '27': '17', '41': '19', '44': '48', '47': '21', '50': '52', '52': '23', '54': '25', '63': '26', '66': '24', '68': '27', '70': '28', '73': '29', '76': '31', '81': '40', '85': '46', '86': '64', '88': '56', '91': '60', '94': '50', '95': '54', '97': '68', '99': '72' };
   const ELEC_A_DANE = Object.fromEntries(Object.entries(DANE_A_ELEC).map(([d, e]) => [e, d]));
   const MESES = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
-  /* Delitos que la fuente trae a medias en el año (más de 15 % sin año): su
+  /* Delitos que la fuente trae a medias en el año (más de 15% sin año): su
      cambio de un año a otro no es una tendencia, es el lote. Mismo umbral del hub. */
   const UMBRAL_PARCIAL = .15;
 
@@ -199,7 +200,7 @@
 
   /* ── 6. Frases para el discurso ────────────────────────────────────── */
   const f1 = x => (Math.round(x * 10) / 10).toLocaleString('es-CO');
-  const fP = x => `${f1(Math.abs(x) * 100)} %`;
+  const fP = x => `${f1(Math.abs(x) * 100)}%`;
   const N = x => Math.round(x).toLocaleString('es-CO');
   /* Los nombres de pantalla salen de la Policía y el DANE («Medellín»,
      «Huila»), no de la Registraduría («MEDELLIN», «HUILA»). */
@@ -208,7 +209,7 @@
     const out = [], L = lugarTxt(I), S = I.seg, E = I.emp, Ed = I.edu, M = I.nomMun;
     if (S?.mes && I.com) {
       const p = S.mes.peso?.hurto_personas, pd = S.mes.porDelito.hurto_personas;
-      if (p) out.push(`En ${L} ocurre el ${f1(p.w26 * 100)} % de los hurtos a personas que la Policía ubica en ${M} en lo que va de ${S.mes.anioYtd}${p.w25 ? ` (era el ${f1(p.w25 * 100)} % en el mismo periodo de ${S.mes.anioYtd - 1})` : ''}.`);
+      if (p) out.push(`En ${L} ocurre el ${f1(p.w26 * 100)}% de los hurtos a personas que la Policía ubica en ${M} en lo que va de ${S.mes.anioYtd}${p.w25 ? ` (era el ${f1(p.w25 * 100)}% en el mismo periodo de ${S.mes.anioYtd - 1})` : ''}.`);
       if (S.mes.barrios[0]) out.push(`El barrio con más delitos denunciados de ${L} en ${S.ult} fue ${S.mes.barrios[0].n} (${N(S.mes.barrios[0].y25)} hechos).`);
       void pd;
     }
@@ -221,11 +222,11 @@
     }
     if (E?.td != null) {
       const donde = E.ref ? `${E.nombre}, la capital de tu departamento,` : (E.area ? `el área metropolitana de ${E.nombre}` : E.nombre);
-      const comp = E.tdNac != null ? (E.td > E.tdNac + .3 ? `por encima del promedio nacional (${f1(E.tdNac)} %)` : E.td < E.tdNac - .3 ? `por debajo del promedio nacional (${f1(E.tdNac)} %)` : `cerca del promedio nacional (${f1(E.tdNac)} %)`) : '';
-      out.push(`El desempleo en ${donde} está en ${f1(E.td)} %${comp ? `, ${comp}` : ''}${E.tdPrev != null ? `; hace un año era ${f1(E.tdPrev)} %` : ''}.`);
+      const comp = E.tdNac != null ? (E.td > E.tdNac + .3 ? `por encima del promedio nacional (${f1(E.tdNac)}%)` : E.td < E.tdNac - .3 ? `por debajo del promedio nacional (${f1(E.tdNac)}%)` : `cerca del promedio nacional (${f1(E.tdNac)}%)`) : '';
+      out.push(`El desempleo en ${donde} está en ${f1(E.td)}%${comp ? `, ${comp}` : ''}${E.tdPrev != null ? `; hace un año era ${f1(E.tdPrev)}%` : ''}.`);
       if (E.inf != null) out.push(`${f1(E.inf)} de cada 100 personas que trabajan en ${E.area ? `el área metropolitana de ${E.nombre}` : E.nombre} lo hacen en la informalidad.`);
     }
-    if (Ed?.desUlt != null && Ed.desPrimero != null && !Ed.aprox) out.push(`La deserción escolar en ${Ed.capital ? Ed.nombre : M} pasó de ${f1(Ed.desPrimero)} % en ${Ed.desde} a ${f1(Ed.desUlt)} % en ${Ed.anio}.`);
+    if (Ed?.desUlt != null && Ed.desPrimero != null && !Ed.aprox) out.push(`La deserción escolar en ${Ed.capital ? Ed.nombre : M} pasó de ${f1(Ed.desPrimero)}% en ${Ed.desde} a ${f1(Ed.desUlt)}% en ${Ed.anio}.`);
     return out;
   }
 
@@ -234,6 +235,8 @@
     const D = await cargar(r);
     const I = { r, munDane: D.munDane, depDane: D.depDane, com: D.com, meta: D.meta,
       nomMun: D.munDane === '11001' ? 'Bogotá' : (D.muns.muns[D.munDane]?.n || r.munNombre), nomDep: D.deptos.deptos[D.depDane]?.n || r.depNombre };
+    /* Para el mapa (candidato-360-territorio-mapa.js): no enumerable, para que no viaje si alguien serializa el informe. */
+    Object.defineProperty(I, 'cm', { value: D.cm || null });
     I.seg = seguridad(D);
     if (I.seg?.mes) I.seg.mes.nombreCiudad = D.cm?.n;
     I.emp = empleo(D);
@@ -250,11 +253,11 @@
     return {
       titulo: `Lo que pasa en ${I.lugar}, mes a mes.`,
       copy: I.frases[0] || 'Seguridad, empleo y educación de tu territorio, con la fuente al lado.',
-      dato: I.emp?.td != null ? `${f1(I.emp.td)} %` : (I.seg?.filas?.[0] ? N(I.seg.filas[0].v) : '—'),
+      dato: I.emp?.td != null ? `${f1(I.emp.td)}%` : (I.seg?.filas?.[0] ? N(I.seg.filas[0].v) : '—'),
       sub: I.emp?.td != null ? `desempleo · ${I.emp.nombre}` : (I.seg?.filas?.[0] ? `${I.seg.filas[0].label.toLowerCase()} · ${I.seg.ult}` : 'sin dato'),
       nota: sinComuna ? 'La Policía no publica mes a mes por comuna en esta ciudad: se lee la ciudad entera.' : '',
     };
   }
 
-  global.C360Territorio = { leer, resumen, resolver, MESES, f1, N, fP };
+  global.C360Territorio = { leer, resumen, resolver, MESES, f1, N, fP, PONAL };
 })(window);

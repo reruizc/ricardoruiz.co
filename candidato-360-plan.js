@@ -35,7 +35,7 @@
     diad: () => $('crmDiaD'), contendientes: () => $('crmContendientes'), territorio: () => $('crmTerritorio'),
   };
   const NOMBRE_MODULO = { estrategia: '11 · Estrategia', mapa: '01 · Mapa de historial', meta: '02 · Objetivo de votos', briefing: '03 · Briefing', escucha: '04 · Escucha social',
-    arquetipos: '05 · Arquetipos', perfil: '06 · Perfil del votante', firmas: '07 · Firmas', endoso: '08 · Endoso de aliados', diad: '09 · El día de la elección', contendientes: '10 · Contendientes', territorio: '12 · Tu territorio' };
+    arquetipos: '05 · Arquetipos', perfil: '06 · Perfil del votante', firmas: '07 · Firmas', endoso: '08 · Endoso de aliados', diad: '09 · El día de la elección', contendientes: '10 · Contendientes', territorio: '12 · Fuentes públicas' };
 
   const FASES = [
     { id: 'planeacion', nombre: 'Planeación', activa: true, cuando: 'Ahora',
