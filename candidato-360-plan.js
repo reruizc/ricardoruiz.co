@@ -194,11 +194,13 @@
   /* La etapa abierta se recuerda en la pestaña: al volver de un panel (botón
      atrás del navegador o «Tablero», los dos llegan con ?abrir=1) se reabre
      esa etapa y no la portada de las cinco, que obligaba a buscarla otra vez. */
-  const FASE_KEY = 'c360-fase-abierta';
-  function guardarFase(id) { try { id ? sessionStorage.setItem(FASE_KEY, id) : sessionStorage.removeItem(FASE_KEY); } catch {} }
+  const claveFase = () => 'c360-fase-abierta' + (window.C360Cand?.sufijo() || '');
+  function guardarFase(id) {
+    document.dispatchEvent(new Event('c360:fase'));
+    try { id ? sessionStorage.setItem(claveFase(), id) : sessionStorage.removeItem(claveFase()); } catch {} }
   let restaurada = false;
   function mostrar() {
-    let f = ''; try { f = sessionStorage.getItem(FASE_KEY) || ''; } catch {}
+    let f = ''; try { f = sessionStorage.getItem(claveFase()) || ''; } catch {}
     const vuelve = !restaurada && new URLSearchParams(location.search).get('abrir') === '1' && FASES.some(x => x.id === f);
     restaurada = true;
     if (vuelve) abrir(f); else portada();

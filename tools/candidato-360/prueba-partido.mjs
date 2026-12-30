@@ -58,6 +58,7 @@ await p.waitForTimeout(500);
 r.partidoOculto = await p.evaluate(() => document.getElementById('campaignParty').offsetParent === null);
 await p.evaluate(() => { document.querySelector('input[name="corporationRoute"][value="same"]').checked = true; toggleCorporationChoice(); });
 await p.waitForTimeout(400);
+await p.evaluate(() => { document.querySelector('input[name="avalRuta"][value="partido"]').checked = true; elegirAval(); });
 r.precargado = await p.inputValue('#campaignParty');
 r.hayCampo = await p.evaluate(() => !!document.getElementById('campaignParty') && !document.querySelector('#campaignPartyField select'));
 r.depDeducido = await p.evaluate(() => departamentoDeCampana());

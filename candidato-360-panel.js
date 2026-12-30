@@ -328,7 +328,7 @@
      probando el producto. Manda sobre el vínculo real de la cuenta, igual que
      en el CRM; lo que se guarda (ideas, preferencias, cuentas) vuelve a esa
      copia, no al servidor. */
-  const VINCULO_LOCAL_KEY = 'c360-vinculo-pruebas';
+  const VINCULO_LOCAL_KEY = 'c360-vinculo-pruebas' + (window.C360Cand?.sufijo() || '');
   /* ⚠️ Manda la copia de localStorage, no la de la pestaña (sep-29-2026). Cada
      apertura escribe en las dos, así que la de localStorage es SIEMPRE la más
      reciente; la de sessionStorage puede ser vieja. Con la pestaña primero,

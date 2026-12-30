@@ -70,9 +70,9 @@ const pruebas = [
   ['«No me he decidido» abre el espectro y esconde los dos campos de partido', r.paso.espectro && r.paso.existente && r.paso.nuevo && r.paso.opciones === 5 && !r.paso.partidoRequerido],
   ['sin espectro no se crea la candidatura: se queda en el paso del partido', !r.sinEspectro.crm && r.sinEspectro.pasoActivo === 4],
   ['con espectro se crea, sin partido y con la familia puesta', r.crm.crm && r.crm.avales === 'indeciso' && r.crm.espectro === 'izq' && r.crm.partido === '' && r.crm.bloque === 'izq' && r.crm.partidoVigente === ''],
-  ['el CRM lo dice y ofrece «Ya tengo partido político»', r.crm.boton && /sin partido/.test(r.crm.contexto) && /la izquierda/.test(r.crm.contexto)],
+  ['el CRM lo dice y ofrece «Ya tengo partido político»', r.crm.boton && /(sin partido|no tienes partido)/i.test(r.crm.contexto) && /la izquierda/.test(r.crm.contexto)],
   ['el botón vuelve al paso del partido del wizard, rellenado', r.definir.wizard && r.definir.pasoActivo === 4 && r.definir.modo === 'existing' && r.definir.existente && r.definir.nombre === 'ALGUIEN NUEVO'],
-  ['y al crear de nuevo la campaña queda con el partido, sin el botón', r.conPartido.avales === 'partido' && r.conPartido.partido === 'PARTIDO ALIANZA VERDE' && !r.conPartido.boton && /con PARTIDO ALIANZA VERDE/.test(r.conPartido.contexto)],
+  ['y al crear de nuevo la campaña queda con el partido, sin el botón', r.conPartido.avales === 'partido' && r.conPartido.partido === 'PARTIDO ALIANZA VERDE' && !r.conPartido.boton && /con PARTIDO ALIANZA VERDE/i.test(r.conPartido.contexto)],
   ['sin errores de JavaScript', errores.length === 0],
 ];
 for (const [t, ok] of pruebas) console.log(`${ok ? '✓' : '✗'} ${t}`);

@@ -30,6 +30,11 @@
     n = Number(d?.cand) || 1;
     /* La que sigue puede pasar del cupo: es otra candidatura que se paga aparte. */
     siguiente = Number(d?.siguiente) || 0; conPago = !!d?.sigueConPago;
+    if (varias()) {
+      const u = new URL(location.href);
+      u.searchParams.set('cand', n);
+      history.replaceState(history.state, '', u);
+    }
     recordar();
   }
   const url = path => n > 1 && path.startsWith('/c360/') ? `${path}${path.includes('?') ? '&' : '?'}cand=${n}` : path;
@@ -56,6 +61,19 @@
     const existe = lista.some(c => c.n === v), enCrm = /(^|\/)candidato-360(\.html)?$/.test(location.pathname);
     location.href = existe && !enCrm ? `${location.pathname}?cand=${v}` : `candidato-360.html?cand=${v}${existe ? '&abrir=1' : ''}`;
   }
+  window.addEventListener('pageshow', ev => {
+    if (!ev.persisted) return;
+    recordar();
+    document.querySelectorAll('.nav-cand').forEach(select => { select.value = String(n); });
+  });
+  document.addEventListener('click', ev => {
+    const a = ev.target.closest('a[href]');
+    if (!a || !varias()) return;
+    const u = new URL(a.href);
+    if (u.origin !== location.origin || !/\/candidato-360(?:-[a-z-]+)?\.html$/.test(u.pathname) || u.searchParams.has('cand')) return;
+    u.searchParams.set('cand', n);
+    a.href = u.href;
+  }, true);
   const est = document.createElement('style');
   est.textContent = '.nav-cand{font:500 15px elza,"Helvetica Neue",Helvetica,Arial,sans-serif;max-width:270px;padding:8px 11px;border:1.5px solid #ecccc0;background:#fffaf7;color:#0d1017;border-radius:12px;cursor:pointer;text-overflow:ellipsis}@media(max-width:700px){.nav-cand{max-width:46vw}}';
   document.head.append(est);

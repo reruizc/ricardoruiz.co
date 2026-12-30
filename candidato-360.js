@@ -144,7 +144,80 @@ function fijarAltoBarra() {
 })();
 /* La estrategia (tarjeta 11) es una sub-vista DENTRO del CRM, no una pantalla:
    con ella abierta, «Volver» regresa al tablero y no a la ruta. */
+/* Solo se registran vistas, nunca datos personales ni acciones de guardado. */
+const sesionVista = Math.random().toString(36).slice(2);
+let restaurandoVista = false, saltoRuta, revisionCRM = 0;
+function registrarVista() {
+  if (restaurandoVista) return;
+  const id = document.querySelector('.screen:not(.hidden)')?.id;
+  if (!id) return;
+  let paso = '';
+  if (id === 'intro') paso = $('intro').dataset.stage;
+  if (id === 'candidateRoute') paso = pasoRuta;
+  if (id === 'new') paso = Math.max(0, [...document.querySelectorAll('#new .new-wizard-step')].findIndex(x => x.classList.contains('active')));
+  if (id === 'crm') paso = window.C360Plan?.fase || '';
+  const puestos = id === 'crm' && !!paso && !!document.querySelector('#crmMap [data-level="puestos"].active');
+  const detalle = id === 'crm' && $('crm').classList.contains('crm-en-estrategia');
+  const ant = history.state?.c360;
+  const previo = ant?.sesion === sesionVista ? ant : null;
+  if (previo?.id === id && previo.paso === paso && previo.detalle === detalle && previo.puestos === puestos) return;
+  const reemplazar = !previo || (previo.paso === 'greeting' && paso === 'role');
+  const u = new URL(location.href);
+  if (id === 'crm') u.searchParams.set('abrir', '1');
+  else u.searchParams.delete('abrir');
+  const nivel = (previo?.nivel || 0) + Number(!reemplazar);
+  history[reemplazar ? 'replaceState' : 'pushState']({ ...history.state, c360: { sesion: sesionVista, id, paso, detalle, puestos, nivel } }, '', u);
+}
+function retrocederVista() {
+  const actual = history.state?.c360;
+  if (actual?.sesion !== sesionVista || !actual.nivel) return false;
+  clearTimeout(saltoRuta);
+  history.back();
+  return true;
+}
+window.addEventListener('popstate', e => {
+  const entrada = e.state?.c360;
+  if (entrada?.sesion !== sesionVista) return;
+  const { id, paso, detalle } = entrada;
+  restaurandoVista = true;
+  try {
+    clearTimeout(saltoRuta);
+    if (!detalle) cerrarEstrategia();
+    if ($(id).classList.contains('hidden')) showScreen(id);
+    if (id === 'intro') {
+      if (paso === 'welcome') volverIntro();
+      else if (paso === 'country') avanzarIntro();
+      else if (paso === 'greeting' || paso === 'construccion') elegirPais(PAIS);
+      else if (paso === 'role') {
+        if ($('intro').dataset.stage === 'country') elegirPais(PAIS);
+        mostrarRol();
+      } else if (paso === 'options') elegirRol(ROL);
+    } else if (id === 'new') window.showNewWizardStep?.(paso);
+    else if (id === 'candidateRoute') irAPaso(paso);
+    else if (id === 'crm') {
+      if (paso) window.C360Plan?.abrir(paso);
+      else window.C360Plan?.portada();
+      if (paso) {
+        const boton = document.querySelector(entrada.puestos ? '#crmMap [data-level="puestos"]' : '#crmMap [data-level="territorio"]');
+        if (boton && !boton.classList.contains('active')) boton.click();
+      }
+      if (detalle) abrirEstrategia();
+    }
+    window.scrollTo(0, 0);
+  } finally { restaurandoVista = false; }
+});
+document.addEventListener('c360:fase', registrarVista);
+document.addEventListener('click', e => {
+  if (e.target.closest('.screen:not(.hidden) .wizard-back, #pasoAtras') && retrocederVista()) {
+    e.preventDefault(); e.stopPropagation();
+  }
+}, true);
 topBack.addEventListener('click', () => {
+  if (retrocederVista()) return;
+  if (!$('candidateRoute').classList.contains('hidden') && !$('pasoAtras').classList.contains('hidden')) return pasoAnterior();
+  const anterior = document.querySelector('#new:not(.hidden) .new-wizard-step.active .wizard-back');
+  if (anterior) return anterior.click();
+
   if (document.getElementById('crm')?.classList.contains('crm-en-estrategia')) return volverAlCRM();
   /* Dentro de una fase del plan, «Volver» regresa a la portada de fases. */
   if (document.getElementById('crm')?.classList.contains('plan-fase') && !document.getElementById('crm').classList.contains('hidden')) return window.C360Plan?.portada();
@@ -169,17 +242,12 @@ function showScreen(id) {
   else clearTimeout(historicalGreetingTimer);
   if (id === 'new') aplicarGateNuevo();
   if (id !== 'intro') clearTimeout(partidaTimer);
-  /* El tablero abierto queda escrito en la dirección (?abrir=1): al volver con el
-     botón atrás desde un panel el navegador recarga ESTA dirección, y sin eso
-     caía en la portada, que parecía haber sacado a la persona de Candidato 360. */
-  try {
-    const u = new URL(location.href), ya = u.searchParams.get('abrir') === '1';
-    if (id === 'crm' && !ya) { u.searchParams.set('abrir', '1'); history.replaceState(history.state, '', u); }
-    else if (id !== 'crm' && ya) { u.searchParams.delete('abrir'); history.replaceState(history.state, '', u); }
-  } catch {}
+  clearTimeout(saltoRuta);
+  registrarVista();
 }
 /* Presentación secuencial; los pasos siguientes conservan su estado. */
 function avanzarIntro() {
+  registrarVista();
   if ($('introNext').disabled) return;
   $('introPresentation').classList.add('hidden');
   $('choicePanel').classList.remove('hidden');
@@ -505,9 +573,17 @@ function camposPropiosCampana() {
 }
 async function guardarCampana(campana) {
   if (!SESSION.vinculo) return;
-  CAMPANA_ACTUAL = campana;
-  if (SESSION.vinculo.local) { SESSION.vinculo.campana = campana; persistirVinculoLocal(); return; }
-  try { const r = await apiC360('/c360/campana', { method: 'POST', body: JSON.stringify({ campana }) }); if (r.ok) SESSION.vinculo = r.data.vinculo; } catch {}
+  if (SESSION.vinculo.local) {
+    CAMPANA_ACTUAL = SESSION.vinculo.campana = campana;
+    persistirVinculoLocal();
+    return true;
+  }
+  try { const r = await apiC360('/c360/campana', { method: 'POST', body: JSON.stringify({ campana }) }); if (r.ok && r.data.vinculo) {
+    SESSION.vinculo = r.data.vinculo;
+    CAMPANA_ACTUAL = campana;
+    return true;
+  } } catch {}
+  return false;
 }
 /* La meta la calcula VoteTarget en el navegador; se guarda en la campaña para
    que el briefing la recuerde. Solo si cambió, para no gastar escrituras de KV. */
@@ -630,6 +706,7 @@ function paisInicial() {
 let partidaTimer = 0;
 function etapaIntro(stage) {
   $('intro').dataset.stage = stage;
+  registrarVista();
   refreshTopBack();
   document.dispatchEvent(new CustomEvent('c360:intro-stage', { detail: { stage } }));
 }
@@ -765,7 +842,7 @@ function resolverModoPruebas() {
    ya no existe y, sin esta copia, el modo pruebas caía a la búsqueda en vez de
    reabrir la candidatura que se estaba mirando. Se guarda en sessionStorage
    y en localStorage, y al leer manda localStorage (ver leerVinculoLocal). */
-const VINCULO_LOCAL_KEY = 'c360-vinculo-pruebas';
+const VINCULO_LOCAL_KEY = 'c360-vinculo-pruebas' + (window.C360Cand?.sufijo() || '');
 /* ─── Lo que se llenó sin cuenta (oct-26-2026, pedido de Ricardo) ──────────
    En vista previa nada se guarda en el worker, pero quien se registra para
    abrir un módulo no debería repetir la búsqueda o los seis pasos. Se guarda
@@ -1021,14 +1098,14 @@ function montarSugeridor({ input, lista, fuente, alElegir, logo }) {
   if (caja.dataset.sugeridor === '1') return;
   caja.dataset.sugeridor = '1';
   caja.setAttribute('autocomplete', 'off'); caja.setAttribute('role', 'combobox'); caja.setAttribute('aria-expanded', 'false');
-  let opciones = [], activo = -1;
-  const cerrar = () => { menu.classList.add('hidden'); menu.innerHTML = ''; activo = -1; caja.setAttribute('aria-expanded', 'false'); };
+  let opciones = [], activo = -1, consulta = 0;
+  const cerrar = () => { consulta++; opciones = []; menu.classList.add('hidden'); menu.innerHTML = ''; activo = -1; caja.setAttribute('aria-expanded', 'false'); };
   const pintar = () => {
     menu.innerHTML = opciones.map((o, i) => `<button type="button" class="sugerencia${i === activo ? ' activa' : ''}" data-i="${i}">${logo?.(o[0]) || ''}<span><b>${escHtml(o[0])}</b><small>${escHtml(respaldoPartido(o))}</small></span></button>`).join('');
     menu.classList.toggle('hidden', !opciones.length); caja.setAttribute('aria-expanded', String(Boolean(opciones.length)));
   };
   const elegir = i => { const o = opciones[i]; if (!o) return; caja.value = o[0]; cerrar(); alElegir?.(o[0]); };
-  const abrir = async () => { opciones = rankearPartidos(await fuente(), caja.value); activo = -1; pintar(); };
+  const abrir = async () => { const turno = ++consulta, lista = await fuente(); if (turno !== consulta) return; opciones = rankearPartidos(lista, caja.value); activo = -1; pintar(); };
   caja.addEventListener('input', () => { abrir(); alElegir?.(caja.value); });
   caja.addEventListener('focus', abrir);
   caja.addEventListener('blur', () => setTimeout(cerrar, 140));
@@ -1109,7 +1186,10 @@ function imgLogo(nombre, dep) {
   return src ? `<img class="logo-partido" src="${escHtml(src)}" alt="" loading="lazy" onerror="this.remove()">` : '';
 }
 function montarCampoPartido({ input, lista, estado, departamento }) {
-  montarSugeridor({ input, lista, fuente: () => { cargarLogos(departamento()); return cargarPartidos(departamento()); }, logo: nombre => imgLogo(nombre, departamento()), alElegir: () => pintarEstadoPartido({ input, estado, departamento }) });
+  montarSugeridor({ input, lista, fuente: () => { cargarLogos(departamento()); return cargarPartidos(departamento()); }, logo: nombre => imgLogo(nombre, departamento()), alElegir: () => {
+    if (input === 'campaignParty') { sincronizarVitrina(); refrescarContinuarPartido(); }
+    pintarEstadoPartido({ input, estado, departamento });
+  } });
   pintarEstadoPartido({ input, estado, departamento });
 }
 async function pintarEstadoPartido({ input, estado, departamento }) {
@@ -1117,6 +1197,7 @@ async function pintarEstadoPartido({ input, estado, departamento }) {
   const dep = departamento();
   if (!dep) { nota.textContent = 'Selecciona primero el departamento y te sugerimos las organizaciones que inscribieron candidatura allí.'; return; }
   const [catalogoCrudo] = await Promise.all([cargarPartidos(dep), cargarLogos(dep)]);
+  if (dep !== departamento()) return;
   const catalogo = partidosElegibles(catalogoCrudo), nombre = nombreDepartamento(dep);
   if (!catalogo.length) { nota.textContent = 'No pudimos cargar el catálogo de ese departamento: escribe el nombre y lo tomamos como está.'; return; }
   const escrito = String($(input)?.value || '').trim();
@@ -1316,6 +1397,11 @@ function openHistoricCandidate(id) {
   abrirRutaCandidato(profile);
 }
 function abrirRutaCandidato(profile) {
+  if (crmCandidate !== profile) {
+    document.querySelectorAll('input[name="avalRuta"]').forEach(r => { r.checked = false; });
+    $('espectro')?.querySelectorAll('[aria-checked]').forEach(b => b.setAttribute('aria-checked', 'false'));
+    $('campaignMunicipality').innerHTML = $('campaignLocality').innerHTML = '';
+  }
   crmCandidate = profile;
   $('routeInitials').textContent = initials(profile.nombre); $('routeName').textContent = profile.nombre;
   $('routeHistory').textContent = profile.historyLabel ? `Historial: ${profile.historyLabel}` : `Historial: ${profile.corp || 'candidatura registrada'}${profile.partido ? ` · ${profile.partido}` : ''}`;
@@ -1430,13 +1516,15 @@ function irAPaso(nombre, { animar = false } = {}) {
   if (pasoRuta === 'lugar') { mapaDeptoRuta(); refrescarContinuar(); } else ocultarMapaDepto();
   const [titulo, copy] = pasoCopy(pasoRuta);
   $('rutaTitulo').textContent = titulo; $('rutaCopy').textContent = copy;
+  if (!$('candidateRoute').classList.contains('hidden')) registrarVista();
   if (animar) document.querySelector('#candidateRoute .search-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 /* Responder y pasar: primero el brinco sobre lo que se acaba de elegir y, con
    él todavía a la vista, la tarjeta cambia de pregunta. */
 function avanzarPaso(nombre, elemento) {
   salto(elemento);
-  setTimeout(() => irAPaso(nombre, { animar: true }), elemento ? 260 : 0);
+  clearTimeout(saltoRuta);
+  saltoRuta = setTimeout(() => irAPaso(nombre, { animar: true }), elemento ? 260 : 0);
 }
 function pasoAnterior() {
   const pasos = pasosDeLaRuta();
@@ -1686,9 +1774,11 @@ function updateCampaignTerritory() {
   if ($('campaignDepartment').value) loadCampaignMunicipalities();
 }
 async function cargarMunicipios(select, dep, cacheKey) {
+  const turno = select._solicitud = Symbol();
   select.innerHTML = '<option value="">Cargando municipios…</option>';
   try {
     const data = await fetchJSON(`${S3}/mapas-2026/Departamentos-mps/${dep}.json`);
+    if (turno !== select._solicitud) return;
     municipalitiesByDepartment[cacheKey] = data;
     const municipalities = [...new Set(data.features.map(f => f.properties.mpio_cnmbr).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
     /* La capital encabeza la lista: concentra las candidaturas del
@@ -1699,7 +1789,7 @@ async function cargarMunicipios(select, dep, cacheKey) {
     const orden = [...municipalities.filter(m => m === capital), ...municipalities.filter(m => m !== capital)];
     select.innerHTML = optionList(orden.map(m => ({ value: m, label: NOMBRE_BONITO(m) })), 'Selecciona municipio o distrito');
     return orden;
-  } catch (e) { select.innerHTML = '<option value="">No se pudieron cargar los municipios</option>'; return []; }
+  } catch (e) { if (turno !== select._solicitud) return; select.innerHTML = '<option value="">No se pudieron cargar los municipios</option>'; return []; }
 }
 /* Un departamento con UN solo municipio no tiene nada que preguntar: Bogotá
    D.C. es distrito y departamento a la vez, y pedir «municipio o distrito»
@@ -1739,16 +1829,19 @@ async function loadCampaignMunicipalities() {
      —salvo que el departamento tenga uno solo, que lo decide municipioImplicito. */
   if (CORP_MUNICIPAL.includes($('otherCorporation').value)) $('campaignMunicipalityField').classList.remove('hidden');
   const municipios = await cargarMunicipios($('campaignMunicipality'), dep, `crm-${dep}`);
+  if (!municipios) return;
   if (municipioImplicito($('campaignMunicipality'), $('campaignMunicipalityField'), $('campaignMunicipalityNota'), municipios)) loadCampaignLocalities();
   territorioResuelto();
 }
 async function cargarLocalidades(select, status, depNombre, munNombre) {
+  const turno = select._solicitud = Symbol();
   select.innerHTML = '<option value="">Cargando comunas o localidades…</option>'; status.textContent = '';
   try {
     const localities = await localidadesDe(depNombre, munNombre);
+    if (turno !== select._solicitud) return;
     select.innerHTML = optionList(localities.map(l => ({ value: l, label: NOMBRE_BONITO(l) })), 'Selecciona comuna o localidad');
     status.textContent = localities.length ? `${localities.length} comunas o localidades disponibles.` : 'No hay una división local disponible para este municipio en la fuente actual.';
-  } catch (e) { select.innerHTML = '<option value="">No se pudieron cargar las comunas o localidades</option>'; status.textContent = 'La fuente territorial no está disponible en este momento.'; }
+  } catch (e) { if (turno !== select._solicitud) return; select.innerHTML = '<option value="">No se pudieron cargar las comunas o localidades</option>'; status.textContent = 'La fuente territorial no está disponible en este momento.'; }
 }
 async function loadCampaignLocalities() {
   mapaDeptoRuta();                           /* el municipio elegido se enciende en el mapa */
@@ -1893,7 +1986,7 @@ function refrescarContinuarPartido() {
   /* Sin ninguna opción marcada no se sigue: suponer «con partido» fue lo que
      dejaba ver la rejilla antes de tiempo. */
   const marcado = document.querySelector('input[name="avalRuta"]:checked');
-  boton.disabled = !marcado || (sinPartido(avalVigente()) && !espectroVigente());
+  boton.disabled = !marcado || (avalElegidoPartido() && !$('campaignParty').value.trim()) || (sinPartido(avalVigente()) && !espectroVigente());
 }
 /* «Ya tengo partido político»: desde el CRM se vuelve al paso del partido con
    «con un partido» marcado; al abrir el CRM de nuevo la campaña se guarda con
@@ -1904,9 +1997,9 @@ async function definirPartido() {
      lo guardado antes de saltar al paso. */
   if (!crmCandidate && NUEVO) {
     await precargarNuevo(NUEVO);
-    showScreen('new');
     $('partyMode').value = 'existing'; toggleParty();
     window.showNewWizardStep?.(4);
+    showScreen('new');
     $('party')?.focus({ preventScroll: true });
     return;
   }
@@ -1960,14 +2053,18 @@ async function montarVitrinaPartidos() {
   const caja = $('vitrinaPartidos'), rejilla = $('vitrinaRejilla'); if (!caja || !rejilla) return;
   const dep = departamentoDeCampana();
   VITRINA = [];
+  caja.classList.add('hidden');
+  rejilla.replaceChildren();
+  fichaVitrina(null);
   try {
     const [catalogo] = await Promise.all([cargarPartidos(dep), cargarLogos(dep)]);
+    if (dep !== departamentoDeCampana()) return;
     const conLogo = partidosElegibles(catalogo).filter(o => logoDePartido(o[0], dep));
     const vistos = new Set();
     VITRINA = rankearPartidos(conLogo, '', 60)
       .filter(o => { const logo = logoDePartido(o[0], dep); if (!logo || vistos.has(logo)) return false; vistos.add(logo); return true; })
       .slice(0, VITRINA_MAXIMO);
-  } catch (e) { VITRINA = []; }
+  } catch (e) { if (dep !== departamentoDeCampana()) return; VITRINA = []; }
   if (!vitrinaTienePartidos()) { caja.classList.add('hidden'); return; }
   rejilla.innerHTML = VITRINA.map((o, i) => `<button type="button" class="vitrina-op" data-i="${i}" title="${escHtml(o[0])}">${imgLogo(o[0], dep)}<small>${escHtml(nombreCortoPartido(o[0]))}</small></button>`).join('');
   // Se arma siempre (así está lista), pero solo se ve con «Con un partido» marcado.
@@ -1981,9 +2078,15 @@ async function montarVitrinaPartidos() {
       rejilla.querySelectorAll('[data-i]').forEach(b => b.classList.toggle('elegido', b === boton));
       salto(boton);
       fichaVitrina(o);
+      refrescarContinuarPartido();
       refrescarPartidoCampana();
     });
   }
+  sincronizarVitrina();
+}
+function sincronizarVitrina() {
+  const rejilla = $('vitrinaRejilla'); if (!rejilla) return;
+  rejilla.querySelectorAll('.elegido').forEach(b => b.classList.remove('elegido'));
   const escrito = String($('campaignParty')?.value || '').trim();
   const yaElegido = VITRINA.findIndex(o => normalizedText(o[0]) === normalizedText(escrito));
   if (yaElegido >= 0) { rejilla.querySelectorAll('[data-i]')[yaElegido]?.classList.add('elegido'); fichaVitrina(VITRINA[yaElegido]); }
@@ -2019,6 +2122,7 @@ async function loadMunicipalities() {
   const dep = $('department').value; if (!dep) return;
   const municipios = await cargarMunicipios($('municipality'), dep, dep);
   /* Al fijarlo por código no hay evento `change`: la localidad se pide a mano. */
+  if (!municipios) return;
   if (municipioImplicito($('municipality'), $('municipalityField'), $('municipalityNota'), municipios)) updateLocality();
   else mapaDeptoNuevo();   /* el mapa baja al departamento cuando ya están sus municipios */
 }
@@ -2149,6 +2253,7 @@ function montarWizardNuevo() {
   function showNewWizardStep(index) {
     wizard.querySelectorAll('.new-wizard-step').forEach((s, p) => s.classList.toggle('active', p === index));
     const stepLabel = document.querySelector('#new .flow-top .step'); if (stepLabel) stepLabel.textContent = `Paso ${index + 1} de ${NEW_STEPS_TOTAL} · Candidatura nueva`;
+    if (!$('new').classList.contains('hidden')) registrarVista();
     if (steps[index].lugar) mapaDeptoNuevo();
   }
   function advanceNewWizard(index) {
@@ -2178,7 +2283,10 @@ async function createNew(e) {
   if (!nuevo.nombre || !campana.corp || !campana.departamento) return;
   if (vitrina) guardarPendiente({ tipo: 'nuevo', nuevo, campana });   /* vista previa: solo en este navegador */
   else if (PRUEBAS) vinculoLocal({ tipo: 'nuevo', nuevo, campana });
-  else if (SESSION.vinculo) guardarCampana({ ...camposPropiosCampana(), ...campana });   /* quien vuelve a definir el partido */
+  else if (SESSION.vinculo) {
+    Object.assign(campana, camposPropiosCampana());
+    if (!await guardarCampana(campana)) return alert('No se guardó el cambio de campaña. Intenta de nuevo.');
+  }
   else {
     const sigue = await confirmarVinculo(nuevo.nombre, `${CRM_CORPORATIONS[campana.corp]} · ${[campana.localidad, campana.municipio, depNombre].filter(Boolean).join(' · ')}`);
     if (!sigue) return;
@@ -2728,6 +2836,10 @@ document.addEventListener('click', e => {
 async function launchCRM(event) {
   event?.preventDefault();
   if (!crmCandidate) return;
+  if (event && avalElegidoPartido() && !$('campaignParty').value.trim()) {
+    $('campaignParty').focus();
+    return;
+  }
   CRM_VITRINA = SESSION.listo && !SESSION.acceso;
   const isOther = document.querySelector('input[name="corporationRoute"]:checked')?.value === 'other';
   if (isOther && !$('otherCorporation').value) return irAPaso('corporacion', { animar: true });
@@ -2737,7 +2849,7 @@ async function launchCRM(event) {
   /* La campaña se arma con lo del formulario, pero la causa y el eje son de la
      persona, no de la ruta: sin conservarlos, volver a pasar por «Ver el CRM»
      los borraba (le pasó al eje de Emel el día que se confirmó). */
-  const campana = { ...camposPropiosCampana(), ...campanaActual(corpKey) };
+  const campana = { ...(PRUEBAS && !vinculoCoincide(crmCandidate) ? {} : camposPropiosCampana()), ...campanaActual(corpKey) };
   if (CRM_VITRINA) guardarPendiente({ tipo: 'historial', candidato: { id: crmCandidate.id, nombre: crmCandidate.nombre, slugs: (crmCandidate.history?.length ? crmCandidate.history : [crmCandidate]).map(c => c.slug).filter(Boolean), corp: crmCandidate.corp, partido: crmCandidate.partido, circunscripcion: crmCandidate.circunscripcion }, campana });   /* vista previa: solo en este navegador */
   else if (PRUEBAS) vinculoLocal({ tipo: 'historial', candidato: { id: crmCandidate.id, nombre: crmCandidate.nombre, slugs: (crmCandidate.history?.length ? crmCandidate.history : [crmCandidate]).map(c => c.slug).filter(Boolean), corp: crmCandidate.corp, partido: crmCandidate.partido, circunscripcion: crmCandidate.circunscripcion }, campana });
   else if (!SESSION.vinculo) {
@@ -2746,9 +2858,10 @@ async function launchCRM(event) {
     const slugs = (crmCandidate.history?.length ? crmCandidate.history : [crmCandidate]).map(c => c.slug).filter(Boolean);
     const r = await guardarVinculo({ tipo: 'historial', candidato: { id: crmCandidate.id, nombre: crmCandidate.nombre, slugs, corp: crmCandidate.corp, partido: crmCandidate.partido, circunscripcion: crmCandidate.circunscripcion }, campana });
     if (!r.ok) { if (r.existente) { alert(`Tu cuenta ya está vinculada a ${vinculoDescripcion()}. Para cambiarla escribe a ${SESSION.soporte}.`); return abrirVinculo(); } if (r.sinAcceso) return abrirPaywall(); alert(`No se pudo guardar el vínculo: ${r.error}`); return; }
-  } else guardarCampana(campana);
+  } else if (event && !await guardarCampana(campana)) return alert('No se guardó el cambio de campaña. Intenta de nuevo.');
   CAMPANA_ACTUAL = campana;
 
+  const revision = ++revisionCRM;
   $('crmBack').textContent = 'Cambiar corporación'; $('crmBack').onclick = () => showScreen('candidateRoute');
   $('crmInitials').textContent = initials(nombreCorto(crmCandidate.nombre)); $('crmName').textContent = nombreCorto(crmCandidate.nombre);
   $('crmTarget').textContent = `Candidatura 2027 · ${corporation}${territory ? ` · ${territory}` : ''}`;
@@ -2776,7 +2889,10 @@ async function launchCRM(event) {
   window.Candi?.calculo?.(true);
   try {
     await prepararSalto(corpKey, campana);
-    pintarMeta(await estimateVoteTarget(corpKey, territory));
+    if (revision !== revisionCRM) return;
+    const meta = await estimateVoteTarget(corpKey, territory);
+    if (revision !== revisionCRM) return;
+    pintarMeta(meta);
   } finally { window.Candi?.calculo?.(false); }
   pintarContendientes();   /* después de la meta: la presión usa el escalón probable */
   if (SALTO_ACTUAL?.tipo?.unidad === 'municipio') ensureCRMMapToggles();
@@ -2786,6 +2902,7 @@ async function launchCRM(event) {
    territorio al que aspira y la referencia de 2023 de ese territorio. */
 async function abrirCRMNuevo() {
   const n = NUEVO; if (!n) return;
+  const revision = ++revisionCRM;
   crmCandidate = null;
   const c = n.campana, lugar = [c.localidad, c.municipio, c.departamentoNombre].filter(Boolean).map(NOMBRE_BONITO).join(' · ');
   const indeciso = c.avales === 'indeciso', partido = indeciso ? '' : (n.partido || c.partido || '');
@@ -2818,18 +2935,25 @@ async function abrirCRMNuevo() {
   pintarFirmas();
   pintarEndoso();
   estrategiaCargando();
-  renderTerritorioCiudad({ ...c, partido: c.partido || n.partido || '' }).then(ok => { if (!ok) renderTerritorioObjetivo(c); }).catch(() => renderTerritorioObjetivo(c));
+  SALTO_ACTUAL = null;
+  crmMapMode = 'total';
+  renderTerritorioDeCampana({ ...c, partido: c.partido || n.partido || '' }).catch(e => console.warn('Territorio', e));
   window.Candi?.calculo?.(true);
   try {
     const munCodigo = c.municipio ? await C360Electorado.codigoMunicipio(c.departamento, c.municipio).catch(() => '') : '';
-    pintarMeta(await VoteTarget.estimate({ corp: c.corp, territory: lugar, baseUrl: S3, partido: n.partido || '', departamento: c.departamento || '', bloque: bloqueVigente(), codigo: { dep: c.departamento, mun: munCodigo } }));
+    const meta = await VoteTarget.estimate({ corp: c.corp, territory: lugar, baseUrl: S3, partido: n.partido || '', departamento: c.departamento || '', bloque: bloqueVigente(), codigo: { dep: c.departamento, mun: munCodigo } });
+    if (revision !== revisionCRM) return;
+    pintarMeta(meta);
   } finally { window.Candi?.calculo?.(false); }
   pintarContendientes();
 }
 /* Volver a la candidatura vinculada (al cargar o al intentar cambiarla). */
 async function abrirVinculo(v = SESSION.vinculo) {
   if (!v) return showScreen('intro');
-  if (v.tipo === 'nuevo') { NUEVO = { ...v.nuevo, campana: v.campana }; return abrirCRMNuevo(); }
+  if (v.tipo === 'nuevo') {
+    NUEVO = { ...v.nuevo, partido: v.campana?.partido ?? v.nuevo.partido, campana: v.campana };
+    return abrirCRMNuevo();
+  }
   const slugs = v.candidato?.slugs || [];
   const preload = $('preload');
   preload.classList.add('active'); $('preloadText').textContent = `Abriendo la candidatura de ${v.candidato?.nombre || 'tu cuenta'}…`;
@@ -2839,8 +2963,13 @@ async function abrirVinculo(v = SESSION.vinculo) {
   const hit = historicalIndex.find(c => slugs.includes(c.slug));
   if (!hit) { showScreen('existing'); $('searchResults').innerHTML = `<div class="empty">No encontramos en el índice la candidatura vinculada a tu cuenta (${escHtml(v.candidato?.nombre || '')}). Escribe a${escHtml(SESSION.soporte)}.</div>`; return; }
   const profile = candidateProfile(hit);
-  abrirRutaCandidato(profile);
-  if (v.campana?.corp) { await precargarCampana(v.campana); launchCRM(); }
+  if (!v.campana?.corp) return abrirRutaCandidato(profile);
+  restaurandoVista = true;
+  try {
+    abrirRutaCandidato(profile);
+    await precargarCampana(v.campana);
+  } finally { restaurandoVista = false; }
+  launchCRM();
 }
 
 /* Foto: manda el banco fotos-candidatos/{slug}.jpg (82 hoy, casi todas de
@@ -3428,9 +3557,9 @@ function reencuadrarMapas() {
 window.reencuadrarMapas = reencuadrarMapas;
 function encuadrarBounds(bounds, padding = 24) {
   if (!crmLeafletMap || !bounds?.isValid()) return;
-  crmUltimoEncuadre = { bounds, padding };
+  const solicitud = crmUltimoEncuadre = { bounds, padding };
   const ajustar = () => {
-    const m = crmLeafletMap; if (!m) return;
+    const m = crmLeafletMap; if (!m || solicitud !== crmUltimoEncuadre) return;
     /* ⚠️⚠️ Con la caja en 0×0 (la portada del plan deja el CRM en display:none
        mientras el mapa se arma) Leaflet resta el padding al tamaño, saca un
        ancho NEGATIVO, el logaritmo da NaN y el zoom queda en NaN. Desde ahí
@@ -3445,7 +3574,7 @@ function encuadrarBounds(bounds, padding = 24) {
     try {
       if (!Number.isFinite(m.getZoom())) m.setView(bounds.getCenter(), 10, { animate: false });
       m.invalidateSize();
-      m.fitBounds(bounds, { padding: [padding, padding], animate: false });
+      m.fitBounds(bounds, { padding: [padding, padding], maxZoom: 16, animate: false });
     } catch (e) { console.warn('encuadrarBounds', e); }
   };
   ajustar();
@@ -3613,6 +3742,12 @@ function refreshCRMMapMode() {
 }
 function showCRMMapDetail(layer) { const state = crmMapState; if (!state) return; layer.openTooltip(); renderBarriosForArea(state.config.code(layer.feature.properties)); setMapLevel('barrio'); }
 function openMapAreaFromBreakdown(key) {
+  const punto = crmBarrioLayer?.getLayers?.().find(x => x._vitrinaCode === key && x.getLatLng);
+  if (punto) {
+    crmLeafletMap.panTo(punto.getLatLng(), { animate: false });
+    punto.bringToFront().openTooltip();
+    return;
+  }
   const state = crmMapState; if (!state || !crmMapLayer) return;
   const layer = crmMapLayer.getLayers().find(item => state.config.code(item.feature.properties) === key);
   if (layer) { crmLeafletMap.fitBounds(layer.getBounds(), { padding: [30, 30], animate: false }); showCRMMapDetail(layer); }
@@ -4358,13 +4493,17 @@ async function renderBarriosForArea(key, { encuadre = true } = {}) {
    único que importa a esa escala: dónde está la gente que ya votó por usted.
    Lo usan el nivel «Puestos» de los municipios sin comunas y el respaldo de
    las ciudades cuya capa barrial no cargó. */
+let revisionPuestos = 0;
 async function pintarPuestos(mesas, donde, meta = 0, { censo = false } = {}) {
+  const revision = ++revisionPuestos, territorio = MAPA_MUNICIPAL, estado = crmMapState;
   let places = {}; try { places = await puestosPorBarrio(); } catch (e) {}
-  const historical = {}, points = {};
+  if (revision !== revisionPuestos || territorio !== MAPA_MUNICIPAL || estado !== crmMapState) return;
+  const historical = Object.create(null), points = Object.create(null);
   mesas.forEach(m => {
-    const place = places[electoralPlaceCode(m)], name = place?.barrio || m.pueNom || 'Puesto sin barrio identificado';
+    const code = electoralPlaceCode(m), place = places[code];
+    const name = [place?.nombre || place?.barrio || m.pueNom || 'Puesto', code].filter(Boolean).join(' · ');
     historical[name] = (historical[name] || 0) + Number(m.v || 0);
-    if (place && Number.isFinite(place.lat) && Number.isFinite(place.lng)) points[name] = place;
+    if (place && place.lat >= -4.5 && place.lat <= 13.7 && place.lng >= -82 && place.lng <= -66) points[name] = place;
   });
   const proyectando = crmMapMode === 'proyectado' && Boolean(meta);
   const values = proyectando ? distributeVotes(historical, meta) : historical;
@@ -4383,12 +4522,15 @@ async function pintarPuestos(mesas, donde, meta = 0, { censo = false } = {}) {
     return Object.assign(L.circleMarker([point.lat, point.lng], { radius: 5 + Math.round(9 * Math.sqrt(v / max)), color: '#fff', weight: 1.2, fillColor: MAP_COLOR(v / max), fillOpacity: .92 })
       .bindTooltip(`<strong>${escHtml(name)}</strong><br>${v.toLocaleString('es-CO')} ${proyectando ? 'votos proyectados' : censo ? 'personas habilitadas' : 'votos'}`, { sticky: true }), { _vitrinaCode: name });
   }));
+  $('crmBreakdown').querySelectorAll('[data-area-key]').forEach(b => {
+    if (!points[b.dataset.areaKey]) { b.disabled = true; b.title = 'Sin coordenadas'; }
+  });
   const contornoPuestos = crmMapState ? contornoUnidades(crmMapState, crmMapState.focusKey === '*' ? null : crmMapState.focusKey) : null; if (contornoPuestos) crmBarrioLayer.addLayer(contornoPuestos);
   crmBarrioLayer._vitrinaTop = vitrinaTop(values);
   crmBarrioLayer.addTo(crmLeafletMap);
   const conCoordenada = Object.keys(points).length;
-  encuadrar(crmBarrioLayer, 40);
-  $('crmMapNote').innerHTML = `Puestos de votación de ${escHtml(donde)}, en su coordenada y agrupados por el barrio que les asigna la Registraduría. `
+  if (conCoordenada) encuadrarBounds(L.latLngBounds(Object.values(points).map(p => [p.lat, p.lng])), 40);
+  $('crmMapNote').innerHTML = `Puestos de votación de ${escHtml(donde)}, agrupados por código de puesto. ${conCoordenada} de ${Object.keys(historical).length} con coordenadas. `
     + (conCoordenada
       ? (proyectando ? 'El tamaño del punto es la meta que le toca a cada puesto.' : censo ? 'El tamaño del punto es el censo electoral: cuánta gente vota ahí. Todavía no tienes votos en este territorio.' : 'El tamaño del punto es la votación.')
       : 'Ninguno de sus puestos tiene coordenada publicada, así que en el mapa no aparecen; el desglose de la derecha sí los lista.')
@@ -4519,6 +4661,9 @@ function nivelesMunicipio() {
   mapEl.append(controls);
   const marcar = level => controls.querySelectorAll('[data-level]').forEach(b => b.classList.toggle('active', b.dataset.level === level));
   controls.querySelector('[data-level="territorio"]').addEventListener('click', () => {
+    if (!restaurandoVista && history.state?.c360?.puestos && retrocederVista()) return;
+    revisionPuestos++;
+    if (MAPA_MUNICIPAL.desglose) $('crmBreakdown').innerHTML = MAPA_MUNICIPAL.desglose;
     if (crmBarrioLayer) { crmLeafletMap.removeLayer(crmBarrioLayer); crmBarrioLayer = null; }
     /* La capa de Bogotá va rotada: un callejero sin rotar debajo la contradice
        (Soacha aparecía al norte). Volver al territorio tiene que devolver el
@@ -4535,8 +4680,9 @@ function nivelesMunicipio() {
     /* A escala de puestos el municipio llena la pantalla: el polígono pasa a
        contorno para que se vea el callejero y los puntos, no un bloque de color. */
     crmMapLayer.setStyle({ fillOpacity: .08 });
-    await pintarPuestos(MAPA_MUNICIPAL.mesas, MAPA_MUNICIPAL.nombre, meta, { censo: Boolean(MAPA_MUNICIPAL.censo) });
     marcar('puestos');
+    registrarVista();
+    await pintarPuestos(MAPA_MUNICIPAL.mesas, MAPA_MUNICIPAL.nombre, meta, { censo: Boolean(MAPA_MUNICIPAL.censo) });
   });
 }
 function refreshMapLevels() {
@@ -4615,6 +4761,7 @@ function campanaDestino() {
   return alcanceObjetivo() ? campanaActual(corp) : (CAMPANA_ACTUAL || campanaActual(corp));
 }
 async function loadHistoricalMap(candidate) {
+  revisionTerritorio++; MAPA_MUNICIPAL = null;
   electionViewRecords = []; electionViewSnapshots = new Map(); electionViewActive = ''; $('crmMapToggles')?.remove(); crmMapState = null; recorteActivo = null; PROYECCION_DEPTAL = false;
   EN_DESTINO = false; DESTINO_FUERA = null; destinoTok++;
   if (crmBarrioLayer && crmLeafletMap) { crmLeafletMap.removeLayer(crmBarrioLayer); crmBarrioLayer = null; }
@@ -4632,30 +4779,34 @@ async function loadHistoricalMap(candidate) {
    mapa que ve una candidatura nueva, más los puestos de votación del municipio
    —dimensionados por censo, que es lo único honesto cuando no hay votos
    propios— para que el nivel «Puestos» tenga qué mostrar. */
-async function renderTerritorioDeCampana() {
+let revisionTerritorio = 0;
+async function renderTerritorioDeCampana(c = campanaDestino()) {
+  const revision = ++revisionTerritorio;
   /* La campaña que manda es la del formulario —es la que acaba de responder la
      persona—; CAMPANA_ACTUAL es el respaldo para cuando se vuelve al CRM. */
-  const c = campanaDestino();
   $('crmMapPanelNum').textContent = 'Mapa del territorio de campaña';
   /* Los niveles del mapa anterior no sirven acá hasta saber si hay puestos. */
   $('crmMap')?.querySelector('.crm-map-levels')?.remove();
   MAPA_MUNICIPAL = null;
-  if (await renderTerritorioCiudad(c)) return;
-  const vista = await renderTerritorioObjetivo(c);
+  if (await renderTerritorioCiudad(c) || revision !== revisionTerritorio) return;
+  const vista = await renderTerritorioObjetivo(c, revision);
+  if (!vista || revision !== revisionTerritorio) return;
   /* Con salto a departamento hay algo que proyectar aunque no haya historial
      acá: los toggles TOTAL / PROYECTADO tienen que existir. */
   if (SALTO_ACTUAL?.tipo?.unidad === 'municipio') ensureCRMMapToggles();
   MAPA_MUNICIPAL = null;
   if (!CORP_MUNICIPAL.includes(c.corp) || !c.municipio) return;
   try {
-    const codigo = codigoMunicipioObjetivo(); if (!codigo) return;
+    const codigo = await C360Electorado.codigoMunicipio(c.departamento, c.municipio);
+    if (!codigo || revision !== revisionTerritorio) return;
     const puestos = await puestosPorBarrio(), prefijo = `${String(c.departamento || '').padStart(2, '0')}${String(codigo).padStart(3, '0')}`;
     /* Una JAL compite en UNA localidad: mostrarle los puestos de toda la
        ciudad sería ofrecerle un territorio que no es el suyo. */
     const loc = c.corp === 'jal' ? normalizedText(cortoLocal(c.localidad)) : '';
     const mesas = Object.entries(puestos).filter(([code, p]) => code.slice(0, 5) === prefijo && (!loc || normalizedText(cortoLocal(p.mesa?.comNom || '')) === loc))
       .map(([code, p]) => ({ dep: code.slice(0, 2), mun: code.slice(2, 5), zon: code.slice(5, 7), pue: code.slice(7, 9), pueNom: p.barrio, v: p.censo }));
-    if (mesas.length) { MAPA_MUNICIPAL = { mesas, nombre: loc ? c.localidad : c.municipio, censo: true, unidad: vista?.unidad || 'municipio', rotado: Boolean(vista?.rotado), encuadre: vista?.encuadre || null }; refreshMapLevels(); }
+    if (revision !== revisionTerritorio) return;
+    if (mesas.length) { MAPA_MUNICIPAL = { mesas, desglose: $('crmBreakdown').innerHTML, nombre: loc ? c.localidad : c.municipio, censo: true, unidad: vista?.unidad || 'municipio', rotado: Boolean(vista?.rotado), encuadre: vista?.encuadre || null }; refreshMapLevels(); }
   } catch (e) { /* sin puestos, queda el polígono del municipio */ }
 }
 /* Alcaldía o Concejo en una ciudad con capa de comunas, sin votos propios ahí:
@@ -4667,13 +4818,14 @@ async function renderTerritorioDeCampana() {
    Día D, que cae a la Alcaldía cuando la familia no tuvo lista al Concejo—.
    La JAL sigue en renderTerritorioObjetivo: compite en UNA localidad. */
 async function renderTerritorioCiudad(c, modo = 'total') {
+  const revision = revisionTerritorio;
   if (!['concejo', 'alcaldia'].includes(c?.corp) || !c.municipio) return false;
   const config = cityLayerFor(c.municipio, { dep: c.departamento }); if (!config) return false;
   /* cityLayerFor casa por «contiene»: CALIMA contiene CALI. Acá eso dibujaría
      el mapa de Cali con los puestos de Calima. Se exige que el nombre empiece
      o termine en la ciudad (SANTIAGO DE CALI, CARTAGENA DE INDIAS, BOGOTÁ D.C.). */
   const nom = normalizedText(c.municipio);
-  if (!config.match.some(m => nom === m || nom.startsWith(m) || nom.endsWith(m))) return false;
+  if (!config.match.some(m => mismoMunicipio(nom, m))) return false;
   electionViewRecords = []; $('crmMapToggles')?.remove(); recorteActivo = null;
   try {
     const dep = String(c.departamento || '').padStart(2, '0');
@@ -4685,6 +4837,7 @@ async function renderTerritorioCiudad(c, modo = 'total') {
       .map(([, p]) => ({ ...p.mesa, munNom: c.municipio, pueNom: p.barrio, v: p.censo }));
     if (!mesas.length) return false;
     const proy = await proyeccionFamiliar(c, puestos);
+    if (revision !== revisionTerritorio) return false;
     await pintarTerritorioCiudad(c, config, mesas, proy, modo);
     return true;
   } catch (e) { return false; }
@@ -4758,7 +4911,7 @@ function notaProyeccionTerritorio(state) {
 }
 /* Territorio objetivo de una candidatura NUEVA: no hay votos que pintar; se
    muestra dónde va a competir, con la unidad elegida resaltada. */
-async function renderTerritorioObjetivo(c) {
+async function renderTerritorioObjetivo(c, revision = revisionTerritorio) {
   electionViewRecords = []; $('crmMapToggles')?.remove(); crmMapState = null; recorteActivo = null;
   $('crmMapTitle').textContent = 'Tu territorio de campaña'; $('crmMapVotes').textContent = CRM_CORPORATIONS[c.corp]; $('crmMapNote').textContent = 'Cargando el territorio…';
   try {
@@ -4775,6 +4928,7 @@ async function renderTerritorioObjetivo(c) {
       geoData = await fetchJSON(`${S3}/mapas-2026/Departamentos-mps/${dep}.json`);
       nameOf = f => f.properties.mpio_cnmbr || 'Municipio'; isTarget = f => CORP_DEPARTAMENTAL.includes(c.corp) || normalizedText(f.properties.mpio_cnmbr) === muni;
     }
+    if (revision !== revisionTerritorio) return;
     crearMapa([4.6, -74.1], 5); aplicarBasemap(rotate);
     let targetLayer = null, n = 0;
     crmMapLayer = L.geoJSON(geoData, { style: f => ({ color: '#fff', weight: isTarget(f) ? 2 : 1, fillColor: isTarget(f) ? '#3e8a5b' : '#d8dfd7', fillOpacity: isTarget(f) ? .82 : .5 }), onEachFeature: (f, layer) => { layer.bindTooltip(`<strong>${NOMBRE_BONITO(nameOf(f))}</strong>`, { sticky: true }); if (isTarget(f)) { n++; if (!targetLayer) targetLayer = layer; } } }).addTo(crmLeafletMap);
@@ -4787,6 +4941,7 @@ async function renderTerritorioObjetivo(c) {
        nombran con eso, y volver al primero tiene que rehacer este encuadre. */
     return { unidad, rotado: rotate, encuadre: capaEncuadre === crmMapLayer && rotate ? boundsSin(crmMapLayer, ES_SUMAPAZ) : capaEncuadre.getBounds() };
   } catch (e) {
+    if (revision !== revisionTerritorio) return;
     $('crmMap').innerHTML = '<div style="padding:28px;color:#667068">No fue posible cargar el territorio en este momento.</div>'; crmLeafletMap = null; crmMapLayer = null; crmTileLayer = null;
     $('crmBreakdown').innerHTML = '<p class="helper">No fue posible cargar el territorio.</p>'; $('crmMapNote').textContent = 'La fuente cartográfica no respondió.';
   }
@@ -5884,10 +6039,12 @@ function abrirEstrategia(tab) {
      un `.screen` porque cada pantalla tiene su guía en Candi y en el worker. */
   $('crm').classList.add('crm-en-estrategia'); $('estrategia').classList.remove('hidden');
   window.scrollTo({ top: 0, behavior: 'instant' });
+  registrarVista();
   mostrarIntroEstrategia(false);
 }
 function cerrarEstrategia() { $('crm')?.classList.remove('crm-en-estrategia'); $('estrategia')?.classList.add('hidden'); }
 function volverAlCRM() {
+  if (history.state?.c360?.detalle && retrocederVista()) return;
   cerrarEstrategia();
   /* Leaflet mide su caja al crearse: tras volver de una vista oculta hay que
      pedirle que la mida otra vez. */
