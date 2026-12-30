@@ -21,6 +21,24 @@
 <link rel="stylesheet" href="candidato-360-candi.css?v=20261228c">
 <script defer src="/track.js"></script>
 <link rel="stylesheet" href="barra-rr.css?v=11">
+<style>
+@media(max-width:860px){
+  .topbar .nav-planes.sin-espacio{display:none!important}
+  .topbar .rr-secc{flex-basis:100%!important}
+}
+@media(max-width:390px){
+  .topbar .nav-login,.topbar .nav-register{padding-inline:6px!important}
+  .topbar .nav-auth{gap:3px!important}
+  .topbar .brand{gap:6px!important}
+  .topbar .rr-secc a{padding-inline:7px}
+}
+@media(max-width:359px){
+  .topbar .brand b{font-size:16px!important}
+  .topbar .nav-login,.topbar .nav-register{font-size:13px!important;padding-inline:4px!important}
+  .topbar .rr-secc a{font-size:14px;padding-inline:5px}
+  .topbar{padding-inline:8px!important}
+}
+</style>
 </head>
 <body>
 <div class="preload active" id="preload"><div class="preload-card"><div class="preload-mark"></div><div class="kicker" style="color:#91d5a9">Candidato 360 · Colombia</div><h2>Estamos preparando tu estrategia.</h2><p id="preloadText">Calculando cuánto necesitas para ganar…</p><div class="load-track"><i id="preloadBar"></i></div><div class="load-meta" id="preloadMeta">Preparando inteligencia electoral</div></div></div>
@@ -65,5 +83,27 @@
 <script src="assets/candidato-360/candi/candi-hueso.js?v=2"></script>
 <script src="candidato-360-candi.js?v=20261229b"></script>
 <script src="barra-rr.js?v=5" defer></script>
+<script>
+/* El enlace de precios no debe crear una fila entre el acceso y las secciones. */
+{
+  const barra = document.querySelector('nav.topbar');
+  const planes = barra.querySelector('.nav-planes');
+  const marca = barra.querySelector('.brand');
+  const movil = matchMedia('(max-width:860px)');
+  function ajustarPrecios() {
+    planes.classList.remove('sin-espacio');
+    if (!movil.matches) return;
+    const logo = marca.getBoundingClientRect(), enlace = planes.getBoundingClientRect();
+    if (enlace.top >= logo.bottom) planes.classList.add('sin-espacio');
+  }
+  const cambios = new ResizeObserver(ajustarPrecios);
+  cambios.observe(barra);
+  cambios.observe(document.getElementById('navAuth'));
+  const volver = barra.querySelector('.nav-back');
+  if (volver) cambios.observe(volver);
+  document.fonts.ready.then(ajustarPrecios);
+  ajustarPrecios();
+}
+</script>
 </body>
 </html>
