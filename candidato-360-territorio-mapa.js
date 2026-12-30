@@ -41,6 +41,7 @@
     if (s && s === s.toUpperCase()) s = s.toLowerCase().replace(/(^|[\s(-])\p{L}/gu, m => m.toUpperCase());
     return s.replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii)\b/g, x => x.toUpperCase()).replace(/ (De|Del|La|Las|Los|El|Y)(?= )/g, (x, p, i, t) => /^(De|Del|Y)$/.test(p) || / (De|Del)$/.test(t.slice(0, i)) ? x.toLowerCase() : x);
   };
+  const GEO_DEPTO = e => `${S3}/mapas-2026/Departamentos-mps/${e}.json`;
   const cache = {};
   const j = url => cache[url] || (cache[url] = fetch(url).then(r => { if (!r.ok) throw new Error(`${r.status}`); return r.json(); }).catch(e => { delete cache[url]; throw e; }));
   const suma = (a, i, k) => { let s = 0; for (let x = i; x < k; x++) s += a?.[x] || 0; return s; };
@@ -54,6 +55,20 @@
   const geo = async (url, rot) => { const g = await j(url); return rot ? (girada[url] || (girada[url] = rotar(g))) : g; };
   /* Cinco grupos del mismo tamaño. */
   function cortes(v) { const s = [...v].sort((a, b) => a - b); return [.2, .4, .6, .8].map(q => s[Math.min(s.length - 1, Math.floor(q * s.length))]); }
+
+  function marcoCiudad(cm, lay, comDe, base) {
+    const Lf = global.L, v = cm.ventana, e = cm.encuadre;
+    if (v) return Lf.latLngBounds([v[0], v[2]], [v[1], v[3]]);
+    if (cm.rot) return Lf.latLngBounds(BOG_URBANA);
+    if (Array.isArray(e)) { const b = Lf.latLngBounds([]); lay.eachLayer(l => { const c = comDe(l.feature); if (c && e.map(Number).includes(Number(c))) b.extend(l.getBounds()); }); if (b.isValid()) return b; }
+    return base;
+  }
+  /* El alto sigue la forma del lugar: Bogotá es ancha y Cali es alta. */
+  function ajustar(mapa, M, bounds) {
+    const p = mapa.project(bounds.getNorthEast(), 10), q = mapa.project(bounds.getSouthWest(), 10);
+    M.style.height = `${Math.round(Math.min(600, innerHeight * .75, Math.max(300, M.clientWidth * (q.y - p.y) / (p.x - q.x) + 20)))}px`;
+    mapa.invalidateSize(false); mapa.fitBounds(bounds, { padding: [8, 8], animate: false });
+  }
 
   /* El aviso sobre 2025, igual en el mapa y en la nota al pie. */
   function notaRevision(meta) {
@@ -231,7 +246,7 @@
         if (pintado !== llave) {
           M.classList.add('cargando');
           let g, idDe, limite = null;
-          if (A.tipo === 'depto') { g = await j(`${S3}/mapas-2026/Departamentos-mps/${I.r.depElec}.json`); idDe = f => f.properties.mpio_cdpmp; }
+          if (A.tipo === 'depto') { g = await j(GEO_DEPTO(I.r.depElec)); idDe = f => f.properties.mpio_cdpmp; }
           else {
             const gc = await geo(A.cm.geo.com, A.cm.rot);
             if (A.nivel === 'comuna') { g = gc; idDe = (f, i) => String(A.cm.com_feat[i]); }
@@ -268,20 +283,9 @@
       } catch (e) { if (t === tok) { M.classList.remove('cargando'); uid('tmMapaSub').textContent = 'No pudimos cargar el mapa. La lista y la ficha sí están al día.'; console.warn('[territorio] mapa', e); } }
     }
     /* El encuadre de una ciudad: Sumapaz y los corregimientos la dejarían diminuta. */
-    function marco(base, lay, comDe) {
-      if (V.local || A.tipo !== 'ciudad') return base;
-      const v = A.cm.ventana, e = A.cm.encuadre;
-      if (v) return Lf.latLngBounds([v[0], v[2]], [v[1], v[3]]);
-      if (A.cm.rot) return Lf.latLngBounds(BOG_URBANA);
-      if (Array.isArray(e)) { const b = Lf.latLngBounds([]); lay.eachLayer(l => { const c = comDe(l.feature); if (c && e.map(Number).includes(Number(c))) b.extend(l.getBounds()); }); if (b.isValid()) return b; }
-      return base;
-    }
+    const marco = (base, lay, comDe) => V.local || A.tipo !== 'ciudad' ? base : marcoCiudad(A.cm, lay, comDe, base);
     function encuadrar() {
-      if (!mapa || !bounds?.isValid()) return;
-      /* El alto sigue la forma del lugar: Bogotá es ancha y Cali es alta. */
-      const M = uid('tmMapa'), p = mapa.project(bounds.getNorthEast(), 10), q = mapa.project(bounds.getSouthWest(), 10);
-      M.style.height = `${Math.round(Math.min(600, innerHeight * .75, Math.max(300, M.clientWidth * (q.y - p.y) / (p.x - q.x) + 20)))}px`;
-      mapa.invalidateSize(false); mapa.fitBounds(bounds, { padding: [8, 8], animate: false });
+      if (mapa && bounds?.isValid()) ajustar(mapa, uid('tmMapa'), bounds);
     }
 
     caja.addEventListener('click', async ev => {
@@ -314,5 +318,6 @@
     return { listo, delito: id => { if (id === del) return; del = id; if (armado) pintar(); } };
   }
 
-  global.C360TerMapa = { montar, notaRevision };
+  /* `util`: lo que comparte el mapa de empleo (candidato-360-territorio-empleo.js). */
+  global.C360TerMapa = { montar, notaRevision, util: { geo, geoDepto: e => geo(GEO_DEPTO(e)), cortes, marco: marcoCiudad, ajustar, RAMPA, VACIO } };
 })(window);

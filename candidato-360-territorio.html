@@ -180,6 +180,7 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
         <p id="teEmpCopy"></p>
         <div class="te-kpis" id="teEmpKpis"></div>
         <div class="te-graf"><h4 id="teEmpGrafTit">La tasa de desempleo, periodo a periodo</h4><p id="teEmpGrafSub"></p><div id="teEmpGraf"></div><div class="te-leyenda" id="teEmpLey"></div></div>
+        <div class="hidden" id="teEmpLocal"></div>
       </section>
 
       <section class="panel" id="teEduSec">
@@ -200,9 +201,10 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
 <script src="platform-config.js"></script>
 <script src="candidato-360-cand.js?v=20261228d"></script><script src="candidato-360-data/prensa-local.js?v=20261229"></script><script src="candidato-360-panel.js?v=20261229"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="candidato-360-territorio.js?v=20261229c"></script>
-<script src="candidato-360-territorio-mapa.js?v=20261229b"></script>
-<script src="candidato-360-territorio-barrios.js?v=20261222"></script>
+<script src="candidato-360-territorio.js?v=20261229e"></script>
+<script src="candidato-360-territorio-mapa.js?v=20261229d"></script>
+<script src="candidato-360-territorio-empleo.js?v=20261229b"></script>
+<script src="candidato-360-territorio-barrios.js?v=20261229"></script>
 <script src="assets/candidato-360/candi/candi-atletica.js?v=4"></script>
 <script src="assets/candidato-360/candi/candi-hueso.js?v=2"></script>
 <script src="candidato-360-candi.js?v=20261229b"></script>
@@ -386,10 +388,11 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
     const r = I.r;
     $('teTitulo').textContent = `Lo que pasa en ${I.lugar}, mes a mes.`;
     const escala = r.nivel === 'localidad' ? (I.com ? `Seguridad: <b>${esc(I.lugar)}</b> y ${esc(I.nomMun)}` : `Seguridad: <b>${esc(I.nomMun)}</b> (sin dato por localidad)`) : `Seguridad: <b>${esc(r.nivel === 'departamento' ? I.nomDep : I.nomMun)}</b>`;
-    $('teEscala').innerHTML = `<span>${escala}</span>` + (I.emp ? `<span>Empleo: <b>${esc(I.emp.area ? `${I.emp.nombre} A.M.` : I.emp.nombre)}</b>${I.emp.ref || I.emp.capital ? ' (capital)' : ''}</span>` : '') + (I.edu ? `<span>Educación: <b>${esc(I.edu.capital ? I.edu.nombre : I.nomMun)}</b>${I.edu.aprox ? ' (dato del departamento)' : ''}</span>` : '');
+    $('teEscala').innerHTML = `<span>${escala}</span>` + (I.emp ? `<span>Empleo: <b>${esc(I.emp.area ? `${I.emp.nombre} A.M.` : I.emp.nombre)}</b>${I.emp.ref || I.emp.capital ? ' (capital)' : ''}${I.empLocal ? ` y por ${I.empLocal.unidad}` : ''}</span>` : '') + (I.edu ? `<span>Educación: <b>${esc(I.edu.capital ? I.edu.nombre : I.nomMun)}</b>${I.edu.aprox ? ' (dato del departamento)' : ''}</span>` : '');
     $('teFrases').innerHTML = I.frases.map(f => `<li>${esc(f)}</li>`).join('') || '<li>Todavía no hay datos suficientes para armar frases.</li>';
     $('teCopiar').onclick = async () => { try { await navigator.clipboard.writeText([...$('teFrases').children].map(li => '• ' + li.textContent).join('\n') + `\n\nFuentes: Policía Nacional, DANE (GEIH) y Ministerio de Educación.`); $('teCopiar').textContent = 'Copiadas'; setTimeout(() => $('teCopiar').textContent = 'Copiar las frases', 1800); } catch {} };
     pintarSeguridad(); pintarEmpleo(); pintarEducacion();
+    if (I.empLocal && window.C360TerEmpleo) C360TerEmpleo.montar($('teEmpLocal'), { I, esc, lineas });
     /* Sin `await`: el mapa espera a que la persona llegue a él. */
     if (I.seg && window.C360TerMapa && window.L) {
       /* El delito va amarrado en los dos sentidos: la tabla pinta el mapa y el mapa mueve la tabla. */

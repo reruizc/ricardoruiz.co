@@ -128,7 +128,9 @@ def main():
             dudosos.append(f"{b['n']} ({q * 100:.0f} contra {b['dcu']:.0f})")
             for k in ('ipm', 'dcu', 'dcn'): b.pop(k, None)
     sin['contradictorios'] = dudosos
-    pega([x for x in D['EC_Mercado_Laboral_2018'] if num(x['TO_'])], 'Nmbr_Tr', lambda b, x: pone(b, 'td', x['TD']), 'desempleo')
+    # «El Pozón - Isla de León» (13 ha) cae por alias en El Pozón (234 ha) y le pisaba la cifra:
+    # 30,4 % en vez de 19,6 %. Se pega de menor a mayor área para que quede la del barrio.
+    pega(sorted((x for x in D['EC_Mercado_Laboral_2018'] if num(x['TO_'])), key=lambda x: num(x.get('Area_ha')) or 0), 'Nmbr_Tr', lambda b, x: pone(b, 'td', x['TD']), 'desempleo')
 
     # Siniestros con víctimas: por coordenada, no por el nombre escrito a mano.
     arbol = STRtree(geos); anios = collections.Counter(x['fecha'][:4] for x in D['siniestros']); ANIO = max(anios); PREV = str(int(ANIO) - 1)

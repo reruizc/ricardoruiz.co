@@ -29,6 +29,7 @@
   /* ?ponallocal=1 lee los agregados de la Policía del repo, para revisar una entrega antes de subirla. */
   const PONAL = QS.has('ponallocal') ? 'Bases%20de%20datos/output_ponal' : `${S3}/ponal`;
   const LOCAL = QS.has('terrlocal');
+  const EMP_LOCAL = 'candidato-360-data/empleo-local.json?v=20261229b', EMP_LOCAL_EN = ['11001', '05001', '13001'], EMP_DEPTO_EN = ['63'];
   const TERR = LOCAL ? 'Bases%20de%20datos/dane-empleo/territorio.json' : `${S3}/candidato-360/territorio.json?v=20261222`;
   /* DANE → electoral (la tabla de split_municipios.py, la misma de ponal-base.js), invertida. */
   const DANE_A_ELEC = { '05': '01', '08': '03', '11': '16', '13': '05', '15': '07', '17': '09', '18': '44', '19': '11', '20': '12', '23': '13', '25': '15', '27': '17', '41': '19', '44': '48', '47': '21', '50': '52', '52': '23', '54': '25', '63': '26', '66': '24', '68': '27', '70': '28', '73': '29', '76': '31', '81': '40', '85': '46', '86': '64', '88': '56', '91': '60', '94': '50', '95': '54', '97': '68', '99': '72' };
@@ -67,6 +68,8 @@
   function comunaDe(cm, loc) {
     if (!cm || !loc) return null;
     const n = norm(loc), num = (n.match(/\b(\d{1,2})\b/) || [])[1];
+    /* En Cartagena la JAL se elige por LOCALIDAD («LOC 1») y la Policía va por UCG: el número no es el mismo lugar. */
+    if (cm.tipo === 'UCG' && !/\bUCG\b/.test(n)) return null;
     const pares = Object.entries(cm.com_nom || {});
     if (num && cm.com_nom?.[String(Number(num))] !== undefined && /^\d+$/.test(Object.keys(cm.com_nom)[0])) return String(Number(num));
     const limpio = x => norm(x).replace(/\b(COMUNA|LOCALIDAD|UCG|NO)\b/g, '').replace(/\b\d+\b/g, '').replace(/\s+/g, ' ').trim();
@@ -94,7 +97,11 @@
     const ciudadMes = (r.nivel === 'departamento' ? null : idx.ciudades.find(x => x.dane === munDane));
     if (ciudadMes) { try { cm = await j(`${PONAL}/ciudades-mes/${munDane}.json?v=${idx.v}`); } catch {} }
     if (cm && r.nivel === 'localidad') com = comunaDe(cm, r.t.loc);
-    return { r, meta, muns, deptos, pob, nac, cm, com, munDane, depDane, terr };
+    /* El empleo por dentro: solo donde hay dato público a ese nivel. */
+    let empLocal = null;
+    const enCiudad = r.nivel !== 'departamento' && EMP_LOCAL_EN.includes(munDane);
+    if (enCiudad || EMP_DEPTO_EN.includes(depDane)) { try { const x = await j(EMP_LOCAL); empLocal = (enCiudad ? x.ciudades[munDane] : x.deptos[depDane]) || null; } catch {} }
+    return { r, meta, muns, deptos, pob, nac, cm, com, munDane, depDane, terr, empLocal };
   }
 
   /* ── 3. Seguridad ──────────────────────────────────────────────────── */
@@ -254,6 +261,15 @@
       const donde = E.ref ? `${E.nombre}, la capital de tu departamento,` : (E.area ? `el área metropolitana de ${E.nombre}` : E.nombre);
       const comp = E.tdNac != null ? (E.td > E.tdNac + .3 ? `por encima del promedio nacional (${f1(E.tdNac)}%)` : E.td < E.tdNac - .3 ? `por debajo del promedio nacional (${f1(E.tdNac)}%)` : `cerca del promedio nacional (${f1(E.tdNac)}%)`) : '';
       out.push(`El desempleo en ${donde} está en ${f1(E.td)}%${comp ? `, ${comp}` : ''}${E.tdPrev != null ? `; hace un año era ${f1(E.tdPrev)}%` : ''}.`);
+      /* Dentro de la ciudad, sin las de muestra pequeña ni la zona rural en los extremos. */
+      const EL = I.empLocal, G = EL?.general, u = G ? null : EL?.u?.[I.com], seguras = EL && !G ? Object.values(EL.u).filter(z => !(z.cv > 15) && !z.rural).sort((a, b) => b.td - a.td) : [];
+      if (G) {
+        out.push(`En ${EL.todo}, ${Math.round(G.td)} de cada 100 personas que trabajan o buscan trabajo están desempleadas (${f1(G.td)}% en ${G.anio}); entre las mujeres es el ${f1(G.tdf)}%.`);
+        const mu = I.r.nivel !== 'departamento' && EL.u[I.munDane];
+        if (mu) out.push(`En ${Math.round(mu.ih)} de cada 100 hogares de ${mu.n} había alguien que trabajaba sin cotizar a pensión, según el censo de ${EL.anio}.`);
+      } else if (u && EL.anio < 2024) out.push(`En ${u.n}, ${Math.round(u.td)} de cada 100 personas que trabajaban o buscaban trabajo estaban desempleadas en ${EL.anio}, el dato por zona más reciente; en toda ${M} eran ${Math.round(EL.ciudad.td)}.`);
+      else if (u) out.push(`En ${L}, ${Math.round(u.td)} de cada 100 personas que trabajan o buscan trabajo están desempleadas (${f1(u.td)}%); en toda ${M} es el ${f1(EL.ciudad.td)}%, según la ${EL.encuesta.split(',')[0]} de ${EL.anio}.`.replace(`${EL.anio} de ${EL.anio}`, EL.anio));
+      else if (seguras.length) out.push(`Dentro de ${M}, el desempleo ${EL.anio < 2024 ? 'iba' : 'va'} del ${f1(seguras[seguras.length - 1].td)}% en ${seguras[seguras.length - 1].n} al ${f1(seguras[0].td)}% en ${seguras[0].n}, en ${EL.anio}.`);
       if (E.inf != null) out.push(`${f1(E.inf)} de cada 100 personas que trabajan en ${E.area ? `el área metropolitana de ${E.nombre}` : E.nombre} lo hacen en la informalidad.`);
     }
     if (Ed?.desUlt != null && Ed.desPrimero != null && !Ed.aprox) out.push(`La deserción escolar en ${Ed.capital ? Ed.nombre : M} pasó de ${f1(Ed.desPrimero)}% en ${Ed.desde} a ${f1(Ed.desUlt)}% en ${Ed.anio}.`);
@@ -270,6 +286,7 @@
     I.seg = seguridad(D);
     if (I.seg?.mes) I.seg.mes.nombreCiudad = D.cm?.n;
     I.emp = empleo(D);
+    I.empLocal = D.empLocal;
     I.edu = educacion(D);
     I.frases = frases(I);
     I.lugar = lugarTxt(I);
@@ -280,11 +297,14 @@
   /* La tarjeta del CRM: un título con la frase más fuerte y una cifra. */
   function resumen(I) {
     const sinComuna = I.r.nivel === 'localidad' && !I.com;
+    const EL = I.empLocal, G = EL?.general, u = EL?.u?.[I.com];
+    const cerca = G ? (I.munDane === `${I.depDane}001` ? null : [G.td, `${EL.n}, ${G.anio}`]) : u && EL.anio >= 2024 ? [u.td, `${u.n}, ${EL.anio}`] : null;
     return {
       titulo: `Lo que pasa en ${I.lugar}, mes a mes.`,
       copy: I.frases[0] || 'Seguridad, empleo y educación de tu territorio, con la fuente al lado.',
-      dato: I.emp?.td != null ? `${f1(I.emp.td)}%` : (I.seg?.filas?.[0] ? N(I.seg.filas[0].v) : '—'),
-      sub: I.emp?.td != null ? `desempleo · ${I.emp.nombre}` : (I.seg?.filas?.[0] ? `${I.seg.filas[0].label.toLowerCase()} · ${I.seg.ult}` : 'sin dato'),
+      /* La cifra del pie: la de su localidad o comuna si es reciente; en el Quindío, la del departamento. */
+      dato: cerca ? `${f1(cerca[0])}%` : I.emp?.td != null ? `${f1(I.emp.td)}%` : (I.seg?.filas?.[0] ? N(I.seg.filas[0].v) : '—'),
+      sub: cerca ? `desempleo · ${cerca[1]}` : I.emp?.td != null ? `desempleo · ${I.emp.nombre}` : (I.seg?.filas?.[0] ? `${I.seg.filas[0].label.toLowerCase()} · ${I.seg.ult}` : 'sin dato'),
       nota: sinComuna ? 'La Policía no publica mes a mes por comuna en esta ciudad: se lee la ciudad entera.' : '',
     };
   }

@@ -11,7 +11,7 @@
   'use strict';
   const LOCAL = new URLSearchParams(location.search).has('terrlocal');
   const S3 = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output/candidato-360/territorio';
-  const CIUDADES = { '13001': LOCAL ? 'Bases%20de%20datos/candidato-360/territorio-cartagena/cartagena.json' : `${S3}/13001.json?v=20261222` };
+  const CIUDADES = { '13001': LOCAL ? 'Bases%20de%20datos/candidato-360/territorio-cartagena/cartagena.json' : `${S3}/13001.json?v=20261229` };
   const RAMPA = ['#e3efe9', '#b5d8cc', '#7dbcab', '#3f9784', '#0f5f55'];
   const PLAN = 'Secretaría de Planeación de Cartagena';
   const IND = [

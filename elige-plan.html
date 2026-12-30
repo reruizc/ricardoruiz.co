@@ -5,135 +5,150 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>¿Qué plan quieres? · Ricardo Ruiz</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
   <style>
-    /* Helvetica Neue embebida (familia completa). El logo va aparte en Syne. */
-    @font-face { font-family:'HelveticaNeue'; src:url('fonts/helveticaneue-light.woff2') format('woff2'); font-weight:300; font-style:normal; font-display:swap; }
-    @font-face { font-family:'HelveticaNeue'; src:url('fonts/helveticaneue.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
-    @font-face { font-family:'HelveticaNeue'; src:url('fonts/helveticaneue-medium.woff2') format('woff2'); font-weight:500; font-style:normal; font-display:swap; }
-    @font-face { font-family:'HelveticaNeue'; src:url('fonts/helveticaneue-bold.woff2') format('woff2'); font-weight:600 900; font-style:normal; font-display:swap; }
-
-    :root {
-      --white: #f4f3ef;
-      --blue: #0047FF;
-      --blue-light: #3d6fff;
-      --orange: #f97316;
-      --green: #4ade80;
-      --card-bg: rgba(10,10,16,0.75);
-      --card-border: rgba(255,255,255,0.07);
-    }
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    /* Elegir plan en el estilo claro del sitio (dic-2026), hermana de login.html: papel, Elza, azul.
+       Lo común vive en claro-rr.css y barra-rr.css; aquí, lo propio de esta página.
+       Los tokens llevan nombre propio porque body.rr-claro redefine --rule y --paper-2. */
     body {
-      background: #060810; color: var(--white);
-      font-family: 'HelveticaNeue', Helvetica, 'Helvetica Neue', Arial, sans-serif;
-      min-height: 100vh; overflow-x: hidden; cursor: none;
+      --card:#fffaf7; --suave:#fbeee7;
+      --ink:#0d1017; --ink-2:#3c3a3e; --ink-3:#5a5558;
+      --linea:#ecccc0; --linea-2:#dcb5a6;
+      --accent:#1b3fd0; --accent-2:#1632a8; --danger:#a3182b;
+      --blue:#1b3fd0; /* lo usa el cursor desde el script */
+      --curva:cubic-bezier(.2,.8,.2,1);
     }
-    body::before { content:''; position:fixed; inset:0; z-index:-1;
-      background:
-        radial-gradient(1100px 600px at 78% -8%, rgba(0,71,255,0.18), transparent 60%),
-        radial-gradient(900px 500px at 12% 108%, rgba(0,71,255,0.10), transparent 60%),
-        #060810; }
 
-    /* CURSOR */
-    .cursor { position: fixed; width: 10px; height: 10px; background: var(--blue); border-radius: 50%;
-      pointer-events: none; z-index: 100000; transform: translate(-50%,-50%); transition: transform .15s, background .2s, border .2s; }
-    .cursor-ring { position: fixed; width: 34px; height: 34px; border: 1px solid rgba(0,71,255,.5); border-radius: 50%;
-      pointer-events: none; z-index: 99999; transform: translate(-50%,-50%); opacity: .5; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 
-    /* HEADER */
-    header { display:flex; align-items:center; justify-content:space-between; padding:1.4rem 2rem; }
-    .logo-link { display:flex; align-items:center; gap:.55rem; text-decoration:none; }
-    .logo-bars { display:flex; align-items:flex-end; gap:3px; height:20px; }
-    .logo-bar { width:5px; background:var(--blue); border-radius:1px 1px 0 0; opacity:.85; }
-    .logo-text { font-family:'Syne',sans-serif; font-weight:800; font-size:1.3rem; letter-spacing:-.03em; color:var(--white); line-height:1; }
-    .logo-text span { color:var(--blue); }
-    .back-link { font-size:.72rem; font-weight:500; letter-spacing:.08em; text-transform:uppercase; color:var(--green);
-      text-decoration:none; border:1.5px solid rgba(74,222,128,.4); padding:.4rem .9rem; transition:background .2s,color .2s,border-color .2s; }
-    .back-link:hover { background:var(--green); color:#060810; border-color:var(--green); }
+    body {
+      font-size: 17px; line-height: 1.5;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      cursor: none;
+      overflow-x: hidden;
+      text-rendering: optimizeLegibility;
+    }
+    ::selection { background: var(--accent); color: #fff; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: inherit; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
-    /* HERO */
-    .hero { max-width:720px; margin:1.5rem auto 2.4rem; padding:0 2rem; text-align:center; }
-    .hero-tag { font-size:.68rem; font-weight:500; letter-spacing:.2em; text-transform:uppercase; color:var(--blue-light);
-      margin-bottom:1rem; display:flex; align-items:center; justify-content:center; gap:.6rem; }
-    .hero-tag::before, .hero-tag::after { content:''; width:24px; height:1px; background:var(--blue); }
-    .hero h1 { font-weight:800; font-size:clamp(1.8rem,4vw,2.6rem); letter-spacing:-.03em; line-height:1.05; margin-bottom:.9rem; }
-    .hero h1 em { font-style:normal; color:var(--blue-light); }
-    .hero p { font-weight:400; font-size:.95rem; line-height:1.65; color:rgba(255,255,255,.55); max-width:560px; margin:0 auto; }
+    /* CURSOR (el del sitio; va por encima de las ventanas) */
+    .cursor {
+      position: fixed; width: 12px; height: 12px;
+      background: var(--accent); border-radius: 50%;
+      pointer-events: none; z-index: 100000;
+      transition: transform 0.15s ease, background 0.2s, border 0.2s;
+      transform: translate(-50%, -50%);
+    }
+    .cursor-ring {
+      position: fixed; width: 36px; height: 36px;
+      border: 1.5px solid var(--accent); border-radius: 50%;
+      pointer-events: none; z-index: 99999;
+      transition: transform 0.35s ease, opacity 0.3s;
+      transform: translate(-50%, -50%); opacity: 0.4;
+    }
 
-    /* PLAN CARDS (mismos estilos que pricing.html) */
-    .plans-grid { max-width:1020px; margin:0 auto; padding:0 2rem; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
-    .plan-card { position:relative; background:var(--card-bg); border:1px solid var(--card-border);
-      padding:1.8rem 1.5rem; display:flex; flex-direction:column; backdrop-filter:blur(6px); transition:border-color .25s; }
-    .plan-card:hover { border-color:rgba(0,71,255,.5); }
-    .plan-card.featured { background:linear-gradient(150deg, rgba(0,71,255,0.2), rgba(6,10,26,0.9) 60%); border-color:rgba(0,71,255,.45); }
-    .plan-card.featured:hover { border-color:rgba(0,71,255,.8); }
-    .plan-badge { display:flex; align-items:center; gap:.5rem; font-weight:500; font-size:.62rem;
-      letter-spacing:.15em; text-transform:uppercase; color:rgba(255,255,255,.4); margin-bottom:.9rem; }
-    .plan-badge-dot { width:5px; height:5px; border-radius:50%; background:var(--blue); flex-shrink:0; }
-    .plan-featured-tag { font-weight:700; font-size:.58rem; letter-spacing:.1em; color:#060810;
-      background:var(--green); padding:.18rem .5rem; margin-left:auto; }
-    .plan-name { font-weight:800; font-size:1.4rem; letter-spacing:-.02em; color:var(--white); margin-bottom:.5rem; }
-    .plan-desc { font-weight:400; font-size:.8rem; line-height:1.55; color:rgba(255,255,255,.5); margin-bottom:1.3rem; min-height:3.4em; }
-    .plan-price-wrap { margin-bottom:1.4rem; }
-    .plan-price { font-weight:800; font-size:1.85rem; letter-spacing:-.02em; color:var(--white); display:flex; align-items:baseline; gap:.35rem; }
-    .plan-price-currency { font-weight:500; font-size:.66rem; letter-spacing:.1em; color:rgba(255,255,255,.4); }
-    .plan-price-period { font-weight:400; font-size:.7rem; color:rgba(255,255,255,.4); margin-top:.25rem; }
-    .plan-features { list-style:none; margin-bottom:1.7rem; flex:1; }
-    .plan-features li { font-weight:400; font-size:.78rem; line-height:1.5; color:rgba(255,255,255,.62);
-      padding:.36rem 0 .36rem 1.1rem; position:relative; border-bottom:1px solid rgba(255,255,255,.04); }
-    .plan-features li::before { content:'✓'; position:absolute; left:0; color:var(--green); font-size:.7rem; }
-    .plan-cta { display:block; text-align:center; font-weight:700; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase;
-      padding:.75rem 1rem; text-decoration:none; cursor:none; border:none; width:100%;
-      transition:background .2s,color .2s,border-color .2s; font-family:inherit; }
-    .plan-cta-outline { background:none; color:var(--white); border:1.5px solid rgba(255,255,255,.28); }
-    .plan-cta-outline:hover { border-color:var(--white); }
-    .plan-cta-solid { background:var(--blue); color:var(--white); border:1.5px solid var(--blue); }
-    .plan-cta-solid:hover { background:#0035cc; border-color:#0035cc; }
+    /* BARRA: es la del sitio (barra-rr.css); aquí, lo mínimo del marcado */
+    .logo-link { display: flex; align-items: center; text-decoration: none; }
 
-    /* LINKS SECUNDARIOS */
-    .more-links { max-width:1020px; margin:1.8rem auto 0; padding:0 2rem; text-align:center; }
-    .more-links p { font-weight:400; font-size:.82rem; color:rgba(255,255,255,.45); line-height:1.8; }
-    .more-links a { color:var(--blue-light); text-decoration:none; border-bottom:1px solid rgba(61,111,255,.4); }
-    .more-links a:hover { border-color:var(--blue-light); }
+    /* PÁGINA */
+    @keyframes entra { from { opacity: 0; transform: translateY(14px); } }
+    .contenido { flex: 1; width: 100%; max-width: 1240px; margin: 0 auto; padding: clamp(1.8rem, 5vh, 3.4rem) max(24px, 2.4vw) 2rem; }
 
-    footer { text-align:center; margin:3rem auto 2.5rem; font-size:.8rem; color:rgba(255,255,255,.4); }
-    footer a { color:var(--white); text-decoration:none; border-bottom:1px solid rgba(255,255,255,.3); }
-    footer a:hover { border-color:var(--white); }
+    .hero { margin-bottom: 2.1rem; animation: entra .6s var(--curva) both; }
+    .hero-tag { font-size: 16px; font-weight: 500; color: var(--accent); margin-bottom: .5rem; }
+    .hero h1 { font-size: clamp(2.2rem, 4.4vw, 3.7rem); line-height: 1.04; text-wrap: balance; }
+    .hero h1 em { font-style: normal; color: var(--accent); }
+    .hero p { margin-top: .9rem; font-size: 19px; line-height: 1.45; color: var(--ink-3); max-width: 62ch; text-wrap: pretty; }
 
+    /* PLANES: las tres tarjetas comparten renglones, así precio, lista y botón quedan a la misma altura */
+    .plans-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 1rem; }
+    .plan-card {
+      display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; align-items: start;
+      background: var(--card); border-radius: 28px; padding: 1.8rem 1.7rem 1.7rem;
+      box-shadow: inset 0 0 0 1.5px transparent; transition: box-shadow .25s;
+      animation: entra .6s var(--curva) both;
+    }
+    .plan-card:nth-child(1) { animation-delay: .06s; } .plan-card:nth-child(2) { animation-delay: .12s; } .plan-card:nth-child(3) { animation-delay: .18s; }
+    .plan-card.featured { box-shadow: inset 0 0 0 2.5px var(--accent); }
+    .plan-name { display: flex; align-items: center; justify-content: space-between; gap: .6rem; font-size: 1.75rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.1; }
+    .plan-featured-tag { flex: none; font-size: 15px; font-weight: 500; letter-spacing: 0; line-height: 1.2; background: #f1c655; color: var(--ink); padding: .32rem .75rem; border-radius: 99px; }
+    .plan-desc { margin-top: .6rem; font-size: 16.5px; line-height: 1.45; color: var(--ink-3); text-wrap: pretty; }
+    .plan-price-wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .4rem; margin: 1.2rem 0 1rem; }
+    .plan-price { font-size: 2.2rem; font-weight: 600; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .plan-price-currency { font-size: 16px; font-weight: 500; letter-spacing: 0; color: var(--ink-3); margin-left: .35rem; }
+    .plan-price-period { font-size: 16px; color: var(--ink-3); }
+    .plan-features { list-style: none; display: grid; align-self: stretch; border-top: 1px solid var(--linea); } /* si una lista es más corta, sus renglones se reparten el alto */
+    .plan-features li { position: relative; display: flex; align-items: center; padding: .7rem 0 .7rem 1.7rem; font-size: 16.5px; line-height: 1.4; color: var(--ink-2); border-bottom: 1px solid var(--linea); }
+    .plan-features li:last-child { border-bottom: 0; }
+    .plan-features li::before { content: '✓'; position: absolute; left: .1rem; color: var(--accent); font-weight: 600; }
+    .plan-cta {
+      width: 100%; margin-top: 1rem; padding: .95rem 1.2rem; text-align: center;
+      font-size: 17px; font-weight: 500; line-height: 1.3; border-radius: 99px;
+      transition: background .2s, transform .25s var(--curva);
+    }
+    .plan-cta-solid { background: var(--accent); color: #fff; }
+    .plan-cta-outline { box-shadow: inset 0 0 0 1.5px var(--linea-2); }
+
+    /* ENLACES Y PIE */
+    .more-links { margin-top: 1.8rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 2.5rem; font-size: 17px; line-height: 1.5; color: var(--ink-3); }
+    .more-links a, .pie a { color: var(--accent); font-weight: 500; border-bottom: 1.5px solid #1b3fd04d; transition: border-color .2s; }
+    .pie { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 max(24px, 2.4vw) 2rem; font-size: 17px; color: var(--ink-3); }
+    .pie p { border-top: 1px solid var(--linea); padding-top: 1.2rem; }
+
+    /* Al pasar el cursor: solo donde hay puntero */
+    @media (hover: hover) {
+      .plan-card:not(.featured):hover { box-shadow: inset 0 0 0 1.5px var(--linea-2); }
+      .plan-cta-solid:hover { background: var(--accent-2); transform: translateY(-1px); }
+      .plan-cta-outline:hover { background: var(--suave); }
+      .more-links a:hover, .pie a:hover { border-color: currentColor; }
+    }
+
+    /* PANTALLAS */
+    @media (max-width: 900px) {
+      .contenido, .pie { max-width: 600px; }
+      .plans-grid { grid-template-columns: minmax(0, 1fr); row-gap: 1rem; }
+      .plan-card { display: block; }
+      .more-links { grid-template-columns: minmax(0, 1fr); }
+    }
     @media (max-width: 860px) {
-      .plans-grid { grid-template-columns:1fr; max-width:440px; }
+      .rr-secc { flex-basis: 100% !important; }
     }
-    @media (max-width: 520px) {
-      header { padding:1.2rem 1.3rem; }
-      .hero { padding:0 1.3rem; }
-      .plans-grid { padding:0 1.3rem; }
-      .more-links { padding:0 1.3rem; }
-      .logo-text { font-size:1.1rem; }
+    @media (max-width: 768px) {
+      body { cursor: auto; }
+      .cursor, .cursor-ring { display: none; }
+      .contenido { padding: 1.5rem 14px 1.6rem; }
+      .hero { margin-bottom: 1.5rem; }
+      .hero p { font-size: 17.5px; }
+      .plan-card { border-radius: 22px; padding: 1.5rem 1.25rem 1.35rem; }
+      .pie { padding: 0 14px 1.6rem; }
+    }
+    @media (hover: none) {
+      body { cursor: auto; }
+      .cursor, .cursor-ring { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      html { scroll-behavior: auto; }
     }
   </style>
+<link rel="stylesheet" href="claro-rr.css?v=1">
+<link rel="stylesheet" href="barra-rr.css?v=11">
 </head>
-<body>
+<body class="rr-claro"><!-- tema-claro v1 -->
 
   <div class="cursor" id="cursor"></div>
   <div class="cursor-ring" id="cursorRing"></div>
 
-  <header>
-    <a href="index.html" class="logo-link">
-      <div class="logo-bars">
-        <div class="logo-bar" style="height:20px"></div>
-        <div class="logo-bar" style="height:15px"></div>
-        <div class="logo-bar" style="height:9px"></div>
-        <div class="logo-bar" style="height:4px"></div>
-      </div>
-      <span class="logo-text">Ricardo<span>.</span>Ruiz</span>
-    </a>
-    <a href="index.html" class="back-link">← Volver</a>
-  </header>
+  <!-- BARRA DEL SITIO (barra-rr.js le agrega las secciones) -->
+  <nav class="electoral-nav">
+    <a href="index.html" class="logo-link" aria-label="Ricardo Ruiz, inicio"><span class="logo-bars" aria-hidden="true"></span><span class="logo-text">Ricardo<span>.</span>Ruiz</span></a>
+    <a href="index.html" class="e-btn-back">← Volver</a>
+  </nav>
 
-  <main>
+  <main class="contenido">
     <div class="hero">
       <div class="hero-tag">Antes de crear tu cuenta</div>
       <h1>¿Qué tipo de <em>usuario</em> quieres ser?</h1>
@@ -142,7 +157,6 @@
 
     <div class="plans-grid">
       <div class="plan-card">
-        <div class="plan-badge"><span class="plan-badge-dot"></span>Básico</div>
         <div class="plan-name">Básico</div>
         <div class="plan-desc">Explora gratis las herramientas abiertas: simuladores, mapas electorales y tests de afinidad.</div>
         <div class="plan-price-wrap">
@@ -154,12 +168,11 @@
           <li>Test de afinidad presidencial y pronósticos</li>
           <li>Acceso a tu dashboard personal</li>
         </ul>
-        <button class="plan-cta plan-cta-outline" onclick="choosePlan('free','Básico')">Continuar con Básico →</button>
+        <button class="plan-cta plan-cta-outline" onclick="choosePlan('free','Básico')">Continuar con Básico</button>
       </div>
 
       <div class="plan-card featured">
-        <div class="plan-badge"><span class="plan-badge-dot"></span>Pro<span class="plan-featured-tag">Más popular</span></div>
-        <div class="plan-name">Pro</div>
+        <div class="plan-name">Pro<span class="plan-featured-tag">Más popular</span></div>
         <div class="plan-desc">Para periodistas, consultores y analistas que pasan de la consulta pública al análisis aplicado.</div>
         <div class="plan-price-wrap">
           <div class="plan-price">$79.900<span class="plan-price-currency">COP</span></div>
@@ -170,11 +183,10 @@
           <li>Simulador de transferencia entre candidatos</li>
           <li>3 descargas al mes</li>
         </ul>
-        <button class="plan-cta plan-cta-solid" onclick="choosePlan('pro','Pro')">Continuar con Pro →</button>
+        <button class="plan-cta plan-cta-solid" onclick="choosePlan('pro','Pro')">Continuar con Pro</button>
       </div>
 
       <div class="plan-card">
-        <div class="plan-badge"><span class="plan-badge-dot"></span>Premium</div>
         <div class="plan-name">Premium</div>
         <div class="plan-desc">Para candidatos y equipos de campaña que necesitan leer el territorio puesto a puesto.</div>
         <div class="plan-price-wrap">
@@ -186,26 +198,27 @@
           <li>Reporte territorial PDF mensual</li>
           <li>10 descargas al mes</li>
         </ul>
-        <button class="plan-cta plan-cta-outline" onclick="choosePlan('premium','Premium')">Continuar con Premium →</button>
+        <button class="plan-cta plan-cta-outline" onclick="choosePlan('premium','Premium')">Continuar con Premium</button>
       </div>
     </div>
 
     <div class="more-links">
       <p>
         ¿Quieres ver la comparación completa, precios anuales y el plan Personalizado?
-        <a href="pricing.html">Ver todos los planes →</a>
+        <a href="pricing.html">Ver todos los planes</a>
       </p>
       <p>
         ¿Buscas algo a la medida para campaña, gremio o medio?
-        <a href="https://wa.me/573243036767?text=Hola%20Ricardo%2C%20me%20gustar%C3%ADa%20hablar%20contigo%20sobre%20un%20proyecto." target="_blank" rel="noopener">Escríbenos →</a>
+        <a href="https://wa.me/573243036767?text=Hola%20Ricardo%2C%20me%20gustar%C3%ADa%20hablar%20contigo%20sobre%20un%20proyecto." target="_blank" rel="noopener">Escríbenos</a>
       </p>
     </div>
   </main>
 
-  <footer>
-    <p>¿Ya tienes cuenta? <a href="login.html">Iniciar sesión →</a></p>
+  <footer class="pie">
+    <p>¿Ya tienes cuenta? <a href="login.html">Iniciar sesión</a></p>
   </footer>
 
+  <script src="barra-rr.js?v=5"></script>
   <script>
     // ─── Elegir plan y pasar el contexto a register.html (mismo mecanismo que pricing.html::startPayment) ──
     function choosePlan(planId, planName) {
