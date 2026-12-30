@@ -50,7 +50,7 @@ SRC = Path("/Users/ricardoruiz/ricardoruiz.co/Bases de datos")
 GCS_DIR = SRC / "FINAL SUBIDA GCS"
 OUT = SRC / "output_xlsx_amigable"
 OUT.mkdir(parents=True, exist_ok=True)
-S3_BASE = "s3://elecciones-2026/ricardoruiz.co/DESCARGAS/raw"
+S3_BASE = "s3://elecciones-2026/ricardoruiz.co/descargas-privado/raw"
 
 SHEET_ROWS = 1_000_000
 

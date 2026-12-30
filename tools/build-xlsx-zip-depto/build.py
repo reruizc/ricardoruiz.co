@@ -87,7 +87,7 @@ def _load_puesto_nombres():
                 PUESTO_NOMBRE[code.zfill(9)] = name
 _load_puesto_nombres()
 
-S3_BASE = "s3://elecciones-2026/ricardoruiz.co/DESCARGAS/raw"
+S3_BASE = "s3://elecciones-2026/ricardoruiz.co/descargas-privado/raw"
 
 # Los 7 archivos grandes que requieren ZIP por depto.
 ARCHIVOS = [

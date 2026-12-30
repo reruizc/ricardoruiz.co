@@ -21,7 +21,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-S3_BASE = "s3://elecciones-2026/ricardoruiz.co/DESCARGAS/raw"
+S3_BASE = "s3://elecciones-2026/ricardoruiz.co/descargas-privado/raw"
 
 SRC = Path("/Users/ricardoruiz/ricardoruiz.co/Bases de datos/FINAL SUBIDA GCS")
 OUT = Path("/Users/ricardoruiz/ricardoruiz.co/Bases de datos/output_crudos_puesto")

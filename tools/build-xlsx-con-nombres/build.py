@@ -34,7 +34,7 @@ def _strip_code_prefix(s: str) -> str:
     """'01COMUNA 1 POPULAR' → 'COMUNA 1 POPULAR'."""
     return _NUM_PREFIX.sub("", s or "").strip()
 
-S3_BASE = "s3://elecciones-2026/ricardoruiz.co/DESCARGAS/raw"
+S3_BASE = "s3://elecciones-2026/ricardoruiz.co/descargas-privado/raw"
 
 # (gcs_name, categoria_s3, año)
 DEFAULTS = [

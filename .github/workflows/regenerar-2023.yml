@@ -18,8 +18,10 @@ name: Regenerar índices de 2023
 # de un usuario IAM que SOLO pueda PutObject sobre
 #   arn:aws:s3:::elecciones-2026/ricardoruiz.co/congreso-2026/output/{concejo,jal,asamblea}-2023/*
 #
-# Los CSV crudos (2,9 GB) se bajan de S3 en cada corrida: son públicos, los
-# sirve la misma página de descargas.
+# Los CSV crudos (2,9 GB) se bajan de S3 en cada corrida, de la carpeta privada de
+# descargas. Necesita además dos secretos de un usuario que SOLO pueda leer
+# arn:aws:s3:::elecciones-2026/ricardoruiz.co/descargas-privado/raw/*:
+#   RR_S3_LEER_ID · RR_S3_LEER_SECRET
 on:
   workflow_dispatch:
     inputs:
@@ -65,13 +67,17 @@ jobs:
           df -h . | sed 's/^/  /'
 
       - name: Bajar los CSV crudos de la Registraduría
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.RR_S3_LEER_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.RR_S3_LEER_SECRET }}
+          AWS_DEFAULT_REGION: us-east-1
         run: |
           set -euo pipefail
+          if [ -z "$AWS_ACCESS_KEY_ID" ]; then echo "::error::Faltan los secretos RR_S3_LEER_ID y RR_S3_LEER_SECRET"; exit 1; fi
+          P=s3://elecciones-2026/ricardoruiz.co/descargas-privado/raw
           B=https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co
-          curl -sSfL --retry 3 --retry-delay 5 -o "Bases de datos/FINAL SUBIDA GCS/GCS_2023TER.csv" \
-            "$B/DESCARGAS/raw/territoriales/2023/GCS_2023TER.csv"
-          curl -sSfL --retry 3 --retry-delay 5 -o "Bases de datos/FINAL SUBIDA GCS/GCS_2023JAL.csv" \
-            "$B/DESCARGAS/raw/jal/2023/GCS_2023JAL.csv"
+          aws s3 cp --only-show-errors "$P/territoriales/2023/GCS_2023TER.csv" "Bases de datos/FINAL SUBIDA GCS/"
+          aws s3 cp --only-show-errors "$P/jal/2023/GCS_2023JAL.csv" "Bases de datos/FINAL SUBIDA GCS/"
           curl -sSfL --retry 3 --retry-delay 5 -o "Bases de datos/PUESTOS_GEOREF.csv" \
             "$B/congreso-2026/output/mapas-2026/PUESTOS_GEOREF.csv"
           ls -la "Bases de datos/FINAL SUBIDA GCS" | sed 's/^/  /'

@@ -40,12 +40,12 @@ done
 if [[ $faltan -eq 1 ]]; then
   echo
   echo "Son los archivos crudos de la Registraduría, mesa a mesa. Están en S3,"
-  echo "que es de donde los sirve la página de descargas:"
+  echo "en la carpeta privada de descargas (hace falta la credencial de AWS):"
   echo
-  echo "  B=https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/DESCARGAS/raw"
+  echo "  B=s3://elecciones-2026/ricardoruiz.co/descargas-privado/raw"
   echo "  mkdir -p \"$BD/FINAL SUBIDA GCS\""
-  echo "  curl -o \"$BD/FINAL SUBIDA GCS/GCS_2023TER.csv\" \"\$B/territoriales/2023/GCS_2023TER.csv\"   # 2,6 GB"
-  echo "  curl -o \"$BD/FINAL SUBIDA GCS/GCS_2023JAL.csv\" \"\$B/jal/2023/GCS_2023JAL.csv\"             # 270 MB"
+  echo "  aws s3 cp \"\$B/territoriales/2023/GCS_2023TER.csv\" \"$BD/FINAL SUBIDA GCS/\"   # 2,6 GB"
+  echo "  aws s3 cp \"\$B/jal/2023/GCS_2023JAL.csv\" \"$BD/FINAL SUBIDA GCS/\"             # 270 MB"
   echo "  curl -o \"$BD/PUESTOS_GEOREF.csv\" \"https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output/mapas-2026/PUESTOS_GEOREF.csv\""
   exit 1
 fi
