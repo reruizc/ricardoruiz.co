@@ -25,6 +25,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parents[1]
 SALIDA = RAIZ / 'Bases de datos' / 'monitor-alcaldias' / 'monitor.json'
+NOTAS = SALIDA.with_name('notas.json')
 UA = {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
                     '(KHTML, like Gecko) Chrome/130 Safari/537.36',
       'Accept-Language': 'es-CO,es;q=0.9'}
@@ -127,6 +128,7 @@ def noticias_candidato(c, hoy):
         'prot7': sum(1 for x in prot if x['f'][:10] > (hoy - dt.timedelta(days=7)).isoformat()), 'n7': sum(vals[-7:]), 'n7prev': sum(vals[-14:-7]),
         'medios': len(medios), 'medios_lista': medios[:12], 'serie': vals,
         'titulares': (prot[:6] + [x for x in buenos if not x['p']][:4])[:8], 'crudos': len(items),
+        '_todas': buenos,   # no va al JSON publicado: main() las aparta en notas.json para la lectura local
     }
 
 
@@ -238,6 +240,7 @@ def main():
 
     base = json.loads((AQUI / 'precandidatos.json').read_text())
     previo = json.loads(SALIDA.read_text()) if SALIDA.exists() else {}
+    notas = json.loads(NOTAS.read_text()).get('candidatos', {}) if NOTAS.exists() else {}
     hoy = dt.datetime.now(BOG).date()
     tr = None
     if not a.sin_trends:
@@ -260,6 +263,8 @@ def main():
             except Exception as e:
                 print(f"    {c['nombre']}: error {e}")
                 n = None
+            if n:
+                notas[c['nombre']] = {'ciudad': ci['id'], 'notas': n.pop('_todas')}
             cands.append({**c, 'noticias': n})
             if n:
                 print(f"    {c['nombre']:<26} 7d {n['n7']:>3} · antes {n['n7prev']:>3} · 30d {n['n30']:>3} · {n['medios']} medios")
@@ -289,6 +294,9 @@ def main():
     SALIDA.parent.mkdir(parents=True, exist_ok=True)
     SALIDA.write_text(json.dumps(res, ensure_ascii=False))
     print('→', SALIDA, f'{SALIDA.stat().st_size // 1024} KB')
+    # Todas las notas de 30 días (el JSON publicado solo lleva 8 titulares por candidato).
+    # Las lee tools/monitor-alcaldias/leer.py con el modelo local. No se sube.
+    NOTAS.write_text(json.dumps({'generado': res['generado'], 'candidatos': notas}, ensure_ascii=False))
     if a.subir:
         subir(SALIDA)
 
