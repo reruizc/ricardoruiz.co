@@ -92,12 +92,27 @@ body.cg-abierto{overflow:hidden}
 #cong .muro p{margin:0 0 16px;color:#dcdcdc;font-size:17.5px}
 #cong .muro a{display:inline-block;background:var(--menta);color:#1d1d1d;font-weight:600;border-radius:99px;padding:.55rem 1.3rem;text-decoration:none;transition:transform .25s var(--ease),filter .2s}
 #cong .muro a:hover{filter:brightness(1.06);transform:translateY(-1px)}
+#cong .temas{display:grid;gap:10px;margin:0}
+#cong .tema{border:1px solid var(--linea);border-radius:14px;background:#fff;transition:border-color .25s}
+#cong .tema:hover,#cong .tema[open]{border-color:var(--verde)}
+#cong .tema summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 44px 14px 18px;position:relative}
+#cong .tema summary::-webkit-details-marker{display:none}
+#cong .tema summary::after{content:'';position:absolute;right:20px;top:50%;width:9px;height:9px;border:solid var(--gris);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);transition:transform .3s var(--ease)}
+#cong .tema[open] summary::after{transform:translateY(-25%) rotate(225deg)}
+#cong .tema summary b{font-size:19px;font-weight:600;letter-spacing:-.01em}
+#cong .tema summary small{grid-column:1/-1;color:var(--gris);font-size:16px}
+#cong .tpry{margin:0 18px;padding:12px 0;border-top:1px solid var(--linea);font-size:16px;color:var(--gris)}
+#cong .tpry .num{font-weight:600;color:var(--tinta)}
+#cong .tpry p{margin:4px 0 2px;font-size:17.5px;line-height:1.42;color:var(--tinta)}
+#cong .tpry small,#cong .tmas{font-size:15.5px;color:var(--gris)}
+#cong .tmas{display:block;margin:0 18px 14px}
 #cong .vacio{color:var(--gris);font-size:17.5px;margin:8px 0 0}
 @media(max-width:900px){
   #cong .filtros{position:static}
   #cong .fila{grid-template-columns:1fr}
   #cong .nums{justify-content:flex-start}
   #cong .cifras{grid-template-columns:repeat(2,1fr)}
+  #cong .tema summary{grid-template-columns:1fr;justify-items:start}
   #cong .hoja{padding:22px 20px 60px}
 }
 @media(prefers-reduced-motion:reduce){#cong .fila{animation:none;opacity:1}#cong .hoja,#cong .velo{transition:none}}
@@ -147,8 +162,8 @@ body.cg-abierto{overflow:hidden}
 /* Congresistas, acto por acto · qué firmó, qué ponencias lleva, cómo votó y a quién citó cada uno.
    Los datos salen de POST /caudal/congresistas (worker rr-auth): el índice es abierto y la ficha
    llega entera solo con acceso a Caudal; sin acceso llega el recorte y eso se pinta.
-   Solo hechos de los registros oficiales. Los temas de cada congresista se suman cuando termine
-   su revisión. En localhost se puede apuntar a otro worker con ?api=<url>. */
+   Hechos de los registros oficiales, más los temas de cada quien (clasificación automática de los
+   proyectos, revisada por muestra), que solo llegan con acceso. En localhost se puede apuntar a otro worker con ?api=<url>. */
 (function(){
 'use strict';
 window.initHome=window.initHome||function(){}; window.loadStats=window.loadStats||function(){}; reveal();
@@ -212,7 +227,7 @@ function pintaPagina(){
     <li>Los votos son del Senado, ${I.votos.asuntos} asuntos entre el ${dia(I.votos.desde)} y el ${dia(I.votos.hasta)}, una fila por asunto. Cuando el asunto es un proyecto, el registro no dice qué se votaba (un impedimento, el articulado o el proyecto completo). La Cámara no ha publicado voto nominal de esta legislatura.</li>
     <li>Las citaciones son las ${I.citaciones.citaciones} agendadas desde el 20 de julio; ${I.citaciones.con_citante} traen el nombre de quien cita.</li>
     <li>Antes de pedir una reunión con base en esta ficha, confirma el dato en la fuente oficial.</li>
-    <li>Los temas de cada congresista se suman cuando termine su revisión.</li>
+    <li>Los temas de la ficha completa salen de clasificar cada proyecto con un modelo de lectura; se revisó una muestra a mano, no todos. Dicen en qué ha actuado cada quien, no qué piensa ni si está a favor. Las leyes de honores no cuentan.</li>
   </ul></div>
   <div class="velo" id="cg-velo"></div>
   <aside class="hoja" id="cg-hoja" role="dialog" aria-modal="true" aria-label="Ficha del congresista"></aside>`;
@@ -242,6 +257,15 @@ function pintaProyectos(){
   $('#cg-pasos').innerHTML=FILTROS.map(([id,t,fn])=>{ const n=d.proyectos.filter(fn).length; return n||id==='todos'?`<button class="pas ${id===filtro?'on':''}" data-f="${id}">${t} · ${n}</button>`:''; }).join('');
   $('#cg-pry').innerHTML=a.map(p=>unProyecto(p,true)).join('')||'<p class="vacio">No tiene proyectos en este grupo.</p>';
 }
+/* Acto propio = primera firma, ponencia de hasta cinco ponentes o firma entre tres o menos. */
+function losTemas(a){
+  if(!a.length) return '';
+  const firmes=a.some(t=>t.propios);
+  return `<h3>En qué temas actúa</h3><p class="sub">${firmes?'Primero, los temas con actos propios: primera firma, ponencia de hasta cinco ponentes o un proyecto que firman tres personas o menos.':'No tiene temas con actos propios: solo firma proyectos con varios colegas. Tómalo como una señal débil.'}</p>
+  <div class="temas">${a.map(t=>`<details class="tema"><summary><b>${esc(t.n)}</b><span class="rol ${t.propios?'po':''}">${t.propios?pl(t.propios,'acto propio','actos propios'):'Solo firmas compartidas'}</span><small>${pl(t.total,'proyecto','proyectos')}</small></summary>
+    ${t.proyectos.map(p=>`<div class="tpry"><span class="num">${esc(p.num)}</span> · ${esc(p.rol)}<p>${esc(p.titulo)}</p>${p.por_titulo?'<small>Clasificado solo por el título</small>':''}</div>`).join('')}
+    ${t.total>t.proyectos.length?`<small class="tmas">Se muestran ${t.proyectos.length} de ${t.total}. Los demás están en la lista de proyectos.</small>`:''}</details>`).join('')}</div>`;
+}
 function pintaFicha(d){
   ficha=d; filtro='todos';
   const c=d.conteo, H=$('#cg-hoja');
@@ -263,12 +287,12 @@ function pintaFicha(d){
     const falta=[d.resto?pl(d.resto,'proyecto','proyectos'):'', d.votos.disponible?pl(d.votos.n,'voto en el Senado','votos en el Senado'):'', d.citaciones?pl(d.citaciones,'citación','citaciones'):''].filter(Boolean);
     H.innerHTML=cab+`<h3>Lo más reciente</h3><div>${d.proyectos.map(p=>unProyecto(p,false)).join('')||'<p class="vacio">No tiene proyectos firmados ni ponencias en esta legislatura.</p>'}</div>
       <div class="muro"><b>${falta.length?(/^1 /.test(falta[0])&&falta.length===1?'Falta ':'Faltan ')+falta.join(', ').replace(/, ([^,]*)$/,' y $1'):'La ficha completa va con acceso'}</b>
-      <p>Con acceso a Caudal ves todos sus proyectos con el detalle de cada firma, sus ponencias, sus votos y sus citaciones.</p>
+      <p>Con acceso a Caudal ves en qué temas actúa, todos sus proyectos con el detalle de cada firma, sus ponencias, sus votos y sus citaciones.</p>
       <a href="caudal-pricing.html?comprar=1">Conseguir acceso</a></div>
       <p class="vacio">Registros oficiales con corte al ${dia(d.corte)}.</p>`;
   } else {
     const v=d.votos;
-    H.innerHTML=cab+`<h3>Proyectos · ${d.proyectos.length}</h3><div class="pasos" id="cg-pasos"></div><div id="cg-pry"></div>
+    H.innerHTML=cab+losTemas(d.temas||[])+`<h3>Proyectos · ${d.proyectos.length}</h3><div class="pasos" id="cg-pasos"></div><div id="cg-pry"></div>
       <h3>Votos en el Senado${v.disponible?' · '+v.n:''}</h3>
       ${v.disponible?`<p class="sub">Una fila por asunto. Cuando el asunto es un proyecto, el registro no dice qué se votaba (un impedimento, el articulado o el proyecto completo) ni permite fijar la fecha del voto.</p><div>${v.lista.map(x=>{
         const cl=x.voto==='No'?'no':x.voto==='Sí'?'':'mix';
