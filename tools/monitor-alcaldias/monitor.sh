@@ -15,7 +15,7 @@ API=http://localhost:11434
 MODELO=qwen3.8:27b
 MIO="$D/.ollama-encendido-por-el-monitor"
 # 1 = la lectura también se sube a S3 para que la muestre monitor-alcaldias.html. Ricardo decide cuándo pasa a 1.
-SUBIR_LECTURA=0
+SUBIR_LECTURA=1
 export PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
 export LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8 PYTHONUTF8=1
 cd "$RAIZ" || exit 1
