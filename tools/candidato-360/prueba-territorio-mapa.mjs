@@ -33,10 +33,21 @@ const casos = {
     const o = await abrir(camp('jal', '16', 'Bogotá D.C.', 'BOGOTÁ D.C.', 'TEUSAQUILLO')), cm = dato('ciudades-mes/11001.json');
     const i = cm.meses.indexOf('2026-01'), f = cm.meses.indexOf(cm.compara) + 1, tr = s => (s || []).slice(i, f).reduce((a, c) => a + (c || 0), 0);
     const r = [[/Teusaquillo/i.test(await tit(o)), await tit(o)], [await o.x('[data-nivel=barrio]').getAttribute('aria-pressed') === 'true', 'abre por barrio'], [await paths(o) > 900, `${await paths(o)} polígonos`]];
-    r.push([!/ small/.test(await txt(o, '#tmLista')) && await o.x('#tmLista li').count() > 5, `lista: ${(await txt(o, '#tmLista li:first-child')).replace(/\s+/g, ' ')}`]);
+    r.push([!/ small/.test(await txt(o, '#tmLista')) && await o.x('#tmLista li').count() >= 5, `lista: ${(await txt(o, '#tmLista li:first-child')).replace(/\s+/g, ' ')}`]);
     /* El aviso dice cuánto ubica el mapa: tiene que ser la suma de lo dibujado. */
     const dib = cm.barrios.filter(x => x[1] != null && x[1] >= 0).reduce((s, x) => s + tr(x[3].hurto_personas), 0), tot = tr(cm.ciudad.hurto_personas);
     r.push([(await txt(o, '#tmFalta')).includes(`De ${N(tot)} denuncias`) && (await txt(o, '#tmFalta')).includes(`el mapa ubica ${N(dib)} `), `por barrio el mapa ubica ${N(dib)} de ${N(tot)} hurtos, y lo dice`]);
+    /* Lo que pidió Ricardo el 29-dic: tabla corta y ordenable, tres barrios y el puesto entre las localidades. */
+    const filasT = () => o.x('#teTabla tr').count(), col = k => o.p.evaluate(k => [...document.querySelectorAll('#teTabla tr')].map(tr => tr.children[k].innerText), k);
+    r.push([await filasT() <= 6 && /Ver los \d+ delitos/.test(await txt(o, '#teVerMas')), `la tabla abre con ${await filasT()} filas y un botón para el resto`]);
+    await o.x('#teTablaCab [data-ord=v]').click(); const v25 = (await col(2)).slice(0, 5).map(x => Number(x.replace(/\./g, '')));
+    r.push([v25.every((x, i) => !i || v25[i - 1] >= x) && await o.x('#teTablaCab th[aria-sort=descending] [data-ord=v]').count() === 1, `ordena por 2025: ${v25.join(' > ')}`]);
+    await o.x('#teVerMas').click(); r.push([await filasT() > 15, `«ver el resto» despliega ${await filasT()} delitos`]); await o.x('#teVerMas').click();
+    r.push([await o.x('#teBarrios li').count() === 3, 'tres barrios, no doce']);
+    const pu = await txt(o, '#tePuestos'), fr = await txt(o, '#teFrases');
+    r.push([/N\.º \d+/.test(pu) && /de 20 localidades de Bogotá/.test(pu), `puesto: ${pu.replace(/\s+/g, ' ').slice(0, 90)}`]);
+    r.push([/Teusaquillo (es la localidad número \d+ de 20 de Bogotá con más|ocupa el puesto \d+ de 20 entre las localidades de Bogotá)/.test(fr), 'la frase del puesto entra a las del discurso']);
+    r.push([await o.x('#tmLista li').count() === 5, 'la lista del mapa abre con cinco']);
     await foto(o, 'teusaquillo-barrio');
     await o.x('[data-nivel=comuna]').click(); await listo(o.p);
     const enLoc = Object.values(cm.comunas).reduce((s, x) => s + tr(x.hurto_personas), 0);
@@ -53,13 +64,13 @@ const casos = {
     /* Elegir un barrio no vuelve a armar el dibujo: solo cambia de color. */
     await o.p.evaluate(() => { window.__p = document.querySelector('#tmMapa path'); }); await o.x('#tmLista li:first-child button').click(); await listo(o.p);
     r.push([await o.p.evaluate(() => window.__p.isConnected) && /La Candelaria/.test(await txt(o, '#tmFicha')), 'elegir un barrio no redibuja el mapa']);
-    await o.p.locator('#teTabla tr[data-id=homicidios]').click(); await listo(o.p); r.push([/^Homicidios/.test(await txt(o, '#tmMapaTit')), 'tocar la tabla cambia el mapa']);
+    await o.x('#teVerMas').click(); await o.p.locator('#teTabla tr[data-id=homicidios]').click(); await listo(o.p); r.push([/^Homicidios/.test(await txt(o, '#tmMapaTit')), 'tocar la tabla cambia el mapa']);
     await o.x('#tmDel').selectOption('extorsiones'); await listo(o.p);
     r.push([await o.p.evaluate(() => document.querySelector('#teTabla tr[data-id=extorsiones]').classList.contains('sel')) && /^Extorsi/.test(await txt(o, '#teAnualTit')), 'cambiar el delito en el mapa mueve la tabla y la serie']); return [r, o];
   },
   async 'La tabla antes que el mapa'() {
     const o = await abrir(camp('alcaldia', '31', 'Valle del Cauca', 'CALI'), 1280, false);
-    const sinArmar = !(await txt(o, '#tmMapaTit')); await o.p.evaluate(() => document.querySelector('#teTabla tr[data-id=lesiones]').click());
+    const sinArmar = !(await txt(o, '#tmMapaTit')); await o.p.evaluate(() => { document.querySelector('#teVerMas').click(); document.querySelector('#teTabla tr[data-id=lesiones]').click(); });
     await o.p.locator('#teMapaSec').scrollIntoViewIfNeeded(); await listo(o.p);
     return [[[sinArmar, 'el mapa aún no se había armado al tocar la tabla'], [/^Lesiones/.test(await txt(o, '#tmMapaTit')), `el mapa abre en el delito elegido: ${await txt(o, '#tmMapaTit')}`]], o];
   },
@@ -67,10 +78,11 @@ const casos = {
     const o = await abrir(camp('alcaldia', '05', 'Bolívar', 'CARTAGENA')), r = [[/UCG/.test(await txt(o, '#tmNiv')), 'ofrece UCG y barrio'], [/^03/.test(await txt(o, '#teMapaSec .panel-num')) && /^05/.test(await txt(o, '#teEduSec .panel-num')), 'la numeración sigue: 03 y 05']]; await foto(o, 'cartagena'); return [r, o];
   },
   async 'Concejo de Tunja'() {
-    const o = await abrir(camp('concejo', '07', 'Boyacá', 'TUNJA')), r = [[/Boyacá/.test(await tit(o)) && /Tunja/.test(await txt(o, '#tmCopy')), await txt(o, '#tmCopy')], [await paths(o) === 123, `${await paths(o)} municipios`]]; await foto(o, 'tunja'); return [r, o];
+    const o = await abrir(camp('concejo', '07', 'Boyacá', 'TUNJA')), r = [[/Boyacá/.test(await tit(o)) && /Tunja/.test(await txt(o, '#tmCopy')), await txt(o, '#tmCopy')], [await paths(o) === 123, `${await paths(o)} municipios`], [/Tunja es el municipio número \d+ de 123 de Boyacá con más/.test(await txt(o, '#teFrases')), 'frase del puesto del municipio']]; await foto(o, 'tunja'); return [r, o];
   },
   async 'Asamblea de Antioquia'() {
     const o = await abrir(camp('asamblea', '01', 'Antioquia')), t = dato('municipios-tramo.json').muns, r = [[await paths(o) === 125, `${await paths(o)} municipios`], [/100\.000/.test(await txt(o, '#tmMapaTit')), 'abre en tasa']];
+    r.push([/Antioquia (es el departamento número \d+ de 3\d del país con la tasa más alta|ocupa el puesto \d+ de 3\d entre los departamentos del país)/.test(await txt(o, '#teFrases')), 'frase del puesto del departamento']);
     await foto(o, 'antioquia-tasa'); await o.x('[data-pinta=b]').click(); await listo(o.p); const li = await txt(o, '#tmLista li:first-child');
     r.push([li.includes(N(t['05001'].hurto_personas[1])), `Medellín: ${li.replace(/\s+/g, ' ')}`]); await o.x('[data-pinta=cambio]').click(); await listo(o.p); await foto(o, 'antioquia-cambio');
     await o.x('[data-pinta=tasa]').click(); await listo(o.p); await o.x('#tmLista li:first-child button').click(); await listo(o.p); await o.x('[data-dentro]').click(); await o.p.waitForSelector('[data-nivel]', { state: 'attached' }); await listo(o.p);

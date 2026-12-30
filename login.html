@@ -5,452 +5,279 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title id="pageTitle">Iniciar sesión · Ricardo Ruiz</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
   <style>
-    /* Helvetica Neue embebida (familia completa). El logo va aparte en Syne. */
-    @font-face { font-family:'HelveticaNeue'; src:url('fonts/helveticaneue-thin.woff2') format('woff2'); font-weight:200; font-style:normal; font-display:swap; }
-    @font-face { font-family:'HelveticaNeue'; src:url('fonts/helveticaneue-light.woff2') format('woff2'); font-weight:300; font-style:normal; font-display:swap; }
-    @font-face { font-family:'HelveticaNeue'; src:url('fonts/helveticaneue.woff2') format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
-    @font-face { font-family:'HelveticaNeue'; src:url('fonts/helveticaneue-medium.woff2') format('woff2'); font-weight:500; font-style:normal; font-display:swap; }
-    @font-face { font-family:'HelveticaNeue'; src:url('fonts/helveticaneue-bold.woff2') format('woff2'); font-weight:600 900; font-style:normal; font-display:swap; }
-    @font-face { font-family:'HelveticaNeue'; src:url('fonts/helveticaneue-italic.woff2') format('woff2'); font-weight:400; font-style:italic; font-display:swap; }
-
-    :root {
-      --white: #f4f3ef;
-      --black: #060810;
-      --blue: #0047FF;
-      --blue-light: #3d6fff;
-      --orange: #f97316;
-      --green: #4ade80;
-      --gray: rgba(255,255,255,.45);
-      --card-bg: rgba(10,10,16,0.75);
-      --card-border: rgba(255,255,255,0.07);
-      --error: #ff4757;
+    /* Inicio de sesión en el estilo claro del sitio (dic-2026): papel, Elza, azul.
+       Lo común vive en claro-rr.css y barra-rr.css; aquí, lo propio de esta página.
+       Los tokens llevan nombre propio porque body.rr-claro redefine --rule y --paper-2. */
+    body {
+      --card:#fffaf7; --suave:#fbeee7;
+      --ink:#0d1017; --ink-2:#3c3a3e; --ink-3:#5a5558;
+      --linea:#ecccc0; --linea-2:#dcb5a6;
+      --accent:#1b3fd0; --accent-2:#1632a8; --danger:#a3182b;
+      --blue:#1b3fd0; /* lo usa el cursor desde el script */
+      --curva:cubic-bezier(.2,.8,.2,1);
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 
     body {
-      background: #060810;
-      color: var(--white);
-      font-family: 'HelveticaNeue', Helvetica, 'Helvetica Neue', Arial, sans-serif;
+      font-size: 17px; line-height: 1.5;
       min-height: 100vh;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
+      display: flex; flex-direction: column;
       cursor: none;
       overflow-x: hidden;
+      text-rendering: optimizeLegibility;
     }
-    body::before { content:''; position:fixed; inset:0; z-index:-1;
-      background:
-        radial-gradient(1100px 600px at 78% -8%, rgba(0,71,255,0.18), transparent 60%),
-        radial-gradient(900px 500px at 12% 108%, rgba(0,71,255,0.10), transparent 60%),
-        #060810; }
+    ::selection { background: var(--accent); color: #fff; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: inherit; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
-    /* CURSOR */
+    /* CURSOR (el del sitio; va por encima de las ventanas) */
     .cursor {
-      position: fixed; width: 10px; height: 10px;
-      background: var(--blue); border-radius: 50%;
+      position: fixed; width: 12px; height: 12px;
+      background: var(--accent); border-radius: 50%;
       pointer-events: none; z-index: 100000;
       transition: transform 0.15s ease, background 0.2s, border 0.2s;
       transform: translate(-50%, -50%);
     }
     .cursor-ring {
-      position: fixed; width: 34px; height: 34px;
-      border: 1px solid rgba(0,71,255,0.5); border-radius: 50%;
+      position: fixed; width: 36px; height: 36px;
+      border: 1.5px solid var(--accent); border-radius: 50%;
       pointer-events: none; z-index: 99999;
       transition: transform 0.35s ease, opacity 0.3s;
-      transform: translate(-50%, -50%); opacity: 0.5;
+      transform: translate(-50%, -50%); opacity: 0.4;
     }
 
-    /* LEFT PANEL */
-    .panel-left {
-      background: transparent;
-      padding: 3rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      border-right: 1px solid var(--card-border);
-      position: relative;
-      overflow: hidden;
-    }
+    /* BARRA: es la del sitio (barra-rr.css); aquí, lo mínimo del marcado */
+    .logo-link { display: flex; align-items: center; text-decoration: none; }
+    .country-selector-wrap { position: relative; }
+    .country-btn { display: inline-flex; align-items: center; white-space: nowrap; }
+    .country-dropdown { position: absolute; top: calc(100% + 8px); right: 0; min-width: 200px; display: none; flex-direction: column; z-index: 200; overflow: hidden; }
+    .country-dropdown.open { display: flex; }
+    .country-option { font-size: 15px; padding: .7rem 1rem; display: flex; align-items: center; gap: .5rem; user-select: none; transition: background .15s; }
+    .country-check { width: 12px; opacity: 0; color: var(--accent); }
+    .country-option.selected .country-check { opacity: 1; }
 
-    .panel-left-bg {
-      position: absolute;
-      bottom: -4rem;
-      left: -3rem;
-      font-family: 'HelveticaNeue', Helvetica, Arial, sans-serif;
-      font-weight: 800;
-      font-size: clamp(140px, 18vw, 260px);
-      color: transparent;
-      -webkit-text-stroke: 1px rgba(0,71,255,0.14);
-      line-height: 1;
-      user-select: none;
-      pointer-events: none;
-      letter-spacing: -0.04em;
+    /* PÁGINA: bienvenida a la izquierda, formulario a la derecha */
+    .acceso {
+      flex: 1; width: 100%; max-width: 1340px; margin: 0 auto;
+      padding: clamp(2rem, 6vh, 4.5rem) max(24px, 2.4vw) 2.5rem;
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 470px);
+      gap: clamp(2rem, 6vw, 5.5rem); align-items: center;
     }
+    @keyframes entra { from { opacity: 0; transform: translateY(14px); } }
+    .bienvenida, .tarjeta { animation: entra .6s var(--curva) both; }
+    .tarjeta { animation-delay: .08s; }
 
-    .panel-nav {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .nav-logo-wrap {
-      display: flex; align-items: center; gap: 0.75rem; text-decoration: none;
-    }
-    .nav-logo {
-      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem;
-      letter-spacing: -0.02em; color: var(--white); line-height: 1;
-    }
-    .nav-logo span { color: var(--blue); }
-    .nav-bars { display: flex; align-items: flex-end; gap: 3px; height: 18px; }
-    .nav-bar { width: 5px; background: var(--blue); border-radius: 1px 1px 0 0; opacity: 0.85; }
-
-    .nav-back {
-      font-size: 0.7rem; font-weight: 500;
-      letter-spacing: 0.08em; text-transform: uppercase;
-      color: var(--green); text-decoration: none;
-      border: 1.5px solid rgba(74,222,128,.4);
-      padding: .35rem .8rem;
-      transition: color 0.2s, background 0.2s, border-color 0.2s;
-    }
-    .nav-back:hover { color: #060810; background: var(--green); border-color: var(--green); }
-
-    .panel-left-body { position: relative; z-index: 1; }
-
-    .panel-tag {
-      font-size: 0.68rem; font-weight: 500;
-      letter-spacing: 0.18em; text-transform: uppercase;
-      color: var(--blue-light); margin-bottom: 1.5rem;
-      display: flex; align-items: center; gap: 0.75rem;
-    }
-    .panel-tag::before {
-      content: ''; display: block; width: 24px; height: 1px; background: var(--blue);
-    }
-
+    .panel-tag { font-size: 16px; font-weight: 500; color: var(--accent); margin-bottom: .5rem; }
     .panel-heading {
-      font-weight: 800;
-      font-size: clamp(2rem, 3.5vw, 3.2rem);
-      line-height: 0.95; letter-spacing: -0.03em;
-      margin-bottom: 1.5rem;
+      font-size: clamp(2.6rem, 5vw, 4.4rem); font-weight: 600;
+      letter-spacing: -.04em; line-height: 1.02; text-wrap: balance;
     }
-    .panel-heading em {
-      font-style: normal;
-      font-weight: 800;
-      color: var(--blue-light);
-    }
+    .panel-heading em { font-style: normal; color: var(--accent); }
+    .panel-desc { margin-top: 1.1rem; font-size: 19px; line-height: 1.45; color: var(--ink-3); max-width: 44ch; }
 
-    .panel-desc {
-      font-weight: 400;
-      font-size: 1rem; line-height: 1.7; color: rgba(255,255,255,.5);
-      max-width: 360px;
-    }
-
-    /* STAT CHIPS */
     .stat-row {
-      display: flex; gap: 2rem; margin-top: 2.5rem;
+      display: flex; flex-wrap: wrap; gap: 1.2rem 2.6rem;
+      margin-top: 2.2rem; padding-top: 1.4rem; max-width: 540px;
+      border-top: 1px solid var(--linea);
     }
-    .stat-item { display: flex; flex-direction: column; gap: 0.3rem; }
-    .stat-num {
-      font-weight: 800;
-      font-size: 1.8rem; letter-spacing: -0.04em;
-      color: var(--white); line-height: 1;
-    }
-    .stat-num span { color: var(--blue-light); }
-    .stat-label {
-      font-size: 0.58rem; font-weight: 500;
-      letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,.35);
-    }
+    .stat-num { font-size: 30px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .stat-num span { color: var(--accent); }
+    .stat-label { font-size: 15.5px; color: var(--ink-3); margin-top: .15rem; }
 
-    .panel-footer {
-      font-size: 0.6rem; font-weight: 500;
-      letter-spacing: 0.1em; color: rgba(255,255,255,.22);
-      position: relative; z-index: 1;
-    }
+    .tarjeta { background: var(--card); border-radius: 28px; padding: 2.3rem 2.2rem 1.9rem; }
+    .form-wrap { width: 100%; }
+    .form-header { margin-bottom: 1.6rem; }
+    /* El rótulo «02 — Acceso» era del diseño anterior; el título ya dice lo mismo. */
+    .form-step { display: none; }
+    .form-title { font-size: clamp(1.9rem, 2.6vw, 2.3rem); font-weight: 600; letter-spacing: -.04em; line-height: 1.06; }
+    .form-subtitle { margin-top: .45rem; font-size: 17px; color: var(--ink-3); }
+    .form-subtitle a { color: var(--accent); font-weight: 500; border-bottom: 1.5px solid transparent; transition: border-color .2s; }
 
-    /* RIGHT PANEL */
-    .panel-right {
-      background: rgba(4,6,16,0.55);
-      backdrop-filter: blur(6px);
-      padding: 3rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
-    .form-wrap {
-      max-width: 400px;
-      width: 100%;
-      margin: 0 auto;
-    }
-
-    .form-header { margin-bottom: 2.5rem; }
-
-    .form-step {
-      font-size: 0.65rem; font-weight: 500;
-      letter-spacing: 0.18em; text-transform: uppercase;
-      color: var(--blue-light); margin-bottom: 0.75rem;
-    }
-
-    .form-title {
-      font-weight: 800;
-      font-size: clamp(1.6rem, 2.5vw, 2.2rem);
-      letter-spacing: -0.03em; line-height: 1;
-    }
-
-    .form-subtitle {
-      font-weight: 400;
-      font-size: 0.95rem; color: rgba(255,255,255,.5); margin-top: 0.6rem;
-    }
-    .form-subtitle a {
-      color: var(--blue-light); text-decoration: none;
-      border-bottom: 1px solid rgba(61,111,255,0.4);
-      transition: border-color 0.2s;
-    }
-    .form-subtitle a:hover { border-color: var(--blue-light); }
-
-    /* FORM FIELDS */
-    .form-group {
-      margin-bottom: 1.4rem;
-      position: relative;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 0.6rem; font-weight: 500;
-      letter-spacing: 0.18em; text-transform: uppercase;
-      color: rgba(255,255,255,.4); margin-bottom: 0.5rem;
-      transition: color 0.2s;
-    }
-    .form-group:focus-within label { color: var(--blue-light); }
-
+    /* CAMPOS */
+    .form-group { margin-bottom: 1.15rem; position: relative; }
+    .form-group label { display: block; font-size: 16px; font-weight: 500; margin-bottom: .4rem; }
     .form-group input {
-      width: 100%;
-      background: transparent;
-      border: none;
-      border-bottom: 1.5px solid rgba(255,255,255,.14);
-      padding: 0.7rem 0;
-      font-family: 'HelveticaNeue', Helvetica, Arial, sans-serif; font-size: 1rem;
-      color: var(--white); outline: none;
-      transition: border-color 0.25s;
+      width: 100%; font: inherit; font-size: 17px; color: var(--ink);
+      background: #fff; border: 1.5px solid var(--linea-2); border-radius: 12px;
+      padding: .85rem 1rem; outline: none; cursor: text;
+      transition: border-color .2s, box-shadow .2s;
     }
-    .form-group input:focus { border-color: var(--blue); }
-    .form-group input::placeholder { color: rgba(255,255,255,.22); }
-    .form-group input.error { border-color: var(--error); }
+    .form-group input::placeholder { color: #7a7376; opacity: 1; }
+    .form-group input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #1b3fd033; }
+    .form-group input.error { border-color: var(--danger); }
+    .form-group input.error:focus { box-shadow: 0 0 0 3px #a3182b29; }
 
-    .field-error {
-      display: none;
-      font-size: 0.58rem; font-weight: 500;
-      letter-spacing: 0.1em; text-transform: uppercase;
-      color: var(--error); margin-top: 0.4rem;
-    }
-    .form-group input.error + .field-error,
-    .form-group input.error ~ .field-error { display: block; }
+    .field-error { display: none; font-size: 15px; color: var(--danger); margin-top: .4rem; }
+    .form-group input.error ~ .field-error,
+    .password-wrap:has(input.error) ~ .field-error { display: block; }
 
-    /* General form error (wrong credentials) */
+    /* Aviso general (credenciales, verificación, límite de intentos) */
     .form-error-banner {
       display: none;
-      background: rgba(255,71,87,0.08);
-      border: 1px solid rgba(255,71,87,0.25);
-      padding: 0.75rem 1rem;
-      font-size: 0.62rem; font-weight: 500;
-      letter-spacing: 0.08em; text-transform: uppercase;
-      color: var(--error); margin-bottom: 1.5rem;
+      background: #a3182b12; border: 1.5px solid #a3182b40; border-radius: 14px;
+      padding: .8rem 1rem; margin-bottom: 1.3rem;
+      font-size: 16px; line-height: 1.4; color: var(--danger);
     }
-    .form-error-banner.visible { display: block; }
+    .form-error-banner.visible { display: block; animation: entra .35s var(--curva) both; }
 
     .password-wrap { position: relative; }
+    .password-wrap input { padding-right: 5.6rem; }
     .password-toggle {
-      position: absolute; right: 0; top: 50%; transform: translateY(-50%);
-      background: none; border: none; color: rgba(255,255,255,.4); cursor: none;
-      font-size: 0.58rem; font-weight: 500;
-      letter-spacing: 0.08em; text-transform: uppercase;
-      padding: 0.2rem 0; transition: color 0.2s;
+      position: absolute; right: .45rem; top: 50%; transform: translateY(-50%);
+      font-size: 15px; font-weight: 500; color: var(--accent);
+      padding: .4rem .65rem; border-radius: 9px; transition: background .2s;
     }
-    .password-toggle:hover { color: var(--blue-light); }
 
-    /* FORGOT PASSWORD */
-    .forgot-row {
-      display: flex; justify-content: flex-end;
-      margin-top: 0.4rem;
-    }
-    .forgot-link {
-      font-size: 0.58rem; font-weight: 500;
-      letter-spacing: 0.1em; text-transform: uppercase;
-      color: rgba(255,255,255,.4); text-decoration: none;
-      transition: color 0.2s;
-    }
-    .forgot-link:hover { color: var(--blue-light); }
+    .password-toggle:focus-visible { outline-offset: 0; }
 
-    /* SUBMIT */
+    .forgot-row { display: flex; justify-content: flex-end; margin-top: .55rem; }
+    .forgot-link { font-size: 15.5px; color: var(--ink-3); border-bottom: 1.5px solid transparent; transition: color .2s, border-color .2s; }
+
+    /* BOTONES */
     .btn-submit {
-      width: 100%;
-      background: var(--blue);
-      color: #fff;
-      border: 2px solid var(--blue);
-      padding: 1rem 2rem;
-      font-size: 0.78rem; font-weight: 600;
-      letter-spacing: 0.1em; text-transform: uppercase;
-      cursor: none; margin-top: 2rem;
-      transition: background 0.25s, border-color 0.25s, transform 0.15s;
+      width: 100%; margin-top: .7rem; padding: .95rem 1.6rem;
+      background: var(--accent); color: #fff;
+      font-size: 17px; font-weight: 500; border-radius: 99px;
+      transition: background .2s, transform .25s var(--curva);
     }
-    .btn-submit:hover { background: #0035cc; border-color: #0035cc; }
-    .btn-submit:active { transform: scale(0.99); }
-    .btn-submit:disabled { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.08); color: rgba(255,255,255,.3); }
+    .btn-submit:active { transform: none; }
+    .btn-submit:disabled { opacity: .55; transform: none; }
 
-    /* SOCIAL BUTTONS */
-    .social-btns {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 0.75rem;
-      margin-bottom: 0.5rem;
-    }
+    .social-btns { display: grid; grid-template-columns: 1fr; gap: .75rem; }
     .btn-social {
-      display: flex; align-items: center; justify-content: center; gap: 0.6rem;
-      background: transparent;
-      border: 1.5px solid rgba(255,255,255,.14);
-      padding: 0.75rem 1rem;
-      font-size: 0.68rem; font-weight: 500;
-      letter-spacing: 0.08em; text-transform: uppercase;
-      color: rgba(255,255,255,.55); cursor: none;
-      transition: border-color 0.2s, color 0.2s, background 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: .6rem;
+      width: 100%; padding: .9rem 1.1rem;
+      font-size: 16.5px; font-weight: 500; line-height: 1.3; text-align: center; text-wrap: balance;
+      border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--linea-2);
+      transition: background .2s;
     }
-    .btn-social:hover { border-color: rgba(255,255,255,.3); color: var(--white); background: rgba(255,255,255,.04); }
+    .btn-social svg { flex: none; }
+    .btn-social:disabled { background: var(--suave); box-shadow: none; }
 
-    /* DIVIDER */
-    .form-divider {
-      display: flex; align-items: center; gap: 1rem;
-      margin: 1.8rem 0;
-    }
-    .form-divider::before, .form-divider::after {
-      content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.08);
-    }
-    .form-divider span {
-      font-size: 0.58rem; font-weight: 500;
-      letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,.28);
-    }
+    .form-divider { display: flex; align-items: center; gap: 1rem; margin: 1.4rem 0 1.1rem; }
+    .form-divider::before, .form-divider::after { content: ''; flex: 1; height: 1px; background: var(--linea); }
+    .form-divider span { font-size: 15px; color: var(--ink-3); }
 
-    .form-terms {
-      font-size: 0.58rem; font-weight: 500;
-      letter-spacing: 0.06em; color: rgba(255,255,255,.28);
-      text-align: center; margin-top: 1rem; line-height: 1.6;
-    }
-    .form-terms a { color: rgba(255,255,255,.5); text-decoration: underline; text-underline-offset: 3px; }
-    .form-terms a:hover { color: var(--blue-light); }
+    .form-terms { font-size: 14.5px; color: var(--ink-3); text-align: center; margin-top: 1.2rem; line-height: 1.6; }
+    .form-terms a { text-decoration: underline; text-underline-offset: 3px; transition: color .2s; }
 
-    /* MODAL */
+    .pie { width: 100%; max-width: 1340px; margin: 0 auto; padding: 0 max(24px, 2.4vw) 1.6rem; font-size: 15px; color: var(--ink-3); }
+
+    /* VENTANAS (términos y privacidad) */
     .modal-overlay {
       display: none; position: fixed; inset: 0;
-      background: rgba(0,0,0,0.82); backdrop-filter: blur(4px);
-      z-index: 1000; align-items: center; justify-content: center; padding: 2rem;
+      background: rgba(13,16,23,.5);
+      z-index: 3000; align-items: center; justify-content: center; padding: 1.5rem;
     }
-    .modal-overlay.open { display: flex; }
+    .modal-overlay.open { display: flex; animation: velo .2s ease both; }
+    @keyframes velo { from { opacity: 0; } }
     .modal {
-      background: #0e1220; border: 1px solid var(--card-border);
+      background: var(--card); border-radius: 28px; overflow: hidden;
       max-width: 600px; width: 100%; max-height: 80vh;
       display: flex; flex-direction: column;
-      animation: modalIn 0.2s ease;
-    }
-    @keyframes modalIn {
-      from { opacity: 0; transform: translateY(12px); }
-      to   { opacity: 1; transform: translateY(0); }
+      box-shadow: 0 20px 60px #0d101733;
+      animation: entra .4s var(--curva) both;
     }
     .modal-header {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 1.5rem 2rem; border-bottom: 1px solid var(--card-border); flex-shrink: 0;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;
+      padding: 1.5rem 1.7rem 1.1rem; border-bottom: 1px solid var(--linea); flex-shrink: 0;
     }
-    .modal-title { font-weight: 800; font-size: 1.1rem; letter-spacing: -0.02em; }
-    .modal-tag { font-size: 0.58rem; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: var(--blue-light); margin-top: 0.2rem; }
+    .modal-title { font-weight: 600; font-size: 1.6rem; letter-spacing: -.03em; line-height: 1.1; }
+    .modal-tag { font-size: 15px; color: var(--ink-3); margin-top: .25rem; }
     .modal-close {
-      background: none; border: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.5);
-      font-size: 0.65rem; font-weight: 500;
-      letter-spacing: 0.1em; text-transform: uppercase;
-      cursor: none; padding: 0.4rem 0.75rem; transition: color 0.2s, border-color 0.2s;
+      flex: none; font-size: 15.5px; font-weight: 500; white-space: nowrap;
+      padding: .5rem .95rem; border-radius: 99px; box-shadow: inset 0 0 0 1.5px var(--linea-2);
+      transition: background .2s;
     }
-    .modal-close:hover { color: var(--white); border-color: rgba(255,255,255,.3); }
-    .modal-body { overflow-y: auto; padding: 2rem; flex: 1; }
-    .modal-body::-webkit-scrollbar { width: 3px; }
-    .modal-body::-webkit-scrollbar-track { background: #060810; }
-    .modal-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 2px; }
-    .modal-section { margin-bottom: 2rem; }
-    .modal-section-title {
-      font-size: 0.62rem; font-weight: 500;
-      letter-spacing: 0.18em; text-transform: uppercase; color: var(--blue-light);
-      margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.6rem;
-    }
-    .modal-section-title::after { content: ''; flex: 1; height: 1px; background: var(--card-border); }
-    .modal-placeholder {
-      font-size: 0.72rem; font-weight: 400;
-      letter-spacing: 0.02em; color: rgba(255,255,255,.5);
-      background: rgba(255,255,255,.02); border: 1px dashed rgba(255,255,255,.1);
-      padding: 1rem; margin-top: 0.5rem; line-height: 1.7;
-    }
+    .modal-body { overflow-y: auto; padding: 1.3rem 1.7rem .4rem; flex: 1; }
+    .modal-section { margin-bottom: 1.2rem; }
+    .modal-section-title { font-size: 16px; font-weight: 500; color: var(--accent); margin-bottom: .2rem; }
+    .modal-placeholder { font-size: 16.5px; line-height: 1.5; color: var(--ink-2); }
     .modal-footer {
-      padding: 1rem 2rem; border-top: 1px solid var(--card-border);
-      font-size: 0.58rem; font-weight: 500;
-      letter-spacing: 0.1em; color: rgba(255,255,255,.28); flex-shrink: 0;
+      padding: 1rem 1.7rem 1.2rem; border-top: 1px solid var(--linea);
+      font-size: 14.5px; color: var(--ink-3); flex-shrink: 0;
     }
 
-    /* RESPONSIVE */
+    /* Al pasar el cursor: solo donde hay puntero (en teléfono el :hover se queda pegado tras tocar) */
+    @media (hover: hover) {
+      .form-subtitle a:hover { border-color: currentColor; }
+      .form-group input:hover { border-color: #c99d8c; }
+      .password-toggle:hover { background: var(--suave); }
+      .forgot-link:hover { color: var(--accent); border-color: currentColor; }
+      .btn-submit:hover { background: var(--accent-2); transform: translateY(-1px); }
+      .btn-social:hover { background: var(--suave); }
+      .form-terms a:hover { color: var(--accent); }
+      .modal-close:hover { background: var(--suave); }
+      .form-group input:focus { border-color: var(--accent); }
+      .form-group input.error, .form-group input.error:hover { border-color: var(--danger); }
+    }
+
+    /* PANTALLAS */
+    @media (max-width: 900px) {
+      .acceso { grid-template-columns: minmax(0, 1fr); max-width: 520px; align-items: start; padding-top: 2rem; }
+      .bienvenida { display: none; }
+      .pie { max-width: 520px; text-align: center; }
+    }
+    @media (max-width: 860px) {
+      .rr-secc { flex-basis: 100% !important; }
+      nav.electoral-nav .country-selector-wrap { order: 3 !important; margin-left: auto !important; }
+    }
     @media (max-width: 768px) {
-      body { grid-template-columns: 1fr; cursor: auto; }
+      body { cursor: auto; }
       .cursor, .cursor-ring { display: none; }
-      .panel-left { display: none; }
-      .panel-right { padding: 2rem 1.5rem; min-height: 100vh; justify-content: flex-start; padding-top: 4rem; }
+      .acceso { padding: 1.4rem 14px 2rem; }
+      .tarjeta { border-radius: 22px; padding: 1.7rem 1.25rem 1.5rem; }
+      .pie { padding: 0 14px 1.4rem; }
+      .modal-overlay { padding: 14px; }
+      .modal { border-radius: 22px; max-height: 86vh; }
+      .modal-header { padding: 1.2rem 1.25rem .9rem; }
+      .modal-title { font-size: 1.4rem; }
+      .modal-body { padding: 1.1rem 1.25rem .3rem; }
+      .modal-footer { padding: .9rem 1.25rem 1.1rem; }
     }
-
-    /* COUNTRY SELECTOR */
-    .country-selector-wrap { position:relative; }
-    .country-btn { font-weight:500; font-size:.66rem; letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.45); background:transparent; border:1px solid rgba(255,255,255,.15); padding:.35rem .75rem; cursor:none; display:flex; align-items:center; transition:border-color .2s,color .2s; }
-    .country-btn:hover,.country-btn.open { border-color:rgba(255,255,255,.35); color:rgba(255,255,255,.7); }
-    .country-dropdown { position:absolute; top:calc(100% + 8px); right:0; background:#0e1220; border:1px solid rgba(255,255,255,.12); min-width:190px; display:none; flex-direction:column; z-index:200; box-shadow:0 8px 24px rgba(0,0,0,.3); }
-    .country-dropdown.open { display:flex; }
-    .country-option { font-weight:500; font-size:.68rem; letter-spacing:.04em; padding:.65rem 1rem; cursor:none; display:flex; align-items:center; gap:.5rem; color:rgba(255,255,255,.5); border-bottom:1px solid rgba(255,255,255,.07); transition:background .15s; user-select:none; }
-    .country-option:last-child { border-bottom:none; }
-    .country-option:hover { background:rgba(255,255,255,.05); color:var(--white); }
-    .country-option.selected { color:var(--blue-light); }
-    .country-check { font-size:.6rem; width:12px; opacity:0; color:var(--blue-light); }
-    .country-option.selected .country-check { opacity:1; }
+    @media (hover: none) {
+      body { cursor: auto; }
+      .cursor, .cursor-ring { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      html { scroll-behavior: auto; }
+    }
   </style>
+<link rel="stylesheet" href="claro-rr.css?v=1">
+<link rel="stylesheet" href="barra-rr.css?v=11">
 </head>
-<body>
+<body class="rr-claro"><!-- tema-claro v1 -->
 
   <div class="cursor" id="cursor"></div>
   <div class="cursor-ring" id="cursorRing"></div>
 
-  <!-- LEFT PANEL -->
-  <div class="panel-left">
-    <div class="panel-nav">
-      <a href="index.html" class="nav-logo-wrap">
-        <div class="nav-bars">
-          <div class="nav-bar" style="height:18px"></div>
-          <div class="nav-bar" style="height:14px"></div>
-          <div class="nav-bar" style="height:9px"></div>
-          <div class="nav-bar" style="height:5px"></div>
-        </div>
-        <span class="nav-logo">Ricardo<span>.</span>Ruiz</span>
-      </a>
-      <div style="display:flex;align-items:center;gap:1rem;">
-        <div class="country-selector-wrap">
-          <button class="country-btn" id="countryBtn" onclick="toggleCountryDropdown()">
-            <span id="countryBtnLabel">Colombia</span>
-            <svg width="10" height="6" viewBox="0 0 10 6" fill="none" style="margin-left:6px;transition:transform .2s" id="countryChevron"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          </button>
-          <div class="country-dropdown" id="countryDropdown">
-            <div class="country-option selected" data-value="co" onclick="selectCountry(this)"><span class="country-check">✓</span> Colombia</div>
-            <div class="country-option" data-value="us" onclick="selectCountry(this)"><span class="country-check">✓</span> United States / UK</div>
-            <div class="country-option" data-value="mx" onclick="selectCountry(this)"><span class="country-check">✓</span> México</div>
-            <div class="country-option" data-value="cn" onclick="selectCountry(this)"><span class="country-check">✓</span> 中国 / China</div>
-          </div>
-        </div>
-        <a href="index.html" class="nav-back" id="nav-back">← Inicio</a>
+  <!-- BARRA DEL SITIO (barra-rr.js le agrega las secciones) -->
+  <nav class="electoral-nav">
+    <a href="index.html" class="logo-link" aria-label="Ricardo Ruiz, inicio"><span class="logo-bars" aria-hidden="true"></span><span class="logo-text">Ricardo<span>.</span>Ruiz</span></a>
+    <a href="index.html" class="e-btn-back" id="nav-back">← Inicio</a>
+    <div class="country-selector-wrap">
+      <button class="country-btn" id="countryBtn" onclick="toggleCountryDropdown()">
+        <span id="countryBtnLabel">Colombia</span>
+        <svg width="10" height="6" viewBox="0 0 10 6" fill="none" style="margin-left:6px;transition:transform .2s" id="countryChevron"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <div class="country-dropdown" id="countryDropdown">
+        <div class="country-option selected" data-value="co" onclick="selectCountry(this)"><span class="country-check">✓</span> Colombia</div>
+        <div class="country-option" data-value="us" onclick="selectCountry(this)"><span class="country-check">✓</span> United States / UK</div>
+        <div class="country-option" data-value="mx" onclick="selectCountry(this)"><span class="country-check">✓</span> México</div>
+        <div class="country-option" data-value="cn" onclick="selectCountry(this)"><span class="country-check">✓</span> 中国 / China</div>
       </div>
     </div>
+  </nav>
 
-    <div class="panel-left-body">
+  <main class="acceso">
+
+    <!-- BIENVENIDA -->
+    <section class="bienvenida">
       <div class="panel-tag" id="panel-tag">Portal de datos</div>
       <h2 class="panel-heading" id="panel-heading">Bienvenido<br/>de <em>vuelta</em>.</h2>
       <p class="panel-desc" id="panel-desc">Accede a tu cuenta para explorar las herramientas de análisis electoral disponibles según tu plan.</p>
@@ -469,15 +296,10 @@
           <div class="stat-label" id="stat3-label">Años de historia</div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div class="panel-left-bg">LOG</div>
-
-    <div class="panel-footer">© 2026 Ricardo Ruiz · ricardoruiz.co</div>
-  </div>
-
-  <!-- RIGHT PANEL -->
-  <div class="panel-right">
+    <!-- FORMULARIO -->
+    <section class="tarjeta">
     <div class="form-wrap">
 
       <div class="form-header">
@@ -486,7 +308,7 @@
         <p class="form-subtitle" id="form-subtitle">¿No tienes cuenta? <a href="elige-plan.html" id="register-link">Regístrate</a></p>
       </div>
 
-      <div class="form-error-banner" id="error-banner"></div>
+      <div class="form-error-banner" id="error-banner" aria-live="polite"></div>
 
       <form id="loginForm" novalidate>
 
@@ -508,7 +330,7 @@
           </div>
         </div>
 
-        <button type="submit" class="btn-submit" id="btn-submit">Iniciar sesión →</button>
+        <button type="submit" class="btn-submit" id="btn-submit">Iniciar sesión</button>
 
         <div class="form-divider"><span id="divider-text">o continúa con</span></div>
 
@@ -523,7 +345,11 @@
 
       </form>
     </div>
-  </div>
+    </section>
+
+  </main>
+
+  <footer class="pie">© 2026 Ricardo Ruiz · ricardoruiz.co</footer>
 
   <!-- MODAL TÉRMINOS -->
   <div class="modal-overlay" id="modal-terms" onclick="closeModalOnOverlay(event, 'modal-terms')">
@@ -597,6 +423,7 @@
     </div>
   </div>
 
+  <script src="barra-rr.js?v=5"></script>
   <script src="wompi-links.js?v=20261021"></script>
   <script>
     // ─── i18n ─────────────────────────────────────────────────────────────────
@@ -615,7 +442,7 @@
         labelPassword: 'Contraseña', errPassword: 'Ingresa tu contraseña',
         toggleShow: 'Ver', toggleHide: 'Ocultar',
         forgotLink: '¿Olvidaste tu contraseña?',
-        btnSubmit: 'Iniciar sesión →',
+        btnSubmit: 'Iniciar sesión',
         divider: 'o continúa con',
         errorBanner: 'Correo o contraseña incorrectos',
         terms: 'Acceso protegido · ', termsLink: 'Términos de uso', and: ' · ', privacyLink: 'Privacidad',
@@ -634,7 +461,7 @@
         labelPassword: 'Password', errPassword: 'Enter your password',
         toggleShow: 'Show', toggleHide: 'Hide',
         forgotLink: 'Forgot your password?',
-        btnSubmit: 'Log in →',
+        btnSubmit: 'Log in',
         divider: 'or continue with',
         errorBanner: 'Incorrect email or password',
         terms: 'Secure access · ', termsLink: 'Terms of use', and: ' · ', privacyLink: 'Privacy',
@@ -653,7 +480,7 @@
         labelPassword: '密码', errPassword: '请输入您的密码',
         toggleShow: '显示', toggleHide: '隐藏',
         forgotLink: '忘记密码？',
-        btnSubmit: '登录 →',
+        btnSubmit: '登录',
         divider: '或继续使用',
         errorBanner: '邮箱或密码不正确',
         terms: '安全访问 · ', termsLink: '使用条款', and: ' · ', privacyLink: '隐私政策',
@@ -704,9 +531,9 @@
         banner.textContent = currentLang === 'us'
           ? '✓ Account verified. You can now log in.'
           : '✓ Cuenta verificada. Ya puedes iniciar sesión.';
-        banner.style.background = 'rgba(0,214,143,0.08)';
-        banner.style.borderColor = 'rgba(0,214,143,0.3)';
-        banner.style.color = '#00d68f';
+        banner.style.background = 'rgba(22,138,74,0.1)';
+        banner.style.borderColor = 'rgba(22,138,74,0.35)';
+        banner.style.color = '#0b5a34';
         banner.classList.add('visible');
       } else if (params.get('error') === 'expired') {
         banner.textContent = currentLang === 'us'
@@ -867,6 +694,10 @@
     function closeModal(id) {
       document.getElementById(id).classList.remove('open');
       document.body.style.overflow = '';
+      // El botón «Cerrar» desaparece sin disparar mouseleave: el cursor vuelve a su forma.
+      const c = document.getElementById('cursor'), r = document.getElementById('cursorRing');
+      if (c) { c.style.transform = 'translate(-50%,-50%) scale(1)'; c.style.background = 'var(--blue)'; c.style.border = 'none'; }
+      if (r) { r.style.opacity = '.4'; }
     }
     function closeModalOnOverlay(e, id) {
       if (e.target === e.currentTarget) closeModal(id);

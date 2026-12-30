@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
 <!-- ⚠️ Al tocar candidato-360.css, candidato-360-panel.js o candidato-360-territorio.js hay que bumpear su ?v= acá. -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<link rel="stylesheet" href="candidato-360.css?v=20261228f">
+<link rel="stylesheet" href="candidato-360.css?v=20261229">
 <link rel="stylesheet" href="assets/candidato-360/candi/candi-saludo.css?v=3">
 <link rel="stylesheet" href="assets/candidato-360/candi/candi-hueso.css?v=1">
 <link rel="stylesheet" href="candidato-360-candi.css?v=20261228c">
@@ -58,6 +58,12 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
 .te-tabla tr.sel td{background:rgba(241,198,85,0.36)}
 .te-tabla .sube{color:#c0392b}.te-tabla .baja{color:var(--green)}
 .te-tabla small{color:var(--muted)}
+.te-tabla th button{all:unset;cursor:pointer;font:inherit;color:inherit;border-radius:6px;padding:2px 4px;margin:-2px -4px}
+.te-tabla th button:hover,.te-tabla th button:focus-visible{background:rgba(27,63,208,.1);color:var(--ink)}
+.te-tabla th[aria-sort] button{color:var(--ink);font-weight:700}
+.te-tabla th[aria-sort="descending"] button::after{content:' ▾'}.te-tabla th[aria-sort="ascending"] button::after{content:' ▴'}
+.te-orden{margin:16px 0 0;font-size:13.5px;color:var(--muted)}
+.te-puesto b{color:var(--green)}
 
 /* Gráficos */
 .te-graf{margin-top:16px;border:1px solid var(--line);background:var(--cream);padding:14px 14px 8px;border-radius:14px}
@@ -77,8 +83,8 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
 .tm-ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}.tm-ctl label{margin:0;font:600 13px var(--sans);color:var(--muted)}
 .tm-ctl select{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 13px;font:600 14px var(--sans);border-radius:14px;max-width:100%}
 .tm-mapa{height:clamp(380px,56vh,560px);background:#f7ece5;position:relative;z-index:0;isolation:isolate;border-radius:10px;overflow:hidden;transition:opacity .2s}
-.tm-mapa.leaflet-container{background:#f7ece5;font-family:inherit}.tm-mapa.cargando .leaflet-pane{opacity:.3}
-.tm-mapa.cargando::after{content:'Cargando el mapa…';position:absolute;inset:0;display:grid;place-items:center;font:600 14px var(--sans);color:var(--muted);z-index:900;pointer-events:none}
+.tm-mapa.leaflet-container{background:#f7ece5;font-family:inherit}.tm-mapa.cargando .leaflet-overlay-pane{opacity:.6}
+.tm-mapa.cargando::after{content:'Cargando el mapa…';position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:7px 14px;border-radius:99px;background:rgba(13,16,23,.88);color:#fff;font:600 13px var(--sans);z-index:900;pointer-events:none;white-space:nowrap}
 .leaflet-tooltip.tp{font:600 12.5px var(--sans);background:rgba(13,16,23,0.96);color:#fff;border:0;border-radius:10px;padding:5px 9px;white-space:nowrap}
 .leaflet-tooltip.tp:before{display:none}
 .tb-barra:empty{display:none}
@@ -148,6 +154,7 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
         <span class="panel-num">01 · Seguridad · Policía Nacional</span>
         <h3 id="teSegTitulo">Qué delitos se denuncian.</h3>
         <p id="teSegCopy"></p>
+        <div class="te-kpis hidden" id="tePuestos"></div>
         <div id="teCiudadRec" class="hidden"></div>
         <div id="teLocal" class="hidden">
           <div class="te-kpis" id="teLocalKpis"></div>
@@ -156,7 +163,9 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
           <h4 style="margin:20px 0 0;font:700 16px var(--display)" id="teBarriosTit"></h4>
           <ul class="te-barrios" id="teBarrios"></ul>
         </div>
-        <div class="te-tabla-caja"><table class="te-tabla"><thead><tr id="teTablaCab"></tr></thead><tbody id="teTabla"></tbody></table></div>
+        <p class="te-orden" id="teOrden"></p>
+        <div class="te-tabla-caja" style="margin-top:8px"><table class="te-tabla"><thead><tr id="teTablaCab"></tr></thead><tbody id="teTabla"></tbody></table></div>
+        <button type="button" class="te-copiar" id="teVerMas" hidden></button>
         <div class="te-dos">
           <div class="te-graf"><h4 id="teAnualTit"></h4><p id="teAnualSub"></p><div id="teAnual"></div></div>
           <div class="te-graf" id="teMesCaja"><h4 id="teMesTit"></h4><p id="teMesSub"></p><div id="teMes"></div></div>
@@ -191,8 +200,8 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
 <script src="platform-config.js"></script>
 <script src="candidato-360-cand.js?v=20261228d"></script><script src="candidato-360-data/prensa-local.js?v=20261229"></script><script src="candidato-360-panel.js?v=20261229"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="candidato-360-territorio.js?v=20261229b"></script>
-<script src="candidato-360-territorio-mapa.js?v=20261229"></script>
+<script src="candidato-360-territorio.js?v=20261229c"></script>
+<script src="candidato-360-territorio-mapa.js?v=20261229b"></script>
 <script src="candidato-360-territorio-barrios.js?v=20261222"></script>
 <script src="assets/candidato-360/candi/candi-atletica.js?v=4"></script>
 <script src="assets/candidato-360/candi/candi-hueso.js?v=2"></script>
@@ -202,6 +211,9 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
   const P = window.C360Panel, T = window.C360Territorio, $ = P.$, esc = P.esc;
   const { f1, N, fP } = T;
   let I = null, DELITO = 'hurto_personas', MAPA = null;
+  /* La tabla abre por mayor variación y con cinco filas; el resto se despliega. */
+  let ORDEN = { col: 'abs', dir: -1 }, TODA = false;
+  const PRIMERAS = 5;
 
   /* ── Gráficos en SVG, sin librerías ─────────────────────────────── */
   function barras(valores, etiquetas, { parcialDesde = -1, alto = 190 } = {}) {
@@ -255,6 +267,14 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
     $('teSegTitulo').textContent = r.nivel === 'localidad' ? `Qué delitos se denuncian en ${I.lugar} y en ${I.nomMun}.` : `Qué delitos se denuncian en ${ent}.`;
     $('teSegCopy').innerHTML = `Hechos denunciados ante la Policía Nacional, por año, con corte a ${par ? `${T.MESES[par.hasta_mes - 1]} de ${par.anio}` : 'el último mes publicado'}. La tasa compara con el país por cada 100.000 habitantes. Toca un delito para ver su serie y pintarlo en el mapa de abajo.` +
       (r.nivel === 'localidad' && !I.com ? ` <b>La Policía no publica mes a mes por ${S.mes ? 'esta unidad' : 'localidad o comuna'} en ${esc(I.nomMun)}</b>: abajo va la ciudad entera.` : '');
+    /* El puesto entre sus pares */
+    const PU = S.puestos, pu = ['homicidios', 'hurto_personas', 'violencia_intra', 'lesiones'].filter(id => PU?.por?.[id]).slice(0, 3);
+    $('tePuestos').classList.toggle('hidden', !pu.length);
+    if (pu.length) {
+      const pl = { localidad: 'localidades', comuna: 'comunas', UCG: 'UCG', municipio: 'municipios', departamento: 'departamentos' }[PU.unidad] || `${PU.unidad}s`;
+      const base = PU.base === 'tasa' ? `por tasa, ${S.ult}` : PU.base === 'anio' ? `por casos, ${S.ult}` : `lo que la Policía ubica, de ${esc(S.mes.rango.replace('y ', 'a '))} de ${S.mes.anioYtd}`;
+      $('tePuestos').innerHTML = pu.map(id => `<div class="te-kpi te-puesto"><b>N.º ${PU.por[id].p}</b><span>de ${PU.de} ${pl} ${PU.base === 'tasa' ? 'del país' : `de ${esc(PU.ambito)}`} en ${esc(S.filas.find(f => f.id === id).label.toLowerCase())}</span><em>${base} · el 1 es ${PU.base === 'tasa' ? 'la tasa más alta' : 'donde más hay'}</em></div>`).join('');
+    }
     /* La localidad o comuna (JAL) */
     if (S.mes && I.com) {
       const M = S.mes, pd = M.porDelito, peso = M.peso || {};
@@ -266,7 +286,7 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
         kp.filter(([id]) => peso[id]).map(([id, nom]) => `<div class="te-kpi"><b>${f1(peso[id].w26 * 100)}%</b><span>de ${nom} de ${esc(I.nomMun)} que la Policía ubica caen en ${esc(I.lugar)}</span><em>${f1(peso[id].w25 * 100)}% el año anterior</em></div>`).join('');
       const idL = pd[DELITO] ? DELITO : 'hurto_personas', s = pd[idL];
       $('teLocalGrafTit').textContent = `${S.filas.find(f => f.id === idL)?.label || 'Hurto a personas'}, mes a mes`;
-      $('teLocalGrafSub').textContent = `${I.lugar} (línea verde) contra el peso que tiene en ${I.nomMun} (línea punteada, en % de lo ubicado).`;
+      $('teLocalGrafSub').textContent = `${I.lugar} (línea continua) contra el peso que tiene en ${I.nomMun} (línea punteada, en % de lo ubicado).`;
       const ubic = M.meses.map((_, i) => { const c = M.ubicadoMes?.[idL]?.[i] || 0; return c ? (s.serie[i] || 0) / c * 100 : null; });
       $('teLocalGraf').innerHTML = lineas([{ v: s.serie, color: '#1b3fd0' }], M.meses.map(mesCorto), { alto: 180 }) + lineas([{ v: ubic, color: '#1b3fd0', punteada: true }], M.meses.map(mesCorto), { alto: 120, sufijo: '%', cero: false });
       $('teLocalLey').innerHTML = `<span><i style="background:#1b3fd0"></i>hechos en ${esc(I.lugar)}</span><span><i style="background:#1b3fd0"></i>peso en ${esc(I.nomMun)}</span>`;
@@ -274,20 +294,29 @@ table.te-tabla{border-collapse:collapse;width:100%;min-width:640px;font-size:13.
         $('teLocalSesgo').classList.remove('hidden');
         $('teLocalSesgo').innerHTML = `<b>Ojo con la caída de 2026.</b> Desde finales de 2025 la Policía deja sin barrio buena parte de los hechos: en ${esc(I.nomMun)} pasó de ${f1(M.sesgo.p25 * 100)}% a ${f1(M.sesgo.p26 * 100)}% de los hurtos a personas. Esos hechos no se pueden asignar a ninguna localidad, así que el volumen de ${esc(I.lugar)} parece bajar aunque no baje. Por eso aquí se lee el <b>peso</b>: qué parte de lo que sí se ubica cae en ${esc(I.lugar)}.`;
       }
-      $('teBarriosTit').textContent = `Los barrios de ${I.lugar} con más delitos denunciados en ${S.ult}`;
-      $('teBarrios').innerHTML = M.barrios.slice(0, 12).map(b => `<li><b>${esc(P.oracion(b.n))}</b><span>${N(b.y25)}</span></li>`).join('') || '<li>Sin barrios con dato.</li>';
+      $('teBarriosTit').textContent = `Los tres barrios de ${I.lugar} con más delitos denunciados en ${S.ult}`;
+      $('teBarrios').innerHTML = M.barrios.slice(0, 3).map(b => `<li><b>${esc(P.oracion(b.n))}</b><span>${N(b.y25)}</span></li>`).join('') || '<li>Sin barrios con dato.</li>';
     }
     /* La tabla del municipio o departamento */
     const conMes = !!S.mes, M = S.mes;
-    $('teTablaCab').innerHTML = `<th>Delito${r.nivel === 'localidad' ? ` · ${esc(I.nomMun)} entera` : ''}</th><th class="num">${S.ult - 1}</th><th class="num">${S.ult}</th><th class="num">Cambio</th>` +
-      (conMes ? `<th class="num">${esc(M.rango.replace('y ', 'a '))} ${M.anioYtd}</th><th class="num">vs. ${M.anioYtd - 1}</th>` : `<th class="num">${par ? `${par.etiqueta} ${par.anio}` : ''}</th>`) + `<th class="num">Por 100.000 hab.</th><th class="num">País</th>`;
-    $('teTabla').innerHTML = S.filas.map(f => {
-      const md = conMes ? M.porDelito[f.id] : null;
-      return `<tr data-id="${f.id}" class="${f.id === DELITO ? 'sel' : ''}"><td>${esc(f.label)}${f.parcial ? ' <small>· sin tendencia</small>' : ''}</td><td class="num">${N(f.vp)}</td><td class="num">${N(f.v)}</td><td class="num">${flecha(f.cambio)}</td>` +
-        (conMes ? `<td class="num">${md ? N(md.cYtd) : '—'}</td><td class="num">${md ? flecha(md.cCambio) : '—'}</td>` : `<td class="num">${f.vn != null ? N(f.vn) : '—'}</td>`) +
-        `<td class="num">${f.tasa != null ? f1(f.tasa) : '—'}</td><td class="num">${f.tasaNac != null ? f1(f.tasaNac) : '—'}</td></tr>`;
-    }).join('');
+    /* Columnas: la llave sirve para ordenar. `abs` (la de entrada) es el cambio más reciente sin signo. */
+    const md = f => conMes ? M.porDelito[f.id] : null, reciente = f => conMes ? (md(f)?.cCambio ?? null) : f.cambio;
+    const COLS = [['vp', String(S.ult - 1), f => f.vp, f => N(f.vp)], ['v', String(S.ult), f => f.v, f => N(f.v)], ['cambio', 'Cambio', f => f.cambio, f => flecha(f.cambio)]]
+      .concat(conMes ? [['ytd', `${M.rango.replace('y ', 'a ')} ${M.anioYtd}`, f => md(f)?.cYtd ?? null, f => md(f) ? N(md(f).cYtd) : '—'], ['var', `vs. ${M.anioYtd - 1}`, f => md(f)?.cCambio ?? null, f => md(f) ? flecha(md(f).cCambio) : '—']]
+        : [['vn', par ? `${par.etiqueta} ${par.anio}` : '', f => f.vn ?? null, f => f.vn != null ? N(f.vn) : '—']])
+      .concat([['tasa', 'Por 100.000 hab.', f => f.tasa, f => f.tasa != null ? f1(f.tasa) : '—'], ['pais', 'País', f => f.tasaNac, f => f.tasaNac != null ? f1(f.tasaNac) : '—']]);
+    const col = COLS.find(c => c[0] === ORDEN.col), val = ORDEN.col === 'abs' ? f => { const x = reciente(f); return x == null ? null : Math.abs(x); } : col[2];
+    /* Sin dato, al final, se ordene como se ordene. */
+    const orden = [...S.filas].sort((a, b) => { const x = val(a), y = val(b); return x == null ? (y == null ? 0 : 1) : y == null ? -1 : (x - y) * ORDEN.dir; });
+    const ver = TODA ? orden : orden.slice(0, PRIMERAS);
+    if (!ver.some(f => f.id === DELITO)) { const f = orden.find(x => x.id === DELITO); if (f) ver.push(f); }   /* el delito de las gráficas siempre se ve */
+    $('teOrden').innerHTML = (ORDEN.col === 'abs' ? `Los delitos que más cambiaron${conMes ? `, de ${esc(M.rango.replace('y ', 'a '))} de ${M.anioYtd} frente a ${M.anioYtd - 1}` : `, de ${S.ult - 1} a ${S.ult}`}.` : `Ordenados por <b>${esc(col[1])}</b>, de ${ORDEN.dir < 0 ? 'mayor a menor' : 'menor a mayor'}.`) + ' Toca el título de una columna para ordenar por ella.';
+    $('teTablaCab').innerHTML = `<th>Delito${r.nivel === 'localidad' ? ` · ${esc(I.nomMun)} entera` : ''}</th>` + COLS.map(c => `<th class="num"${c[0] === ORDEN.col ? ` aria-sort="${ORDEN.dir < 0 ? 'descending' : 'ascending'}"` : ''}><button type="button" data-ord="${c[0]}" title="Ordenar por ${esc(c[1])}">${esc(c[1])}</button></th>`).join('');
+    $('teTabla').innerHTML = ver.map(f => `<tr data-id="${f.id}" class="${f.id === DELITO ? 'sel' : ''}"><td>${esc(f.label)}${f.parcial ? ' <small>· sin tendencia</small>' : ''}</td>` + COLS.map(c => `<td class="num">${c[3](f)}</td>`).join('') + '</tr>').join('');
     $('teTabla').querySelectorAll('tr').forEach(tr => tr.onclick = () => { DELITO = tr.dataset.id; pintarSeguridad(); MAPA?.delito(DELITO); });
+    $('teTablaCab').querySelectorAll('button').forEach(b => b.onclick = () => { const k = b.dataset.ord; ORDEN = { col: k, dir: ORDEN.col === k ? -ORDEN.dir : -1 }; pintarSeguridad(); $('teTablaCab').querySelector(`[data-ord="${k}"]`)?.focus(); });
+    $('teVerMas').hidden = orden.length <= PRIMERAS; $('teVerMas').textContent = TODA ? `Ver solo los primeros ${PRIMERAS}` : `Ver los ${orden.length} delitos`;
+    $('teVerMas').onclick = () => { TODA = !TODA; pintarSeguridad(); };
     const fila = S.filas.find(f => f.id === DELITO) || S.filas[0];
     const anios = I.meta.anios;
     $('teAnualTit').textContent = `${fila.label} · ${r.nivel === 'localidad' ? I.nomMun : ent}, año a año`;

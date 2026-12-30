@@ -169,6 +169,14 @@ function showScreen(id) {
   else clearTimeout(historicalGreetingTimer);
   if (id === 'new') aplicarGateNuevo();
   if (id !== 'intro') clearTimeout(partidaTimer);
+  /* El tablero abierto queda escrito en la dirección (?abrir=1): al volver con el
+     botón atrás desde un panel el navegador recarga ESTA dirección, y sin eso
+     caía en la portada, que parecía haber sacado a la persona de Candidato 360. */
+  try {
+    const u = new URL(location.href), ya = u.searchParams.get('abrir') === '1';
+    if (id === 'crm' && !ya) { u.searchParams.set('abrir', '1'); history.replaceState(history.state, '', u); }
+    else if (id !== 'crm' && ya) { u.searchParams.delete('abrir'); history.replaceState(history.state, '', u); }
+  } catch {}
 }
 /* Presentación secuencial; los pasos siguientes conservan su estado. */
 function avanzarIntro() {
@@ -4919,7 +4927,8 @@ async function pintarTerritorio(conHistorial) {
   try {
     const v = { campana: Object.assign({}, CAMPANA_ACTUAL || {}) };
     if (conHistorial && crmCandidate) v.candidato = { corp: crmCandidate.corp, slugs: (crmCandidate.history?.length ? crmCandidate.history : [crmCandidate]).map(c => c.slug).filter(Boolean) };
-    const R = window.C360Territorio.resumen(await window.C360Territorio.leer(v));
+    const inf = await window.C360Territorio.leer(v), R = window.C360Territorio.resumen(inf);
+    pintarTerritorioCifras(inf);
     $('crmTerrTitulo').textContent = R.titulo;
     $('crmTerrCopy').textContent = R.copy + (R.nota ? ` ${R.nota}` : '');
     $('crmTerrDato').textContent = R.dato; $('crmTerrSub').textContent = R.sub;
@@ -4927,7 +4936,27 @@ async function pintarTerritorio(conHistorial) {
     $('crmTerrTitulo').textContent = 'Todavía no leemos los datos de este territorio.';
     $('crmTerrCopy').textContent = 'Sin el municipio o el departamento de la campaña no hay a qué territorio pedirle los datos. Ajusta el territorio en la ruta y vuelve a abrir el CRM.';
     $('crmTerrDato').textContent = '—'; $('crmTerrSub').textContent = 'sin territorio';
+    $('crmTerrCifras').innerHTML = ''; $('crmTerrBarras').innerHTML = '';
   }
+}
+/* La tarjeta comparte fila con la de contendientes, que es alta: en vez de un
+   hueco en blanco lleva tres cifras (una por fuente, sin repetir la del pie) y
+   los delitos más denunciados. Las barras ocupan SOLO el alto que sobre: la
+   caja no empuja la fila (flex 1 1 0), y aquí se muestran las que caben enteras. */
+function pintarTerritorioCifras(I) {
+  const T = window.C360Territorio, S = I.seg, E = I.emp, Ed = I.edu, c = [];
+  const peso = S?.mes?.peso?.hurto_personas, hp = S?.filas?.find(f => f.id === 'hurto_personas') || S?.filas?.[0];
+  const pu = S?.puestos, puId = pu?.por?.hurto_personas ? 'hurto_personas' : null;
+  if (peso && I.com) c.push([`${T.f1(peso.w26 * 100)}%`, `de los hurtos a personas de ${I.nomMun} caen en ${I.lugar}`, 'Policía']);
+  else if (hp) c.push([T.N(hp.v), `${hp.label.toLowerCase()} en ${S.ult}`, 'Policía']);
+  if (puId && pu.base !== 'anio') c.push([`N.º ${pu.por[puId].p}`, `de ${pu.de} en hurto a personas, dentro de ${pu.ambito}`, 'Policía']);
+  if (E?.inf != null) c.push([`${T.f1(E.inf)}%`, `de quienes trabajan en ${E.nombre} son informales`, 'DANE']);
+  if (Ed?.desUlt != null) c.push([`${T.f1(Ed.desUlt)}%`, `de deserción escolar en ${Ed.anio}`, 'Ministerio de Educación']);
+  $('crmTerrCifras').innerHTML = c.slice(0, 3).map(([n, t, f]) => `<div><b>${escHtml(n)}</b><span>${escHtml(t)}</span><small>${escHtml(f)}</small></div>`).join('');
+  const F = (S?.filas || []).filter(f => f.v > 0).slice(0, 8), max = Math.max(1, ...F.map(f => f.v)), caja = $('crmTerrBarras');
+  caja.innerHTML = F.length ? `<h4>Lo más denunciado en ${escHtml(I.r.nivel === 'departamento' ? I.nomDep : I.nomMun)} en ${S.ult}</h4>` + F.map(f => `<div class="terr-barra"><span>${escHtml(f.label)}</span><i><b style="width:${Math.max(2, f.v / max * 100).toFixed(1)}%"></b></i><em>${T.N(f.v)}</em></div>`).join('') : '';
+  const caber = () => { const filas = [...caja.querySelectorAll('.terr-barra')], h4 = caja.querySelector('h4'); if (!h4) return; const libre = caja.clientHeight - h4.offsetHeight - 14, n = Math.max(0, Math.min(filas.length, Math.floor(libre / 30))); filas.forEach((f, i) => { f.hidden = i >= n; }); h4.hidden = n < 3; if (n < 3) filas.forEach(f => { f.hidden = true; }); };
+  caja._obs?.disconnect(); if (window.ResizeObserver) { caja._obs = new ResizeObserver(caber); caja._obs.observe(caja); } caber();
 }
 async function pintarPerfil() {
   const card = $('crmPerfil'); if (!card) return;

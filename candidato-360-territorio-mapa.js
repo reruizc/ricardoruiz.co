@@ -25,6 +25,7 @@
   const S3 = 'https://elecciones-2026.s3.us-east-1.amazonaws.com/ricardoruiz.co/congreso-2026/output';
   const T = global.C360Territorio, { N, f1, fP, MESES } = T;
   const BASE_MIN = 10;   /* con menos casos un cambio no dice nada */
+  const PRIMERAS = 5;    /* filas de la lista antes de «Ver los N» */
   const RAMPA = ['#dfe6fb', '#b3c2f3', '#7f97ea', '#4a68dd', '#1b3fd0'];
   const VACIO = '#efe3dc';
   /* Baja (verde) → parejo → sube (rojo). Cortes fijos: se comparan delitos. */
@@ -117,7 +118,7 @@
     const enCiudad = I.r.nivel !== 'departamento' && !!I.seg?.mes;
     /* `del` es el delito pedido (el de la tabla); `dv`, el que de verdad se pinta. */
     let A = null, del = delito || 'hurto_personas', dv = del, pinta = enCiudad ? 'b' : 'tasa', sel = null, todos = false, tok = 0, armado = false;
-    let mapa = null, capa = null, borde = null, bounds = null, pintado = '', ids = new Map(), V = { por: {}, color: () => VACIO, local: false };
+    let mapa = null, capa = null, borde = null, previa = null, bounds = null, pintado = '', ids = new Map(), V = { por: {}, color: () => VACIO, local: false };
     const uid = id => caja.querySelector(`#${id}`);
     caja.innerHTML = `<span class="panel-num">02 · En el mapa · Policía Nacional</span><h3 id="tmTit">Dónde se denuncia.</h3><p id="tmCopy">Leyendo el mapa…</p>
       <div class="tm-ctl"><label for="tmDel">Delito</label><select id="tmDel"></select></div>
@@ -200,10 +201,10 @@
       uid('tmLey').innerHTML = esCambio ? DIV.map(([, c, x]) => `<i style="background:${c}"></i><span>${x}</span>`).join('')
         : vals.length ? `<span>${fmt(Math.min(...vals))}</span>${RAMPA.map(c => `<i style="background:${c}"></i>`).join('')}<span>${fmt(Math.max(...vals))}</span>` : '<span>Sin casos ubicados.</span>';
       /* La lista: lo que más pesa primero. */
-      const R = visibles.filter(z => z.v != null && (esCambio || z.v > 0)).sort((p, q) => q.v - p.v), max = Math.max(1e-9, ...R.map(z => Math.abs(z.v))), ver = todos ? R : R.slice(0, 12);
+      const R = visibles.filter(z => z.v != null && (esCambio || z.v > 0)).sort((p, q) => q.v - p.v), max = Math.max(1e-9, ...R.map(z => Math.abs(z.v))), ver = todos ? R : R.slice(0, PRIMERAS);
       uid('tmListaTit').textContent = `${us[0].toUpperCase() + us.slice(1)} de ${lugar}, ${esCambio ? 'de lo que más sube a lo que más baja' : 'de más a menos'}`;
       uid('tmLista').innerHTML = ver.map(z => `<li><button type="button" data-id="${z.id}" class="${z.id === sel ? 'sel' : ''}"><span>${esc(z.n)}${A.nivel === 'barrio' && !local ? ` <small>${esc(A.nombreCom(z.com))}</small>` : ''}</span><i><b style="width:${Math.max(2, Math.abs(z.v) / max * 100).toFixed(1)}%;background:${esCambio ? divC(z.v) : '#1b3fd0'}"></b></i><em>${fmt(z.v)}</em></button></li>`).join('') || '<li>Sin casos en este periodo.</li>';
-      uid('tmLista').classList.toggle('todas', todos); uid('tmMas').hidden = R.length <= 12; uid('tmMas').textContent = todos ? 'Ver solo los primeros 12' : `Ver los ${N(R.length)}`;
+      uid('tmLista').classList.toggle('todas', todos); uid('tmMas').hidden = R.length <= PRIMERAS; uid('tmMas').textContent = todos ? `Ver solo los primeros ${PRIMERAS}` : `Ver los ${N(R.length)}`;
       ficha(L);
       if (foco) caja.querySelector(foco)?.focus({ preventScroll: true });
       /* Lo que el mapa no alcanza a ubicar: sin barrio asignado, o con un barrio
@@ -234,9 +235,21 @@
           else {
             const gc = await geo(A.cm.geo.com, A.cm.rot);
             if (A.nivel === 'comuna') { g = gc; idDe = (f, i) => String(A.cm.com_feat[i]); }
-            else { g = await geo(A.cm.geo.bar, A.cm.rot); idDe = (f, i) => String(i); }
             if (A.com) limite = { ...gc, features: gc.features.filter((_, i) => String(A.cm.com_feat[i]) === String(A.com)) };
+            if (A.nivel === 'barrio') {
+              /* Los barrios de Bogotá pesan: mientras llegan se ve la ciudad por
+                 localidades, ya encuadrada, y no un recuadro vacío. */
+              if (t === tok && !previa) {
+                if (capa) { capa.remove(); capa = null; } if (borde) { borde.remove(); borde = null; }
+                previa = Lf.geoJSON(gc, { interactive: false, style: { color: '#fff', weight: .9, fillColor: VACIO, fillOpacity: .95 } }).addTo(mapa);
+                if (limite) borde = Lf.geoJSON(limite, { interactive: false, style: { color: '#0d1017', weight: 2.2, fill: false } }).addTo(mapa);
+                bounds = marco(V.local && borde ? borde.getBounds() : previa.getBounds(), previa, f => String(A.cm.com_feat[gc.features.indexOf(f)]));
+                pintado = ''; encuadrar();
+              }
+              g = await geo(A.cm.geo.bar, A.cm.rot); idDe = (f, i) => String(i);
+            }
           }
+          if (previa && (t !== tok || g)) { previa.remove(); previa = null; }
           if (t !== tok) return;
           if (capa) capa.remove(); if (borde) { borde.remove(); borde = null; }
           ids = new Map(g.features.map((f, i) => [f, idDe(f, i)]));
@@ -246,20 +259,22 @@
           } }).addTo(mapa);
           if (limite) borde = Lf.geoJSON(limite, { interactive: false, style: { color: '#0d1017', weight: 2.2, fill: false } }).addTo(mapa);
           pintado = llave;
-          bounds = V.local && borde ? borde.getBounds() : capa.getBounds();
-          /* Sumapaz y los corregimientos dejarían la ciudad diminuta. */
-          if (!V.local && A.tipo === 'ciudad') {
-            const v = A.cm.ventana, e = A.cm.encuadre;
-            if (v) bounds = Lf.latLngBounds([v[0], v[2]], [v[1], v[3]]);
-            else if (A.cm.rot) bounds = Lf.latLngBounds(BOG_URBANA);
-            else if (Array.isArray(e)) { const b = Lf.latLngBounds([]); capa.eachLayer(l => { const id = ids.get(l.feature), c = A.nivel === 'comuna' ? id : V.por[id]?.com; if (c && e.map(Number).includes(Number(c))) b.extend(l.getBounds()); }); if (b.isValid()) bounds = b; }
-          }
+          bounds = marco(V.local && borde ? borde.getBounds() : capa.getBounds(), capa, f => { const id = ids.get(f); return A.nivel === 'comuna' ? id : V.por[id]?.com; });
           setTimeout(encuadrar, 0);
         } else capa.setStyle(estilo);
         M.classList.remove('cargando');
         /* El borde del municipio propio y el de la zona elegida, por encima de sus vecinos. */
         [A.propio, sel].forEach(x => x && capa.eachLayer(l => { if (ids.get(l.feature) === x) l.bringToFront(); }));
       } catch (e) { if (t === tok) { M.classList.remove('cargando'); uid('tmMapaSub').textContent = 'No pudimos cargar el mapa. La lista y la ficha sí están al día.'; console.warn('[territorio] mapa', e); } }
+    }
+    /* El encuadre de una ciudad: Sumapaz y los corregimientos la dejarían diminuta. */
+    function marco(base, lay, comDe) {
+      if (V.local || A.tipo !== 'ciudad') return base;
+      const v = A.cm.ventana, e = A.cm.encuadre;
+      if (v) return Lf.latLngBounds([v[0], v[2]], [v[1], v[3]]);
+      if (A.cm.rot) return Lf.latLngBounds(BOG_URBANA);
+      if (Array.isArray(e)) { const b = Lf.latLngBounds([]); lay.eachLayer(l => { const c = comDe(l.feature); if (c && e.map(Number).includes(Number(c))) b.extend(l.getBounds()); }); if (b.isValid()) return b; }
+      return base;
     }
     function encuadrar() {
       if (!mapa || !bounds?.isValid()) return;
@@ -288,6 +303,8 @@
     const listo = (async () => {
       A = enCiudad ? await ambitoCiudad(I.munDane, I, I.com) : await ambitoDepto(I.depDane, I, I.r.nivel === 'departamento' ? null : I.munDane);
       caja.classList.remove('hidden');
+      /* Quien abre por barrio (JAL) va a necesitar ese dibujo: se pide ya, mientras lee lo de arriba. */
+      if (A.tipo === 'ciudad' && A.nivel === 'barrio') setTimeout(() => { geo(A.cm.geo.com, A.cm.rot).catch(() => {}); geo(A.cm.geo.bar, A.cm.rot).catch(() => {}); }, 1200);
       /* El mapa de barrios de Bogotá pesa: se baja cuando la persona llega a él. */
       if (global.IntersectionObserver) await new Promise(ok => { const o = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { o.disconnect(); ok(); } }, { rootMargin: '900px' }); o.observe(caja); });
       armado = true;

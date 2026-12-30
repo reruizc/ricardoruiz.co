@@ -206,6 +206,12 @@
     return filas.sort((a, b) => (Math.abs(b.rel - a.rel) > 1e-9 ? b.rel - a.rel : peso_(b.id) - peso_(a.id)));
   }
 
+  /* «Prioridad 1,06 × la ciudad» no se entendía: se dice contra 100. */
+  function prioridadTxt(x) {
+    const n = Math.round(x * 100);
+    return n >= 97 && n <= 103 ? 'Prioridad: como un barrio promedio de la ciudad' : `Prioridad: visitarlo rinde ${n} por cada 100 de un barrio promedio (${n > 100 ? 'más' : 'menos'} que el promedio)`;
+  }
+
   /* ── 5. Prioridad por barrio y por unidad ─────────────────────────────── */
   function prioridades(L, rel, visitas) {
     const corte = L.cortes?.[0], R = Object.fromEntries(rel.map(r => [r.id, r.rel]));
@@ -309,7 +315,7 @@
         const code = L.codeDe(f.properties || {}), b = pr.barrios[code];
         const nom = b?.nombre || L.nombreGeo(f.properties || {});
         lay.bindTooltip(b
-          ? `<b>${esc(titulo(nom))}</b>${b.unidad ? ` · ${esc(titulo(b.unidad))}` : ''}<br>Prioridad ${b.indice.toFixed(2).replace('.', ',')} × la ciudad<br>Pesa «${esc(L.nombreDe(b.top))}»<br>${b.visita ? `Visitado hace ${diasDesde(b.visita.fecha)} días · toca para quitar` : 'Toca si ya lo visitaste'}`
+          ? `<b>${esc(titulo(nom))}</b>${b.unidad ? ` · ${esc(titulo(b.unidad))}` : ''}<br>${prioridadTxt(b.indice)}<br>Pesa «${esc(L.nombreDe(b.top))}»<br>${b.visita ? `Visitado hace ${diasDesde(b.visita.fecha)} días · toca para quitar` : 'Toca si ya lo visitaste'}`
           : esc(titulo(nom)), { sticky: true, className: 'ciclo-tip' });
         if (b) lay.on('click', () => alTocar(code, nom));
       },

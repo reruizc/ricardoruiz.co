@@ -117,7 +117,7 @@
       return { id: dl.id, label: dl.label, serie: y, v, vp, vn, cambio: parcial || nuevo || vp < 20 ? null : pct(v, vp), parcial, tasa, tasaNac, razon: tasa && tasaNac ? tasa / tasaNac : null };
     }).filter(f => f.v > 0 || f.vp > 0).sort((a, b) => b.v - a.v);
     /* Mes a mes: la ciudad entera o, en JAL, la localidad dentro de ella. */
-    let mes = null;
+    let mes = null, puestos = null;
     if (D.cm) {
       const cm = D.cm;
       /* El último mes de cada entrega llega a medio llenar (las denuncias entran
@@ -155,9 +155,25 @@
       const [aH, mH] = meses[hasta].split('-').map(Number);
       /* Lo que la Policía sí ubica en alguna unidad, mes a mes: el denominador del peso. */
       const ubicadoMes = D.com ? Object.fromEntries((cm.delitos || []).map(id => [id, meses.map((_, i) => Object.values(cm.comunas || {}).reduce((s, u) => s + ((u[id] || [])[i] || 0), 0))])) : null;
+      /* El puesto de la localidad entre las de su ciudad, con lo que la Policía
+         ubica en el mismo tramo del año. 1 = la que más tiene; los empates comparten puesto. */
+      if (D.com) {
+        const ks = Object.keys(cm.comunas || {}), val = (k, id) => suma((cm.comunas[k]?.[id] || []).slice(iA, hasta + 1));
+        puestos = { unidad: cm.tipo, de: ks.length, ambito: cm.n, base: 'ubicado', por: Object.fromEntries((cm.delitos || []).map(id => { const mio = val(D.com, id); return [id, mio > 0 ? { p: 1 + ks.filter(k => val(k, id) > mio).length, v: mio } : null]; })) };
+      }
       mes = { meses, porDelito, sesgo, peso, barrios, ubicadoMes, hastaTxt: `${MESES[mH - 1]} de ${aH}`, rango: `enero y ${MESES[mH - 1]}`, anioYtd: aH, nombreUnidad: D.com ? (cm.com_nom?.[D.com] || r.locNombre) : cm.n, tipo: cm.tipo };
     }
-    return { ult, filas, poblacion, mes, parcial: meta.anio_parcial, nombre: ent.n };
+    /* Sin localidad: el municipio entre los de su departamento (casos del último
+       año completo) o el departamento entre los del país (tasa, que es lo comparable). */
+    if (!puestos && r.nivel !== 'departamento') {
+      const pares = Object.values(D.muns.muns).filter(m => m.dp === D.depDane);
+      puestos = { unidad: 'municipio', de: pares.length, ambito: D.deptos.deptos[D.depDane]?.n || r.depNombre, base: 'anio', por: Object.fromEntries(filas.map(f => [f.id, f.v > 0 ? { p: 1 + pares.filter(m => (m.d?.[f.id]?.y?.[iC] || 0) > f.v).length, v: f.v } : null])) };
+    } else if (!puestos) {
+      const ks = Object.keys(D.deptos.deptos), tasaDe = (k, id) => { const p = pob.deptos?.[k]?.p?.[pa]; return p ? (D.deptos.deptos[k].d?.[id]?.y?.[iC] || 0) / p * 1e5 : 0; };
+      puestos = { unidad: 'departamento', de: ks.length, ambito: 'el país', base: 'tasa', por: Object.fromEntries(filas.map(f => [f.id, f.tasa ? { p: 1 + ks.filter(k => tasaDe(k, f.id) > f.tasa).length, v: f.tasa } : null])) };
+    }
+    if (puestos && puestos.de < 3) puestos = null;   /* Bogotá es el único municipio de su «departamento» */
+    return { ult, filas, poblacion, mes, puestos, parcial: meta.anio_parcial, nombre: ent.n };
   }
 
   /* ── 4. Empleo ─────────────────────────────────────────────────────── */
@@ -205,6 +221,18 @@
   /* Los nombres de pantalla salen de la Policía y el DANE («Medellín»,
      «Huila»), no de la Registraduría («MEDELLIN», «HUILA»). */
   function lugarTxt(I) { const r = I.r; return r.nivel === 'localidad' && r.locNombre ? r.locNombre : (r.nivel === 'departamento' ? I.nomDep : I.nomMun); }
+  /* «Teusaquillo es la localidad número 5 de 20 de Bogotá con más…» */
+  function puestoFrase(I, id) {
+    const S = I.seg, P = S?.puestos, x = P?.por?.[id], f = S?.filas.find(y => y.id === id); if (!x || !f) return '';
+    const L = lugarTxt(I), que = id === 'homicidios' ? 'homicidios' : `casos de ${f.label.toLowerCase()}`, una = /^(municipio|departamento)$/.test(P.unidad) ? 'el' : 'la';
+    const arriba = x.p <= P.de / 2, pl = { localidad: 'las localidades', comuna: 'las comunas', UCG: 'las UCG', municipio: 'los municipios', departamento: 'los departamentos' }[P.unidad] || `las ${P.unidad}s`;
+    const donde = P.base === 'tasa' ? 'del país' : `de ${P.ambito}`, cosa = id === 'homicidios' ? 'homicidios' : f.label.toLowerCase();
+    const cuando = P.base === 'ubicado' ? `entre lo que la Policía ubica de ${S.mes.rango.replace('y ', 'a ')} de ${S.mes.anioYtd}` : `en ${S.ult}`;
+    /* En la mitad de arriba se dice «número 2 con más»; abajo, el puesto a secas: «número 27 con más» confunde. */
+    if (!arriba) return `${L} ocupa el puesto ${x.p} de ${P.de} entre ${pl} ${donde} por ${P.base === 'tasa' ? `tasa de ${cosa}` : cosa} (el 1 es donde más hay), ${cuando}.`;
+    if (P.base === 'tasa') return `${L} es el departamento número ${x.p} de ${P.de} del país con la tasa más alta de ${cosa} en ${S.ult}.`;
+    return `${L} es ${una} ${P.unidad} número ${x.p} de ${P.de} ${donde} con más ${que}, ${P.base === 'ubicado' ? `${cuando}` : `en ${S.ult}`}.`;
+  }
   function frases(I) {
     const out = [], L = lugarTxt(I), S = I.seg, E = I.emp, Ed = I.edu, M = I.nomMun;
     if (S?.mes && I.com) {
@@ -213,6 +241,8 @@
       if (S.mes.barrios[0]) out.push(`El barrio con más delitos denunciados de ${L} en ${S.ult} fue ${S.mes.barrios[0].n} (${N(S.mes.barrios[0].y25)} hechos).`);
       void pd;
     }
+    /* El puesto entre sus pares: homicidios si hay con qué, si no el hurto a personas. */
+    { const P = S?.puestos?.por || {}, id = P.homicidios && (S.puestos.base === 'tasa' || P.homicidios.v >= 5) ? 'homicidios' : 'hurto_personas', t = puestoFrase(I, id); if (t) out.splice(Math.min(1, out.length), 0, t); }
     if (S?.filas?.length) {
       const top = S.filas.find(f => f.cambio !== null && f.v >= 50);
       if (top) out.push(`${I.r.nivel === 'localidad' ? `En ${M}` : `En ${L}`} se denunciaron ${N(top.v)} casos de ${top.label.toLowerCase()} en ${S.ult}, ${fP(top.cambio)} ${top.cambio >= 0 ? 'más' : 'menos'} que en ${S.ult - 1}.`);
@@ -259,5 +289,5 @@
     };
   }
 
-  global.C360Territorio = { leer, resumen, resolver, MESES, f1, N, fP, PONAL };
+  global.C360Territorio = { leer, resumen, resolver, puestoFrase, MESES, f1, N, fP, PONAL };
 })(window);

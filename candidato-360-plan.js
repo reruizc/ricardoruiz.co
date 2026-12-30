@@ -130,7 +130,7 @@
 
   function portada() {
     const caja = $('crmPlan'), crm = $('crm'); if (!caja || !crm) return;
-    estilos(); FASE = null;
+    estilos(); FASE = null; guardarFase('');
     crm.classList.add('plan-portada'); crm.classList.remove('plan-fase', 'plan-cerrada');
     limpiarFiltro();
     const nombre = nombreCorto();
@@ -177,7 +177,7 @@
   function abrir(id) {
     const f = FASES.find(x => x.id === id); if (!f) return;
     const caja = $('crmPlan'), crm = $('crm'); if (!caja || !crm) return;
-    estilos(); FASE = id;
+    estilos(); FASE = id; guardarFase(id);
     crm.classList.remove('plan-portada'); crm.classList.add('plan-fase'); crm.classList.toggle('plan-cerrada', !f.activa);
     limpiarFiltro();
     Object.entries(PIEZAS).forEach(([k, p]) => { if (!f.modulos.includes(k)) p()?.classList.add('plan-fuera'); });
@@ -191,7 +191,18 @@
     setTimeout(() => { window.dispatchEvent(new Event('resize')); window.reencuadrarMapas?.(); }, 0);
   }
 
-  function mostrar() { portada(); }
+  /* La etapa abierta se recuerda en la pestaña: al volver de un panel (botón
+     atrás del navegador o «Tablero», los dos llegan con ?abrir=1) se reabre
+     esa etapa y no la portada de las cinco, que obligaba a buscarla otra vez. */
+  const FASE_KEY = 'c360-fase-abierta';
+  function guardarFase(id) { try { id ? sessionStorage.setItem(FASE_KEY, id) : sessionStorage.removeItem(FASE_KEY); } catch {} }
+  let restaurada = false;
+  function mostrar() {
+    let f = ''; try { f = sessionStorage.getItem(FASE_KEY) || ''; } catch {}
+    const vuelve = !restaurada && new URLSearchParams(location.search).get('abrir') === '1' && FASES.some(x => x.id === f);
+    restaurada = true;
+    if (vuelve) abrir(f); else portada();
+  }
 
   global.C360Plan = { mostrar, abrir, portada, FASES, get fase() { return FASE; } };
 })(window);
