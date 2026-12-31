@@ -58,12 +58,6 @@
   ];
 
   let FASE = null;
-  const AVISO_KEY = 'c360-plan-etapas-vistas';
-  /* Ilustraciones de las fases: pictogramas planos y serios (figuras tipo
-     señalética), generados en Canva el 22-oct-2026. Reemplazaron a las
-     isométricas estilo Monument Valley, que no gustaron. */
-  const IMG = id => `assets/candidato-360/fases/${id}.webp?v=20261022`;
-
   function estilos() {
     if ($('c360PlanCss')) return;
     const s = document.createElement('style'); s.id = 'c360PlanCss';
@@ -75,6 +69,12 @@
 #crm.plan-fase .plan-fuera{display:none!important}
 #crm.plan-fase.plan-cerrada .crm-grid>*:not(.plan-fuera),#crm.plan-fase.plan-cerrada>.panel,#crm.plan-fase.plan-cerrada>article.panel,#crm.plan-fase.plan-cerrada>.estr-vista,#crm.plan-fase.plan-cerrada>.crm-cabecera,#crm.plan-fase.plan-cerrada>.dash-head{opacity:.45;filter:grayscale(1);pointer-events:none;user-select:none}
 #crm.plan-fase.plan-cerrada .plan-intro{border-style:dashed}
+.plan-aviso{display:flex;gap:12px;align-items:center;margin:-10px 0 22px;padding:12px 16px;background:var(--cream);border:1px dashed var(--line);border-left:3px solid var(--coral);font-size:14px;color:var(--ink)}
+.plan-aviso b{color:var(--coral)}.plan-aviso span{color:var(--muted)}
+#crm.plan-fase .crm-grid>#crmEstrategia{order:-5}
+.plan-hola{margin:8px 0 26px}.plan-hola h2{font-size:clamp(36px,5vw,62px);line-height:.98;margin:6px 0 10px}.plan-hola p{color:var(--muted);max-width:640px;margin:0;font-size:17px}.plan-hola .plan-por-que{max-width:920px;margin-top:16px;font-size:17.5px;line-height:1.6;color:var(--ink);border-left:3px solid var(--green);padding-left:14px}
+.plan-hola{margin:8px 0 22px}
+.plan-intro{border-style:dashed}
 .plan-aviso{display:flex;gap:12px;align-items:center;margin:-10px 0 22px;padding:12px 16px;background:var(--cream);border:1px dashed var(--line);border-left:3px solid var(--coral);font-size:14px;color:var(--ink)}
 .plan-aviso b{color:var(--coral)}.plan-aviso span{color:var(--muted)}
 #crm.plan-fase .crm-grid>#crmEstrategia{order:-5}
@@ -98,76 +98,89 @@
 .plan-card .plan-num{font:500 12.5px var(--mono);color:var(--green);letter-spacing:.1em}.plan-card.cerrada .plan-num{color:var(--muted)}
 .plan-card h3{font-size:22px;margin:0}.plan-card p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}
 .plan-card .plan-cuando{font:500 13px/1.45 var(--mono);color:var(--green)}
-.plan-card .plan-trae{margin-top:auto;font-size:12.5px;color:var(--muted)}.plan-card .plan-trae b{color:var(--ink)}
-.plan-card.activa{cursor:pointer;transition:.2s}.plan-card.activa:hover,.plan-card.activa:focus{border-color:var(--green);transform:translateY(-3px);outline:none}
-.plan-card.activa .plan-ir{font:700 13px var(--sans);color:var(--green)}
-.plan-card.cerrada{background:transparent;border-style:dashed;opacity:.8;cursor:pointer;transition:.2s}.plan-card.cerrada:hover,.plan-card.cerrada:focus{opacity:1;border-color:var(--muted);transform:translateY(-3px);outline:none}.plan-card.cerrada .plan-ir{font:700 13px var(--sans);color:var(--muted)}.plan-card.cerrada .plan-cuando{color:var(--muted)}
-.plan-card .plan-sello{position:absolute;top:16px;right:16px;font:500 13px var(--mono);padding:3px 7px;border:1px solid currentColor}
-.plan-card.activa .plan-sello{color:var(--green)}.plan-card.cerrada .plan-sello{color:var(--muted)}
-.plan-card{overflow:hidden}.plan-card .plan-img{display:block;width:calc(100% + 36px);max-width:none;margin:-20px -18px 4px;height:auto;aspect-ratio:3/2;object-fit:cover;background:#f3ebe0}
-.plan-card.cerrada .plan-img{filter:saturate(.75)}.plan-card .plan-sello{background:rgba(255,253,248,.92)}
-.plan-intro{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:24px;align-items:center;margin:0 0 24px;padding:18px;background:var(--cream);border:1px solid var(--line)}
-.plan-intro img{width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;display:block}.plan-intro h2{font-size:clamp(28px,3.4vw,42px);margin:6px 0 10px;line-height:1}.plan-intro p{margin:0;color:var(--muted);font-size:16px;max-width:760px}
-@media(max-width:700px){.plan-intro{grid-template-columns:1fr}}
-.plan-card .plan-trae{display:flex;flex-direction:column;align-items:stretch;gap:10px;font-size:13.5px}
-.plan-card .plan-ir{display:flex;align-items:center;justify-content:center;min-height:46px;padding:12px 16px;font:700 13px var(--sans)!important;}
-.plan-card.activa .plan-ir{background:var(--ink);border:1px solid var(--ink);color:#fff!important;transition:background .2s}
-.plan-card.activa:hover .plan-ir,.plan-card.activa:focus .plan-ir{background:var(--green);border-color:var(--green)}
-.plan-card.cerrada .plan-ir{border:1px solid var(--muted);background:transparent;color:var(--muted)!important}
-.plan-card.cerrada:hover .plan-ir,.plan-card.cerrada:focus .plan-ir{border-color:var(--ink);color:var(--ink)!important}
-@media(max-width:1100px){.plan-fases{grid-template-columns:repeat(3,1fr)}}
-@media(max-width:700px){.plan-fases{grid-template-columns:1fr}.plan-card{min-height:0}}`;
+`;
     document.head.appendChild(s);
   }
 
-  /* #crmName ya trae el primer nombre y el primer apellido (nombreCorto en
-     candidato-360.js): el saludo los usa los dos, «¡Hola, Ricardo Ruiz!». */
-  function nombreCorto() {
-    const n = ($('crmName')?.textContent || '').trim();
-    if (!n || /^candidatura$/i.test(n)) return '';
-    return n.toLowerCase().replace(/(^|[\s-])([a-záéíóúñü])/g, (m, a, c) => a + c.toUpperCase()).replace(/\b(De|Del|La|Las|Los|Y)\b/g, w => w.toLowerCase());
+  function dibujar(canvas) {
+    const ctx=canvas.getContext('2d'), reduce=matchMedia('(prefers-reduced-motion: reduce)')
+    const iconos=[
+      'M200 380 Q65 238 65 153 A135 135 0 1 1 335 153 Q335 238 200 380Z M254 153 A54 54 0 1 1 146 153 A54 54 0 1 1 254 153',
+      'M45 143 H132 L296 54 V296 L132 207 H45 Z M132 146 V205 M94 213 L124 334 H185 L150 228 M347 105 Q396 175 347 245',
+      'M22 204 L200 48 L378 204 M69 175 V347 H331 V175 M156 347 V222 H244 V347',
+      'M72 363 V36 M80 59 C180 -2 218 139 342 66 V237 C221 311 187 170 80 230',
+      'M52 200 H348 V354 H52 Z M52 200 L99 142 H122 M348 200 L302 142 H276 M137 157 L94 73 L238 15 L294 157 M121 162 H283 M162 90 L194 113 L225 62'
+    ]
+    const points=iconos.map(path=>{
+      const off=document.createElement('canvas');off.width=off.height=400
+      const k=off.getContext('2d');k.lineWidth=27;k.lineJoin=k.lineCap='round';k.stroke(new Path2D(path))
+      const img=k.getImageData(0,0,400,400).data, list=[]
+      for(let y=4;y<400;y+=8)for(let x=4;x<400;x+=8)if(img[(400*y+x)*4+3])list.push([x,y])
+      return list
+    })
+    let frame,actual=[]
+    return index=>{
+      cancelAnimationFrame(frame)
+      const to=points[index],from=actual,start=performance.now()
+      function render(now){
+        if(!canvas.isConnected)return
+        const t=reduce.matches?1:Math.min(1,Math.max(0,(now-start)/630)),l=t*t*(3-2*t)
+        ctx.clearRect(0,0,800,800);ctx.fillStyle='#193bc3';ctx.beginPath()
+        actual=[]
+        for(let i=0;i<Math.max(from.length,to.length);i++){
+          const [x,y]=from[i%from.length]||[200+165*Math.cos(i),200+165*Math.sin(i)]
+          const [u,v]=to[i%to.length],r=5.7*(i>=to.length?1-l:i>=from.length?l:1)
+          const a=x+(u-x)*l+Math.sin(i)*55*Math.sin(Math.PI*l),b=y+(v-y)*l
+          if(r>0){actual.push([a,b]);ctx.moveTo(a*2+r,b*2);ctx.arc(a*2,b*2,r,0,Math.PI*2)}
+        }
+        ctx.fill()
+        if(t<1)frame=requestAnimationFrame(render)
+      }
+      frame=requestAnimationFrame(render)
+    }
   }
-
-  function portada() {
-    const caja = $('crmPlan'), crm = $('crm'); if (!caja || !crm) return;
-    estilos(); FASE = null; guardarFase('');
-    crm.classList.add('plan-portada'); crm.classList.remove('plan-fase', 'plan-cerrada');
-    limpiarFiltro();
-    const nombre = nombreCorto();
-    caja.classList.remove('hidden');
-    /* Primero el aviso de las cinco etapas, en grande; con «Siguiente» se
-       despliegan las cinco cajas (pedido de Ricardo, 26-oct-2026). Se ve una
-       vez por pestaña y se reabre con «Cómo funcionan las cinco etapas». */
-    const vista = (() => { try { return sessionStorage.getItem(AVISO_KEY) === '1'; } catch { return false; } })();
-    caja.innerHTML = `<div class="plan-hola"><div class="kicker">Plan de campaña · 2027</div><h2>¡Hola${nombre ? `, ${esc(nombre)}` : ''}! Esta es tu hoja de ruta.</h2></div>
-      <div class="plan-etapas-aviso${vista ? ' hidden' : ''}" role="region" aria-label="Las cinco etapas de una campaña">
-        <p>Tienes cinco etapas que desarrollar en una campaña. No es una sola carrera lineal. Primero se planea, en donde la estrategia es el corazón de la campaña, lo cual depende de dónde te lanzas, tu ideología política y tu arquetipo. Después debes posicionarte, pues esto reduce costos de campaña para que el votante te conozca. Luego viene la campaña: aval, lista, inscripción y propaganda ¡a toda! Por último, el remate es el último mes, cuando la pauta pesa pero su efecto dura pocos días; ahí es donde están las mayores inversiones. Luego, el día de la elección se gana con logística: sacar a votar y cuidar el voto.</p>
-        <p class="plan-etapas-cierre">Es muy importante seguir estos pasos si quieres ganar y que la campaña no te salga tan costosa.</p>
-        <button type="button" class="plan-etapas-ok">Siguiente</button>
-      </div>
-      <div class="plan-etapas-cuerpo${vista ? '' : ' hidden'}">
-      <div class="plan-sub"><p>Cinco etapas hasta el 31 de octubre de 2027. Cada una abre las herramientas que sirven en ese momento; hoy están abiertas las dos primeras.</p><button type="button" class="plan-etapas-ver">Cómo funcionan las cinco etapas</button></div>
-      <div class="plan-fases">${FASES.map(f => {
-        /* Las cerradas también se abren: adentro los módulos van en gris. Lo que
-           trae cada una se ve al abrirla, no en la tarjeta (oct-26-2026). */
-        return `<button type="button" class="plan-card ${f.activa ? 'activa' : 'cerrada'}" data-fase="${f.id}">
-          <img class="plan-img" src="${IMG(f.id)}" alt="" width="600" height="400" loading="lazy" onerror="this.remove()">
-          <span class="plan-sello">${f.activa ? 'Abierta' : 'Próximamente'}</span>
-          <span class="plan-num">${String(FASES.indexOf(f) + 1).padStart(2, '0')}</span><h3>${esc(f.nombre)}</h3><span class="plan-cuando">${esc(f.cuando)}</span><p>${esc(f.que)}</p>
-          <span class="plan-trae">${f.activa ? `<span class="plan-ir">Abrir</span>` : `<span class="plan-abre">Se abre el ${esc(fecha(f.abre))}.</span><span class="plan-ir">Ver</span>`}</span>
-        </button>`;
-      }).join('')}</div></div>`;
-    caja.querySelectorAll('.plan-card').forEach(b => b.onclick = () => abrir(b.dataset.fase));
-    const aviso = caja.querySelector('.plan-etapas-aviso'), cuerpo = caja.querySelector('.plan-etapas-cuerpo');
-    caja.querySelector('.plan-etapas-ok').onclick = () => {
-      try { sessionStorage.setItem(AVISO_KEY, '1'); } catch {}
-      aviso.classList.add('hidden'); cuerpo.classList.remove('hidden');
-      cuerpo.querySelector('.plan-card')?.focus({ preventScroll: true });
-    };
-    caja.querySelector('.plan-etapas-ver').onclick = () => {
-      cuerpo.classList.add('hidden'); aviso.classList.remove('hidden');
-      aviso.querySelector('.plan-etapas-ok').focus({ preventScroll: true });
-    };
+  let seleccion=0
+  function portada(){
+    const caja=$('crmPlan'),crm=$('crm');if(!caja||!crm)return
+    estilos();FASE=null;crm.classList.add('plan-portada');crm.classList.remove('plan-fase','plan-cerrada')
+    limpiarFiltro();caja.classList.remove('hidden')
+    caja.innerHTML=`<div class="plan-hola"><div class="kicker">Plan de campaña · 2027</div><h2></h2>
+    <button class="editar360" type="button">Editar mi nombre principal</button>
+    <form hidden><label>Nombre o apodo <input maxlength="32" autocomplete="off" placeholder="Tu primer nombre"></label>
+    <button>Guardar</button> <button type="button">Cancelar</button><small>Se guarda en este navegador. Deja el campo vacío para usar tu primer nombre.</small></form></div>
+    <div class="ruta360"><div class="pasos360">${FASES.map((f,i)=>`<button type="button" aria-controls="detalle360"><small>0${i+1}</small>${esc(f.nombre)}<span aria-hidden="true">↗</span></button>`).join('')}</div>
+    <section id="detalle360"><canvas width="800" height="800" aria-hidden="true"></canvas><div aria-live="polite"></div></section></div>`
+    const form=caja.querySelector('form'),edit=caja.querySelector('.editar360'),input=form.querySelector('input')
+    const name=$('crmName'),base=name.dataset.original||name.textContent
+    function saludo(){
+      const n=nombreCorto(base)
+      caja.querySelector('h2').textContent='¡Hola'+(n&&n!=='Candidatura'?', '+n:'')+'! Esta es tu hoja de ruta.'
+      name.textContent=n
+      if($('crmInitials'))$('crmInitials').textContent=initials(n)
+    }
+    saludo()
+    edit.onclick=()=>{form.hidden=false;edit.hidden=true;input.value=nombreCorto(base);input.select()}
+    function cerrar(){form.hidden=true;edit.hidden=false;edit.focus()}
+    form.querySelector('[type=button]').onclick=cerrar
+    form.onkeydown=e=>{if(e.key==='Escape')cerrar()}
+    form.onsubmit=e=>{
+      e.preventDefault()
+      try{const key=claveNombre360(base),v=input.value.trim();if(v)localStorage.setItem(key,v);else localStorage.removeItem(key)}
+      catch{form.querySelector('small').textContent='No se pudo guardar el nombre en este navegador.';return}
+      saludo();cerrar()
+    }
+    const pintar=dibujar(caja.querySelector('canvas')),info=caja.querySelector('#detalle360 div'),buttons=caja.querySelectorAll('.pasos360 button')
+    function elegir(i){
+      seleccion=i
+      buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+      pintar(i)
+      const f=FASES[i]
+      info.innerHTML=`<strong>${f.activa?'Abierta':'Próximamente'}</strong><h3>${esc(f.nombre)}</h3><small>${esc(f.cuando)}</small><p>${esc(f.que)}</p><button type="button">${f.activa?'Abrir herramientas':'Ver qué incluye'} →</button>`
+      info.querySelector('button').onclick=()=>abrir(f.id)
+      if(!matchMedia('(prefers-reduced-motion: reduce)').matches)info.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1}],{duration:300})
+    }
+    buttons.forEach((b,i)=>b.onclick=()=>elegir(i))
+    elegir(seleccion)
   }
 
   function limpiarFiltro() {
@@ -184,8 +197,10 @@
     /* Sin barra de navegación: para volver a las fases está «Volver» arriba. */
     const n = String(FASES.indexOf(f) + 1).padStart(2, '0');
     const trae = f.modulos.filter(m => NOMBRE_MODULO[m]).map(m => NOMBRE_MODULO[m]);
-    caja.innerHTML = `<div class="plan-intro"><img src="${IMG(f.id)}" alt="" width="600" height="400" onerror="this.remove()"><div><span class="kicker">Fase ${n} · ${esc(f.cuando)}</span><h2>${esc(f.nombre)}</h2><p>${esc(f.parrafo || f.que)}</p></div></div>`
+    caja.innerHTML = `<div class="plan-intro"><canvas width="800" height="800" aria-hidden="true"></canvas><div><span class="kicker">Fase ${n} · ${esc(f.cuando)}</span><h2>${esc(f.nombre)}</h2><p>${esc(f.parrafo || f.que)}</p></div></div>`
       + (f.activa ? '' : `<div class="plan-aviso" role="status"><b>Todavía no se abre.</b><span>Esta fase se abre el ${esc(fecha(f.abre))}. Lo que ves abajo es lo que va a traer${trae.length ? ` (${esc(trae.join(' · '))})` : ''}: por ahora no responde al clic.</span></div>`);
+    seleccion=FASES.indexOf(f)
+    dibujar(caja.querySelector('canvas'))(seleccion)
     window.scrollTo({ top: 0, behavior: 'instant' });
     /* El mapa de Leaflet mide su caja al crearse: si estuvo oculto, se le avisa. */
     setTimeout(() => { window.dispatchEvent(new Event('resize')); window.reencuadrarMapas?.(); }, 0);

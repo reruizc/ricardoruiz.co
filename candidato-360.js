@@ -45,22 +45,15 @@ const DEP_CODES = { 'Amazonas': '60', 'Antioquia': '01', 'Arauca': '40', 'Atlán
 
 const escHtml = s => String(s || '').replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
 function normalizedText(value) { return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
-/* En pantalla va el primer nombre y el primer apellido (decisión de Ricardo,
-   26-oct-2026): «RICARDO ESTEBAN RUIZ CASTRO» → «RICARDO RUIZ». Las partículas
-   van con la palabra que sigue («ABELARDO DE LA ESPRIELLA» queda entero). Con
-   tres palabras no hay forma segura de saber si la segunda es nombre o
-   apellido: se mira contra los segundos nombres más comunes. */
-const PARTICULAS_NOMBRE = new Set(['DE', 'DEL', 'LA', 'LAS', 'LOS', 'Y', 'SAN', 'SANTA', 'MC', 'VAN', 'VON', 'DA', 'DI', 'DOS']);
-const SEGUNDOS_NOMBRES = new Set('JOSE MARIA CARLOS ANDRES ALBERTO ANTONIO FERNANDO ENRIQUE EDUARDO ALEJANDRO ESTEBAN DAVID FELIPE JAVIER LUIS MANUEL ANDREA PATRICIA ISABEL CRISTINA FERNANDA ALEJANDRA LUCIA ELENA CAROLINA PAOLA CAMILO JULIAN MAURICIO IVAN ARTURO AUGUSTO HUMBERTO MARCELA LILIANA ESPERANZA ROCIO JOHANA ESTELLA EUGENIA INES TERESA MERCEDES SOFIA VALENTINA DANIEL MIGUEL RICARDO RAFAEL ALFONSO GUILLERMO HERNANDO GUSTAVO JORGE ADRIANA MILENA YANETH YOLANDA STELLA EMILIO ERNESTO FRANCISCO GABRIEL HERNAN IGNACIO JAIME JULIO LEONARDO MARIO NICOLAS OSCAR PABLO RAMIRO RODRIGO SANTIAGO SEBASTIAN TOMAS VICENTE ALBA ANA ANGELA BEATRIZ CECILIA CLARA DIANA ELIZABETH EMILIA GLORIA HELENA JULIANA LAURA LUISA LUZ MARGARITA MARTA MONICA NATALIA PILAR ROSA SANDRA SARA SILVIA SUSANA VICTORIA'.split(' '));
+function claveNombre360(nombre) {
+  return JSON.stringify(['c360-apodo',SESSION.user?.id || SESSION.user?.email || '',window.C360Cand?.n || 1,String(nombre).trim().toUpperCase()]);
+}
 function nombreCorto(nombre) {
-  const t = String(nombre || '').trim().split(/\s+/).filter(Boolean);
-  const llano = w => w.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
-  const g = []; let buf = [];
-  for (const w of t) { buf.push(w); if (!PARTICULAS_NOMBRE.has(llano(w))) { g.push(buf.join(' ')); buf = []; } }
-  if (buf.length) g.push(buf.join(' '));
-  if (g.length <= 2) return g.join(' ');
-  if (g.length === 3) return `${g[0]} ${SEGUNDOS_NOMBRES.has(llano(g[1])) ? g[2] : g[1]}`;
-  return `${g[0]} ${g[2]}`;
+  const n=String(nombre || '').trim();
+  if(!n)return '';
+  try {const alias=localStorage.getItem(claveNombre360(n));if(alias)return alias;} catch {}
+  const primero=n.split(/\s+/)[0];
+  return primero.charAt(0).toUpperCase()+primero.slice(1).toLowerCase();
 }
 function initials(name) { return String(name || 'CR').split(/\s+/).slice(0, 2).map(x => x[0] || '').join('').toUpperCase() || 'CR'; }
 function optionList(items, label) { return `<option value="">${label}</option>` + items.map(x => `<option value="${escHtml(x.value || x)}">${escHtml(x.label || x)}</option>`).join(''); }
@@ -2863,7 +2856,7 @@ async function launchCRM(event) {
 
   const revision = ++revisionCRM;
   $('crmBack').textContent = 'Cambiar corporación'; $('crmBack').onclick = () => showScreen('candidateRoute');
-  $('crmInitials').textContent = initials(nombreCorto(crmCandidate.nombre)); $('crmName').textContent = nombreCorto(crmCandidate.nombre);
+  $('crmName').dataset.original = crmCandidate.nombre; $('crmInitials').textContent = initials(nombreCorto(crmCandidate.nombre)); $('crmName').textContent = nombreCorto(crmCandidate.nombre);
   $('crmTarget').textContent = `Candidatura 2027 · ${corporation}${territory ? ` · ${territory}` : ''}`;
   $('crmPartidaTit').textContent = 'Tu historial, conectado a la nueva campaña.';
   $('crmContext').textContent = fraseDePartida({ candidate: crmCandidate, corpKey, territory, campana });
@@ -2907,7 +2900,7 @@ async function abrirCRMNuevo() {
   const c = n.campana, lugar = [c.localidad, c.municipio, c.departamentoNombre].filter(Boolean).map(NOMBRE_BONITO).join(' · ');
   const indeciso = c.avales === 'indeciso', partido = indeciso ? '' : (n.partido || c.partido || '');
   $('crmBack').textContent = 'Inicio'; $('crmBack').onclick = () => showScreen('intro');
-  $('crmInitials').textContent = initials(nombreCorto(n.nombre)); $('crmName').textContent = nombreCorto(n.nombre);
+  $('crmName').dataset.original = n.nombre; $('crmInitials').textContent = initials(nombreCorto(n.nombre)); $('crmName').textContent = nombreCorto(n.nombre);
   $('crmTarget').textContent = `Candidatura 2027 · ${CRM_CORPORATIONS[c.corp]} · ${lugar}`;
   {
     const lugarCorto = NOMBRE_BONITO(c.corp === 'jal' ? (c.localidad || c.municipio) : CORP_MUNICIPAL.includes(c.corp) ? c.municipio : c.departamentoNombre).replace(/,?\s*D\.?\s*C\.?$/i, '');

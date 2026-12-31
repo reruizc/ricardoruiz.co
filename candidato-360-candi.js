@@ -148,6 +148,7 @@
      Se busca donde ya esté (candidatura abierta, wizard, vínculo de la cuenta);
      si no hay ninguno, el saludo va sin nombre y ya. */
   function primerNombre() {
+    if (typeof nombreCorto === "function" && document.getElementById("crmName")?.dataset.original) return nombreCorto(document.getElementById("crmName").dataset.original);
     let n = '';
     try { n = crmCandidate?.nombre || ''; } catch {}
     if (!n) { try { n = NUEVO?.nombre || ''; } catch {} }
