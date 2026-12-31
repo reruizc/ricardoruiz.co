@@ -993,9 +993,17 @@ function paintIndexProgress() {
 const titulares360 = new Set((window.Candidato360CargosActuales?.cargos||[])
   .filter(x=>['alcaldia','gobernacion','congreso'].includes(x.tipo))
   .map(x=>CandRegistry.personaKey(x.nombre)))
+// Expresidentes en el periodo del índice. Comparar identidades completas.
+for (const nombre of [
+  'CÉSAR GAVIRIA TRUJILLO', 'ERNESTO SAMPER PIZANO', 'ANDRÉS PASTRANA ARANGO',
+  'ÁLVARO URIBE VÉLEZ', 'JUAN MANUEL SANTOS CALDERÓN', 'IVÁN DUQUE MÁRQUEZ',
+  'GUSTAVO FRANCISCO PETRO URREGO'
+]) titulares360.add(CandRegistry.personaKey(nombre))
 // El tarjetón de la consulta muestra el nombre corto. Vincular solo esa
 // candidatura para no excluir homónimos ni modificar el índice de aliados.
 const nombreEnCargos360 = new Map([
+  ['PRES2018-1V-12-3', 'IVÁN DUQUE MÁRQUEZ'],
+  ['PRES2018-2V-12-2', 'IVÁN DUQUE MÁRQUEZ'],
   ['CONSU2022-centro-524-4', 'CARLOS ANDRES AMAYA RODRIGUEZ']
 ]);
 const buscables360=[]
