@@ -98,6 +98,17 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
 .atajos .principal { background:var(--accent); color:white; }
 .atajos .principal:hover { background:var(--accent-2); color:white; }
 .atajos .perfil { display:flex; align-items:center; gap:.6rem; }
+.atajos .empresas { flex-basis:100%; display:flex; flex-wrap:wrap; gap:8px; }
+.atajos .empresa {
+  display:inline-flex; align-items:center; gap:9px; padding:7px 13px 7px 8px;
+  min-height:44px; background:var(--suave);
+}
+.empresa img {
+  width:34px; height:30px; object-fit:contain; border-radius:7px;
+  background:#fff; padding:3px; flex:none;
+}
+.empresa img[src$="cauce-logo.png"] { background:#0d2948; }
+.empresa img[hidden] { display:none; }
 .atajos small { font-size:14px; color:var(--ink-3); }
 .chica { background:var(--card); border-radius:20px; overflow:hidden; outline:0 solid var(--accent); outline-offset:3px; transition:outline-width .12s,transform .3s var(--curva); }
 .chica:hover { outline-width:3px; }
@@ -222,12 +233,48 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
   .quien { order:3; padding:5px 12px; max-width:42vw; } .salir { order:4; }
   .country-selector-wrap { display:block; }
 }
+.menu-movil, .volver-movil { display:none; }
+@keyframes entrar-seccion { from { opacity:0; transform:translateX(18px); } }
+@keyframes entrar-fila { from { opacity:0; transform:translateY(8px); } }
 @media (max-width:760px) {
   body { cursor:auto; }
+  .saludo nav, .page:not(.en-seccion) > section, .en-seccion > section:not(.activa),
+  .en-seccion .saludo, .en-seccion .menu-movil { display:none; }
+  .menu-movil { display:grid; background:var(--card); border-radius:20px; overflow:hidden; }
+  .menu-movil a {
+    display:flex; align-items:center; gap:14px; min-height:64px; padding:10px 18px 10px 14px;
+    font-size:18px; font-weight:500; letter-spacing:-.015em; transition:background .18s;
+    animation:entrar-fila .34s var(--curva) both; animation-delay:calc(var(--i) * 45ms);
+  }
+  .menu-movil a + a { border-top:1px solid var(--rule); }
+  .menu-movil a:active { background:var(--paper-3); }
+  .menu-movil a:focus-visible { outline-offset:-4px; }
+  .menu-movil svg {
+    width:36px; height:36px; flex:none; padding:7px; border-radius:11px; background:var(--accent);
+    stroke:white; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+  }
+  .menu-movil a[href="#bloque-privados"] svg { background:#6950a5; }
+  .menu-movil a[href="#cuenta"] svg { background:#176552; }
+  .menu-movil a[href="#bloque-explorar"] svg { background:#a24926; }
+  .menu-movil a[href="#novedades"] svg { background:#4b5363; }
+  .menu-movil a::after, .volver-movil::before {
+    content:""; width:9px; height:9px; border:solid currentColor; border-width:2px 2px 0 0;
+    transform:rotate(45deg);
+  }
+  .menu-movil a::after { margin-left:auto; color:var(--ink-3); }
+  .en-seccion .volver-movil {
+    display:inline-flex; align-items:center; gap:7px; min-height:44px; margin:-8px 0 10px 4px;
+    color:var(--accent); font-size:17px; font-weight:500;
+  }
+  .volver-movil::before { transform:rotate(-135deg); }
+  .page > section.activa { animation:entrar-seccion .33s var(--curva) both; }
+  .page > section.activa > h2 { font-size:1.85rem; }
+  .page > section.activa > h2:focus { outline:none; }
+  .page:not(.en-seccion) .footer { margin-top:2.2rem; }
   .cursor, .cursor-ring { display:none; }
   .page { padding:1.5rem 14px 3rem; }
-  .saludo { margin-bottom:1.1rem; }
-  .bloque, .cuenta { margin-top:2.6rem; }
+  .saludo { margin-bottom:1.4rem; }
+  .bloque, .cuenta { margin-top:0; }
   .cuenta { border-radius:22px; }
   .cuenta { padding:1.5rem 1.2rem 1.1rem; }
 }
@@ -271,12 +318,14 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
 </nav>
 
 <!-- ═══════════════════ PAGE ═══════════════════ -->
-<main class="page">
+<main class="page" id="panel">
   <header class="saludo">
     <h1 id="saludo">—</h1>
     <nav aria-label="Secciones"><a href="#cuenta" id="ir-cuenta"></a><a href="#novedades" id="ir-notas"></a></nav>
   </header>
 
+  <nav class="menu-movil" aria-label="Panel"></nav>
+  <a class="volver-movil" href="#panel"></a>
   <section class="bloque" id="bloque-tuyas"></section>
   <section class="bloque" id="bloque-privados" hidden></section>
   <section class="cuenta" id="cuenta"></section>
@@ -837,22 +886,19 @@ const C360_TXT = { co:['Candidato 360','Tu campaña de 2027: mapa por barrio, me
 /* Textos propios de esta página (los de los modales siguen en I18N). */
 const TXT = {
   co: { enPausa:'En pausa por falta de pago', aparte:'Se paga aparte, según el cargo y el municipio.', quieres:n=>n===1?'¿Quieres una segunda candidatura?':'¿Quieres otra candidatura?', vale:v=>`${v} al mes, se cobra aparte. Cancela cuando quieras.`, agregar:'Agregar', pagos:'Candidaturas que pagas', alMes:v=>`${v} al mes`, unica:'Campaña completa, un solo pago', renueva:f=>`se renueva el ${f}`, usaHasta:f=>`renovación cancelada, la usas hasta el ${f}`, noCobro:'no pudimos cobrar, actualiza el medio de pago', enProceso:'pago en proceso', medio:'Cambiar medio de pago', reactivar:'Reactivar', cancelarR:'Cancelar renovación', cuenta:'Tu cuenta', notas:'Novedades',
-    crear:'Crear candidatura', otra:'Agregar otra candidatura', caudalNuevo:'Crear perfil de cliente', buscar:'Nueva búsqueda', entrar:'Entrar a Caudal',
-    temas:n=>`${n} tema${n===1?'':'s'}`, emp:n=>`${n} empresa${n===1?'':'s'}`,
+    crear:'Crear candidatura', otra:'Agregar otra candidatura', asociar:'Asociar nueva empresa', entrar:'Entrar a Caudal',
     tuyas:'Tus herramientas', explorar:'Explora', explorarD:'Abierto para todas las cuentas, y lo que puedes sumar.',
     desde:p=>`Con plan ${p}`, previa:'Vista previa',
     privados:'Encargos y accesos', plan:'Plan', vence:'Se renueva', hasta:'Acceso hasta', sinVence:'Sin vencimiento', desc:'Descargas de este mes', de:(a,b)=>`${a} de ${b}`, renuevan:'Se renuevan el día 1.', sinDesc:'Tu plan no trae descargas por mes.',
     cicloM:'Pago mensual', cicloA:'Pago anual', gratis:'Cuenta gratuita', cancelado:'Cancelado', hastaEl:f=>`Hasta el ${f}`, mejorar:'Mejorar plan', clave:'Cambiar contraseña', sync:'Pagué y no se activó', baja:'Cancelar suscripción', salir:'Cerrar sesión', todas:'Ver todas', cargando:'Cargando…' },
   us: { enPausa:'Paused, payment needed', aparte:'Paid separately, based on office and municipality.', quieres:n=>n===1?'Want a second campaign?':'Want another campaign?', vale:v=>`${v} per month, billed separately. Cancel anytime.`, agregar:'Add', pagos:'Campaigns you pay for', alMes:v=>`${v} per month`, unica:'Full campaign, one payment', renueva:f=>`renews on ${f}`, usaHasta:f=>`renewal cancelled, yours until ${f}`, noCobro:'payment failed, update your payment method', enProceso:'payment in progress', medio:'Change payment method', reactivar:'Reactivate', cancelarR:'Cancel renewal', cuenta:'Your account', notas:'News',
-    crear:'Create campaign', otra:'Add another candidate', caudalNuevo:'Create client profile', buscar:'New search', entrar:'Open Caudal',
-    temas:n=>`${n} topic${n===1?'':'s'}`, emp:n=>`${n} compan${n===1?'y':'ies'}`,
+    crear:'Create campaign', otra:'Add another candidate', asociar:'Add a company', entrar:'Open Caudal',
     tuyas:'Your tools', explorar:'Explore', explorarD:'Open to every account, plus what you can add.',
     desde:p=>`With ${p} plan`, previa:'Preview',
     privados:'Projects and access', plan:'Plan', vence:'Renews', hasta:'Access until', sinVence:'No expiry', desc:'Downloads this month', de:(a,b)=>`${a} of ${b}`, renuevan:'Reset on the 1st.', sinDesc:'Your plan has no monthly downloads.',
     cicloM:'Billed monthly', cicloA:'Billed yearly', gratis:'Free account', cancelado:'Cancelled', hastaEl:f=>`Until ${f}`, mejorar:'Upgrade plan', clave:'Change password', sync:'I paid but it is not active', baja:'Cancel subscription', salir:'Log out', todas:'See all', cargando:'Loading…' },
   cn: { enPausa:'已暂停，等待付款', aparte:'单独付费，按职位和市镇定价。', quieres:n=>n===1?'需要第二个竞选吗？':'需要再加一个竞选吗？', vale:v=>`每月 ${v}，单独收费，可随时取消。`, agregar:'添加', pagos:'你付费的竞选', alMes:v=>`每月 ${v}`, unica:'整个竞选期，一次付清', renueva:f=>`${f} 续费`, usaHasta:f=>`已取消续费，可用至 ${f}`, noCobro:'扣款失败，请更新付款方式', enProceso:'付款处理中', medio:'更换付款方式', reactivar:'重新激活', cancelarR:'取消续费', cuenta:'你的账户', notas:'最新动态',
-    crear:'创建竞选', otra:'添加另一位候选人', caudalNuevo:'创建客户档案', buscar:'新搜索', entrar:'进入 Caudal',
-    temas:n=>`${n} 个主题`, emp:n=>`${n} 家企业`,
+    crear:'创建竞选', otra:'添加另一位候选人', asociar:'关联新企业', entrar:'进入 Caudal',
     tuyas:'你的工具', explorar:'探索', explorarD:'所有账户均可使用，以及可添加的内容。',
     desde:p=>`需 ${p} 计划`, previa:'预览',
     privados:'项目与访问', plan:'计划', vence:'续费日期', hasta:'访问至', sinVence:'无到期', desc:'本月下载', de:(a,b)=>`${a} / ${b}`, renuevan:'每月1日重置。', sinDesc:'你的计划不含每月下载。',
@@ -872,6 +918,29 @@ const memo = (() => { try { return JSON.parse(localStorage.getItem(MEMO) || '{}'
 const recordar = (k, v) => { memo[k] = v; try { localStorage.setItem(MEMO, JSON.stringify(memo)); } catch {} };
 let C360 = memo.c360 || null, CAUDAL = memo.caudal || null, DESCARGAS = null;
 
+const empresasCaudal = new Map();
+let plantillasCaudal = [];
+const normalizarEmpresa = nombre => nombre.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+async function cargarEmpresas() {
+  const catalogo = fetch('caudal-empresas.json?v=20261026').then(r => r.json()).then(d => {
+    for (const empresa of d.empresas) {
+      for (const nombre of [empresa.n, ...(empresa.a || [])]) {
+        empresasCaudal.set(normalizarEmpresa(nombre), d.logos + encodeURIComponent(empresa.k) + '.png');
+      }
+    }
+  }).catch(() => {});
+  // Los clientes de equipo solo se ofrecen con la misma llave que usa Mi Caudal.
+  if (user.accesos?.includes('caudal-equipo')) {
+    const respuesta = await fetch(WORKER + '/caudal/api', {
+      method:'POST', headers:{ Authorization:'Bearer ' + token, 'Content-Type':'application/json' },
+      body:JSON.stringify({ action:'perfil_meta' })
+    }).then(r => r.json()).catch(() => null);
+    plantillasCaudal = (respuesta?.plantillas || []).filter(p => p.cliente && p.k !== 'cauce');
+  }
+  await catalogo;
+}
+
 async function cargarAccesos() {
   if (!token) return;
   const c = pedir('/c360/me').then(d => {
@@ -883,14 +952,17 @@ async function cargarAccesos() {
   }).catch(() => {});
   const k = pedir('/caudal/acceso/me').then(async a => {
     if (!a?.ok) return;
-    if (!a.acceso) { CAUDAL = null; return recordar('caudal', null); }
+    if (!a.acceso) { CAUDAL = null; plantillasCaudal = []; return recordar('caudal', null); }
     if (!CAUDAL) CAUDAL = { perfiles:[] };
+    const logos = cargarEmpresas().then(render);
     const li = await pedir('/caudal/perfil/list');
     if (!Array.isArray(li?.perfiles)) return;
     CAUDAL = { perfiles: li.perfiles.map(p => ({
-      id:p.perfilId, nombre:p.nombre || '', temas:p.n_temas || 0, emp:p.n_empresas || 0
+      id:p.perfilId, nombre:p.nombre || ''
     })) };
     recordar('caudal', CAUDAL);
+    render();
+    await logos;
   }).catch(() => {});
   await Promise.all([c.then(render), k.then(render)]);
 }
@@ -950,17 +1022,30 @@ const ATAJOS = {
 };
 
 function accesosCaudal(t) {
-  const perfiles = (CAUDAL?.perfiles || []).map(p => ({
-    href:'caudal.html?perfil=' + encodeURIComponent(p.id) + '#cliente',
-    texto:p.nombre || 'Perfil',
-    detalle:[t.temas(p.temas), p.emp && t.emp(p.emp)].filter(Boolean).join(' · ')
-  }));
-  return [
+  const acciones = [
     { href:'caudal.html#home', texto:t.entrar },
-    { href:'caudal.html#buscar', texto:t.buscar },
-    ...perfiles,
-    ...(!perfiles.length ? [{ href:'caudal.html#cliente', texto:t.caudalNuevo }] : [])
+    { href:'caudal.html?nuevo=empresa#cliente', texto:t.asociar }
   ];
+  const nombres = new Set();
+  for (const p of CAUDAL.perfiles || []) {
+    const nombre = normalizarEmpresa(p.nombre);
+    nombres.add(nombre);
+    acciones.push({
+      href:'caudal.html?perfil=' + encodeURIComponent(p.id) + '#cliente',
+      texto:p.nombre || 'Perfil', logo:nombre === 'cauce' ? 'imagenes/batalla/cauce-logo.png' : empresasCaudal.get(nombre)
+    });
+  }
+  if (user.accesos?.includes('caudal-equipo')) {
+    for (const p of plantillasCaudal) {
+      const nombre = normalizarEmpresa(p.nombre);
+      if (nombres.has(nombre)) continue;
+      acciones.push({
+        href:'caudal.html?sector=' + encodeURIComponent(p.k) + '#cliente',
+        texto:p.nombre, logo:empresasCaudal.get(nombre)
+      });
+    }
+  }
+  return acciones;
 }
 
 function accesosCampana(t) {
@@ -981,10 +1066,17 @@ function accesosCampana(t) {
 
 function vistaHerramienta(p) {
   const logo = p.id === 'caudal' ? '<img class="marca" src="imagenes/marca/caudal-logo-transparente.png" width="615" height="153" alt="Caudal · Cauce">' : '';
-  const enlaces = p.acciones.map((a, i) => `<a class="${i === 0 ? 'principal' : a.detalle ? 'perfil' : ''}" href="${escapeHtml(a.href)}">
-    <span>${escapeHtml(a.texto)}</span>${a.detalle ? `<small>${escapeHtml(a.detalle)}</small>` : ''}</a>`).join('');
+  const enlaces = p.acciones.map((a, i) => {
+    const clase = i === 0 ? 'principal' : a.logo ? 'empresa' : a.detalle ? 'perfil' : '';
+    const imagen = a.logo ? `<img src="${escapeHtml(a.logo)}" alt="" onerror="this.hidden=true">` : '';
+    return `<a class="${clase}" href="${escapeHtml(a.href)}">${imagen}<span>${escapeHtml(a.texto)}</span>
+      ${a.detalle ? `<small>${escapeHtml(a.detalle)}</small>` : ''}</a>`;
+  });
+  const atajos = p.id === 'caudal' && enlaces.length > 2
+    ? enlaces.slice(0, 2).join('') + `<div class="empresas">${enlaces.slice(2).join('')}</div>`
+    : enlaces.join('');
   return `${logo}<div class="vista"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.desc)}</p>
-    <div class="atajos">${enlaces}</div></div>`;
+    <div class="atajos">${atajos}</div></div>`;
 }
 
 function pintarHerramientas(t, herramientas, c360Propio) {
@@ -1093,6 +1185,7 @@ function render() {
 
   /* NOVEDADES */
   poner('novedades', `<h2>${x.notas}</h2><div class="notas">${NEWS.length ? NEWS.map(n => `<a class="nota" href="noticias.html"><time datetime="${escapeHtml(n.date || '')}">${n.date ? formatExpiry(Date.parse(n.date + 'T12:00:00')) : ''}</time><b>${escapeHtml(n.title)}</b></a>`).join('') : `<p>${x.cargando}</p>`}</div>`);
+  pintarMenu(x);
   document.getElementById('footer-credit').textContent = t.footerCredit;
   bindCursorHover();
 
@@ -1426,7 +1519,66 @@ function closePlanBanner() {
   resetCursor();
 }
 
-/* Lo último que abrió queda para el bloque de arriba. */
+/* En el teléfono cada sección tiene su propia entrada en el historial. */
+const movil = matchMedia('(max-width:760px)');
+const pagina = document.querySelector('.page');
+const menuMovil = pagina.querySelector('.menu-movil');
+const volverMovil = pagina.querySelector('.volver-movil');
+const secciones = [
+  ['bloque-tuyas', 'tuyas', '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'],
+  ['bloque-privados', 'privados', '<path d="M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 12v2h4v-2"/>'],
+  ['cuenta', 'cuenta', '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/>'],
+  ['bloque-explorar', 'explorar', '<circle cx="12" cy="12" r="9.5"/><path d="M16 8l-2 6-6 2 2-6z"/>'],
+  ['novedades', 'notas', '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>']
+];
+
+function pintarMenu(t) {
+  const visibles = secciones.filter(([id]) => !document.getElementById(id).hidden);
+  const html = visibles.map(([id, clave, icono], i) => `<a href="#${id}" style="--i:${i}">
+    <svg viewBox="0 0 24 24" aria-hidden="true">${icono}</svg>${t[clave]}</a>`).join('');
+  if (menuMovil.__html !== html) {
+    menuMovil.innerHTML = html;
+    menuMovil.__html = html;
+  }
+  volverMovil.textContent = getT().back;
+  mostrarSeccion();
+}
+
+function mostrarSeccion(navegar = false) {
+  const anterior = pagina.querySelector('.activa');
+  const destino = movil.matches && secciones.find(([id]) => location.hash === '#' + id);
+  const actual = destino ? document.getElementById(destino[0]) : null;
+  if (actual === anterior && !navegar) return;
+  anterior?.classList.remove('activa');
+  pagina.classList.toggle('en-seccion', !!actual && !actual.hidden);
+  if (actual && !actual.hidden) actual.classList.add('activa');
+  if (!movil.matches || !navegar) return;
+  const foco = actual && !actual.hidden ? actual.querySelector('h2') :
+    menuMovil.querySelector(`a[href="#${anterior?.id}"]`) || menuMovil.querySelector('a');
+  if (foco) {
+    foco.tabIndex = foco.matches('h2') ? -1 : 0;
+    foco.focus({ preventScroll:true });
+  }
+  window.scrollTo({ top:0, behavior:'instant' });
+}
+
+document.addEventListener('click', e => {
+  if (!movil.matches || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  const enlace = e.target.closest('.menu-movil a, .quien, .volver-movil');
+  if (!enlace) return;
+  e.preventDefault();
+  if (enlace === volverMovil && history.state?.desdePanel) {
+    history.back();
+    return;
+  }
+  if (enlace.hash !== location.hash) {
+    if (pagina.classList.contains('en-seccion')) history.replaceState(history.state, '', enlace.hash);
+    else history.pushState({ desdePanel:true }, '', enlace.hash);
+  }
+  mostrarSeccion(true);
+});
+window.addEventListener('popstate', () => mostrarSeccion(true));
+movil.addEventListener('change', () => mostrarSeccion(true));
 
 /* ─── INIT ─── */
 render();

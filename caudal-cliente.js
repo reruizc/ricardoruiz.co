@@ -306,9 +306,15 @@
   async function pfAutoAbrir(){
     // ?sector=<k> (desde Mi Caudal · Empresas disponibles) manda sobre el último
     // perfil: quien llegó pidiendo DiDi no quiere aterrizar en Cauce.
-    { const u=new URLSearchParams(location.search); if(u.get('sector')||u.get('empresa')) return false; }
+    const u=new URLSearchParams(location.search);
+    if(u.get('sector')||u.get('empresa')) return false;
+    // El atajo del panel abre el asistente sin cargar el último cliente.
+    if(u.get('nuevo')==='empresa'){
+      pfNuevo(null, 'empresa');
+      return true;
+    }
     if(!PF_LIST.length) return false;
-    const pedido=new URLSearchParams(location.search).get('perfil');
+    const pedido=u.get('perfil');
     if(pedido&&!PF_LIST.some(p=>p.perfilId===pedido)){
       const box=document.getElementById('cli-body');
       if(box) box.innerHTML='<div class="cob-note">Ese perfil no está disponible en tu cuenta. Selecciona uno de tus perfiles arriba.</div>';
@@ -400,7 +406,7 @@
   }
   // Draft del editor. `desdePreset` copia un sector como punto de partida —
   // por eso los presets no se borraron: son las plantillas.
-  function pfNuevo(desdePreset){
+  function pfNuevo(desdePreset, tipo=''){
     const pl=desdePreset&&PF_META&&(PF_META.plantillas||[]).find(x=>x.k===desdePreset);
     const vacio={que_hace:'',lector:'',decisiones:[],jurisdicciones:[],interlocutores:[],relojes:[],no_interesa:[]};
     const dePl=pl?Object.assign({},vacio,{que_hace:pl.que_hace||'',lector:pl.lector||'',
@@ -413,7 +419,8 @@
                  tipo:pl.tipo||'empresa',lineas:pfLineasNorm(pl.lineas)},dePl)
                :Object.assign({perfilId:null,nombre:'',descripcion:'',temas:[],empresas:[],competencia:[],
                  sector_sanciones:'',comision:'',tipo:'',lineas:[]},vacio);
-    PF_WIZARD_STEP=1;
+    if(tipo) PF_DRAFT.tipo=tipo;
+    PF_WIZARD_STEP=tipo?2:1;
     pfRenderWizard();
   }
   function pfWizardTags(kind){
