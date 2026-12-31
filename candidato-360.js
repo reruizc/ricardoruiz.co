@@ -993,11 +993,16 @@ function paintIndexProgress() {
 const titulares360 = new Set((window.Candidato360CargosActuales?.cargos||[])
   .filter(x=>['alcaldia','gobernacion','congreso'].includes(x.tipo))
   .map(x=>CandRegistry.personaKey(x.nombre)))
+// El tarjetón de la consulta muestra el nombre corto. Vincular solo esa
+// candidatura para no excluir homónimos ni modificar el índice de aliados.
+const nombreEnCargos360 = new Map([
+  ['CONSU2022-centro-524-4', 'CARLOS ANDRES AMAYA RODRIGUEZ']
+]);
 const buscables360=[]
 function appendHistorical(list) {
   if (!list || !list.length) return;
   historicalIndex = historicalIndex.concat(list);
-  for(const c of list) if(!titulares360.has(CandRegistry.personaKey(c.nombre))) buscables360.push(c);
+  for(const c of list) if(!titulares360.has(CandRegistry.personaKey(nombreEnCargos360.get(c.slug)||c.nombre))) buscables360.push(c);
   if ($('candidateSearch')?.value.trim().length >= 2) searchCandidate($('candidateSearch').value);
 }
 async function prepareHistoricalIndex() {
