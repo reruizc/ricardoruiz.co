@@ -49,14 +49,12 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:none; }
 
 .page { max-width:1340px; margin:0 auto; padding:2.4rem max(24px,2.4vw) 3.5rem; }
 
-/* ───────── PANEL ─────────
-   Orden: lo tuyo primero (lead) → tus herramientas → explorar → tu cuenta →
-   novedades. Cada bloque pesa según lo que la persona vino a hacer. */
+/* ───────── PANEL ───────── */
 .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
 @keyframes entra { from { opacity:0; transform:translateY(14px); } }
-.saludo, .frente, .bloque, .cuenta { animation:entra .6s var(--curva) both; }
-.frente { animation-delay:.06s; } #bloque-tuyas { animation-delay:.12s; } #bloque-explorar { animation-delay:.18s; }
+.saludo, .bloque, .cuenta { animation:entra .6s var(--curva) both; }
+#bloque-tuyas { margin-top:0; animation-delay:.06s; } #bloque-explorar { animation-delay:.18s; }
 
 .saludo { display:flex; align-items:baseline; justify-content:space-between; gap:.6rem 2rem; flex-wrap:wrap; margin-bottom:1.5rem; }
 .saludo h1 { font-size:clamp(2.2rem,4vw,3.5rem); line-height:1.04; text-wrap:balance; }
@@ -64,90 +62,59 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
 .saludo nav a { border-bottom:1.5px solid transparent; transition:color .2s,border-color .2s; }
 .saludo nav a:hover { color:var(--accent); border-color:currentColor; }
 
-/* Lo primero que se ve: en qué estás trabajando */
-.frente { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); background:var(--card); min-height:430px; overflow:hidden; border-radius:28px; }
-.lead-img { background:var(--paper-3) center/cover; min-height:240px; animation:lead-in .9s var(--curva) both; }
-@keyframes lead-in { from { opacity:0; transform:scale(1.035); } }
-.lead-txt { padding:2.4rem; display:flex; flex-direction:column; justify-content:center; }
-.lead-k { font-size:16px; font-weight:500; color:var(--accent); margin-bottom:.35rem; }
-.frente h2 { font-size:clamp(2rem,3.2vw,3rem); font-weight:600; letter-spacing:-.04em; line-height:1.02; text-wrap:balance; }
-.lead-d { margin-top:.7rem; font-size:18px; line-height:1.45; color:var(--ink-3); max-width:46ch; }
-.boton { align-self:flex-start; margin-top:1.5rem; padding:.85rem 1.6rem; background:var(--accent); color:#fff; font-size:17px; font-weight:500; border-radius:99px; transition:background .2s,transform .25s var(--curva); }
-.boton:hover { background:var(--accent-2); transform:translateY(-1px); }
-.frente.cargando .lead-img { visibility:hidden; }
-.frente.cargando { background:linear-gradient(100deg,var(--card) 30%,var(--paper-3) 50%,var(--card) 70%); background-size:220% 100%; animation:brillo 1.5s linear infinite; }
-@keyframes brillo { to { background-position:-220% 0; } }
-
-/* Filas dentro del lead: candidaturas o clientes de Caudal */
-.filas { margin-top:1.3rem; display:grid; gap:8px; }
-.fila { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.95rem 1.1rem; background:var(--suave); border-radius:16px; transition:background .2s,transform .25s var(--curva); }
-.fila:hover { background:var(--paper-3); transform:translateX(3px); }
-.fila b { display:block; font-size:19px; font-weight:600; letter-spacing:-.015em; line-height:1.25; }
-.fila small { display:block; font-size:16px; color:var(--ink-3); margin-top:.1rem; }
-.fila .ir { flex:none; padding:.5rem 1rem; border-radius:99px; background:var(--accent); color:#fff; font-size:15.5px; font-weight:500; white-space:nowrap; }
-.fila.mas b { font-size:17px; font-weight:500; color:var(--ink-3); }
-.fila.otra { background:none; box-shadow:inset 0 0 0 1.5px var(--rule-strong); }
-.fila.otra:hover { background:var(--suave); }
-.fila.otra b { font-size:17px; font-weight:500; }
-.fila.otra .ir { background:none; color:var(--accent); box-shadow:inset 0 0 0 1.5px var(--accent); }
-
 .bloque { margin-top:3.4rem; }
 .bloque > h2, .cuenta > h2 { font-size:clamp(1.6rem,2.2vw,2.1rem); font-weight:600; letter-spacing:-.03em; line-height:1.12; }
 .bloque > h2 + p { color:var(--ink-3); font-size:17px; margin-top:.25rem; }
 .bloque > h2 ~ .cats, .bloque > h2 ~ .chicas, .bloque > h2 ~ .privados { margin-top:1.2rem; }
 
 /* Listas con vista previa. En móvil el detalle queda debajo de la fila activa. */
-.cats { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); align-items:center; gap:2rem; }
+.cats { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr); align-items:start; gap:2rem; }
 .cats-list { display:grid; gap:6px; }
 .cat {
   display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding:1rem 1.2rem; text-align:left; background:var(--suave); border-radius:14px;
+  padding:1rem 1.2rem; text-align:left; background:var(--card); border-radius:14px;
   transition:background .2s, color .2s, padding .3s var(--curva);
 }
 .cat-name { font-size:19px; font-weight:600; line-height:1.25; letter-spacing:-.02em; overflow-wrap:anywhere; }
 .cat-k, .cat-n:empty { display:none; }
-.cat-n { font-size:15px; white-space:nowrap; }
 .cat:hover { background:var(--paper-3); }
 .cat.on { background:var(--accent); color:white; padding-left:1.5rem; }
 .cat::after { content:'→'; font-size:20px; line-height:1; transition:transform .25s var(--curva); }
 .cat.on::after { transform:translateX(3px); }
-.cats-panel { background:var(--card); border-radius:20px; overflow:hidden; }
-.vista { display:block; animation:entra .32s var(--curva) both; }
-.vista img { display:block; width:100%; aspect-ratio:2.45; object-fit:cover; }
-.vista-info { padding:1.4rem 1.6rem; }
-.vista h3 { font-size:24px; line-height:1.15; letter-spacing:-.025em; overflow-wrap:anywhere; }
+.cats-panel { position:relative; background:var(--card); border-radius:20px; overflow:hidden; }
+.cp-arte { position:relative; background:#10265c; }
+.cp-arte canvas { display:block; width:100%; height:clamp(150px,14vw,200px); }
+.cats-panel:has(.marca) .cp-arte { background:#123b40; padding-left:35%; }
+.marca { position:absolute; top:clamp(75px,7vw,100px); left:5%; transform:translateY(-50%); width:33%; height:auto; }
+.vista { padding:1.35rem 1.6rem 1.5rem; animation:entra .32s var(--curva) both; }
+.vista h3 { font-size:24px; line-height:1.15; letter-spacing:-.025em; }
 .vista p { font-size:17px; color:var(--ink-3); margin-top:.4rem; }
-.vista .boton { display:inline-block; padding:.55rem 1.15rem; margin-top:1rem; font-size:16px; }
-.frente.caudal { display:block; min-height:0; padding:2rem; }
-.caudal .cats-list { grid-column:2; grid-row:1; max-height:350px; overflow-y:auto; padding:4px; }
-.caudal .cats-panel { grid-column:1; grid-row:1; background:var(--suave); }
-.caudal .cat { flex-wrap:wrap; }
-.caudal .cat-name { flex:1; min-width:0; }
-.caudal .marca { aspect-ratio:auto; object-fit:contain; display:block; width:min(260px,80%); height:auto; margin-bottom:1.3rem; }
-.caudal .vista-info { padding:2rem; }
-.caudal .vista p { overflow-wrap:anywhere; }
-.caudal .vista h3 { font-size:clamp(1.7rem,3vw,2.7rem); }
-.caudal .categorias { display:inline-block; color:var(--accent); font-weight:500; margin-top:1.2rem; }
-.caudal .categorias:hover { text-decoration:underline; }
-.caudal .lead-txt { padding:0; }
-.caudal .lead-k { margin-bottom:1rem; }
+.atajos { margin-top:1rem; display:flex; flex-wrap:wrap; gap:8px; }
+.atajos a {
+  background:var(--suave); border-radius:12px; padding:.6rem .9rem; font-size:16px; font-weight:500;
+  overflow-wrap:anywhere; transition:background .2s, color .2s;
+}
+.atajos a:hover { background:var(--paper-3); color:var(--accent); }
+.atajos .principal { background:var(--accent); color:white; }
+.atajos .principal:hover { background:var(--accent-2); color:white; }
+.atajos .perfil { display:flex; align-items:center; gap:.6rem; }
+.atajos small { font-size:14px; color:var(--ink-3); }
 .chica { background:var(--card); border-radius:20px; overflow:hidden; outline:0 solid var(--accent); outline-offset:3px; transition:outline-width .12s,transform .3s var(--curva); }
 .chica:hover { outline-width:3px; }
 .chica:hover b { color:var(--accent); }
 @media(max-width:860px) {
-  .cats, .caudal .cats { display:block; }
-  .caudal .cats-list { max-height:none; overflow:visible; }
-  .frente.caudal { padding:1rem; }
-  .caudal .vista-info, .vista-info { padding:1.2rem; }
-  .cat { padding:.8rem 1rem; }
+  .cats { display:block; }
+  .vista { padding:1.2rem; }
+  .cat { padding:.8rem 1rem; scroll-margin-top:112px; }
   .cat-name { font-size:17px; }
   .cats-panel { margin-bottom:.6rem; }
-  .caudal .cats-panel { grid-column:auto; grid-row:auto; background:var(--card); }
-  .caudal .marca { width:180px; }
+  .cp-arte canvas { height:140px; }
+  .marca { top:70px; }
+  .atajos a { font-size:15px; }
 }
 @media(max-width:520px) {
-  .caudal .cat-n { flex-basis:100%; order:3; }
-  .caudal .cat { row-gap:2px; }
+  .atajos .perfil { width:100%; justify-content:space-between; }
+  .atajos .perfil small { flex:none; }
 }
 
 /* Explorar: más pequeño a propósito */
@@ -251,11 +218,6 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
   .electoral-nav .rr-secc a { padding-inline:9px; }
 }
 @media (max-width:1240px) { .country-selector-wrap { display:none; } }
-@media (max-width:900px) {
-  .frente { grid-template-columns:1fr; min-height:0; }
-  .lead-img { min-height:0; aspect-ratio:16/8.4; }
-  .lead-txt { padding:1.5rem 1.5rem 1.7rem; }
-}
 @media (max-width:860px) {
   .quien { order:3; padding:5px 12px; max-width:42vw; } .salir { order:4; }
   .country-selector-wrap { display:block; }
@@ -266,9 +228,8 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
   .page { padding:1.5rem 14px 3rem; }
   .saludo { margin-bottom:1.1rem; }
   .bloque, .cuenta { margin-top:2.6rem; }
-  .frente, .cuenta { border-radius:22px; }
+  .cuenta { border-radius:22px; }
   .cuenta { padding:1.5rem 1.2rem 1.1rem; }
-  .fila { padding:.85rem .9rem; }
 }
 @media (max-width:860px) { .rr-secc { flex-basis:100% !important; } .country-selector-wrap { order:3 !important; margin-left:auto !important; } .quien { margin-left:0; } }
 @media (max-width:560px) { .country-selector-wrap, .salir { display:none; } .quien { margin-left:auto; } .modal-actions { flex-direction:column-reverse; } }
@@ -279,7 +240,7 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
 </style>
 <link rel="stylesheet" href="claro-rr.css?v=1">
 <link rel="stylesheet" href="barra-rr.css?v=11">
-<script src="caudal-cats.js?v=20261231"></script>
+<script src="caudal-cats.js?v=20261231b"></script>
 </head>
 <body class="rr-claro day-mode"><!-- tema-claro v1 -->
 
@@ -316,13 +277,10 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
     <nav aria-label="Secciones"><a href="#cuenta" id="ir-cuenta"></a><a href="#novedades" id="ir-notas"></a></nav>
   </header>
 
-  <!-- En qué estás trabajando: candidaturas, clientes de Caudal o lo último que abriste -->
-  <section class="frente cargando" id="lead" aria-live="polite"><div class="lead-img"></div><div class="lead-txt"></div></section>
-
   <section class="bloque" id="bloque-tuyas"></section>
   <section class="bloque" id="bloque-privados" hidden></section>
-  <section class="bloque" id="bloque-explorar"></section>
   <section class="cuenta" id="cuenta"></section>
+  <section class="bloque" id="bloque-explorar"></section>
   <section class="bloque" id="novedades"></section>
 
   <footer class="footer"><span>ricardoruiz.co</span><span id="footer-credit"></span></footer>
@@ -418,13 +376,13 @@ const PLANS = {
     label: 'Pro', downloads: 3,
     desc: 'Análisis avanzado de partidos, endoso y 3 descargas mensuales.',
     perks: ['3 descargas al mes', 'Análisis de partidos y medición de endoso', 'Mapas por comunas y localidades'],
-    tools: ['electoral', 'consulta2025', ...OPEN_TOOLS, 'partidos', 'endoso', 'descargas'],
+    tools: ['electoral', 'consulta2025', ...OPEN_TOOLS, 'partidos', 'descargas'],
   },
   premium: {
     label: 'Premium', downloads: 10,
     desc: 'Acceso completo, centro de descargas y 10 archivos mensuales.',
     perks: ['10 descargas al mes', 'Centro de descargas completo', 'Notificaciones de actualización'],
-    tools: ['electoral', 'consulta2025', ...OPEN_TOOLS, 'partidos', 'endoso', 'descargas'],
+    tools: ['electoral', 'consulta2025', ...OPEN_TOOLS, 'partidos', 'descargas'],
   },
 };
 
@@ -849,19 +807,24 @@ function escapeHtml(s) {
 }
 
 /* ─── CATÁLOGO ───
-   Los nombres son los mismos de la portada (index.html): si cambian allá,
-   cambiarlos aquí. `min` = desde qué plan entra, para lo que no se incluye. */
+   Las herramientas de pago se agrupan por función. `min` indica el plan de acceso. */
 const HERRAMIENTAS = [
-  { id:'electoral', href:'electoral.html', img:'imagenes-index/electoral.jpeg',
-    co:['Historial Electoral','Resultados desde 2010, hasta la mesa de votación.'], us:['Electoral History','Results since 2010, down to the polling table.'], cn:['选举历史','2010年以来的选举结果，细到投票桌。'] },
-  { id:'partidos', href:'analisis-partidos.html', img:'imagenes/previa-1v.jpg', min:'Pro',
-    co:['Análisis de Partidos','Cómo le va a cada partido, hasta comuna y localidad.'], us:['Party Analysis','How each party performs, down to the district.'], cn:['政党分析','各政党在各区的表现。'] },
-  { id:'endoso', href:'endoso-2026.html', img:'imagenes/endoso.jpg', min:'Pro',
-    co:['Medición de Endoso','Cuánto de un voto se movió hacia otra candidatura.'], us:['Endorsement Index','How much of one vote moved to another candidate.'], cn:['背书指数','选票从一位候选人转向另一位的比例。'] },
-  { id:'descargas', href:'descargas.html', img:'imagenes/descargas.jpg',
-    co:['Centro de Descargas','Bases en Excel y CSV, listas para trabajar.'], us:['Download Center','Excel and CSV datasets, ready to use.'], cn:['下载中心','可直接使用的 Excel 和 CSV 数据。'] },
-  { id:'consulta2025', href:'Consulta-2025.html', img:'imagenes/caudal-datos.jpg',
-    co:['Consulta 2025','La consulta presidencial del Pacto Histórico, a fondo.'], us:['2025 Primary','The Pacto Histórico presidential primary, in depth.'], cn:['2025年初选','历史协约党总统初选深度分析。'] },
+  { id:'caudal', figura:'redes', href:'caudal.html#home', img:'imagenes/caudal-sextante.jpg',
+    co:['Caudal','Sigue los proyectos de ley, las decisiones del Gobierno y las noticias que afectan a tus clientes.'],
+    us:['Caudal','Track bills, government decisions and news that affect your clients.'],
+    cn:['Caudal','跟踪影响客户的法案、政府决定和新闻。'] },
+  { id:'electoral', figura:'territorial', href:'electoral.html', img:'imagenes-index/electoral.jpeg',
+    co:['Historia electoral','Recorre los resultados desde 2010 por departamento, municipio y mesa de votación.'], us:['Electoral History','Results since 2010, down to the polling table.'], cn:['选举历史','2010年以来的选举结果，细到投票桌。'] },
+  { id:'partidos', figura:'comparador', href:'analisis-partidos.html', img:'imagenes/previa-1v.jpg', min:'Pro',
+    co:['Comparador electoral','Compara la votación de dos partidos o candidatos y consulta el perfil de cada congresista.'],
+    us:['Electoral comparison','Compare votes for two parties or candidates and explore each member of Congress.'],
+    cn:['选举比较','比较两个政党或候选人的得票，查看国会议员资料。'] },
+  { id:'descargas', figura:'descarga', href:'descargas.html', img:'imagenes/descargas.jpg',
+    co:['Centro de descargas','Descarga resultados electorales en Excel y CSV para trabajar con los datos.'], us:['Download Center','Excel and CSV datasets, ready to use.'], cn:['下载中心','可直接使用的 Excel 和 CSV 数据。'] },
+  { id:'consulta2025', figura:'urna', href:'Consulta-2025.html', img:'imagenes/caudal-datos.jpg',
+    co:['Consultas y atípicas','Revisa las consultas presidenciales y las elecciones extraordinarias de alcaldes y gobernadores.'],
+    us:['Primaries and special elections','Explore presidential primaries and special elections for mayors and governors.'],
+    cn:['初选与特别选举','查看总统初选以及市长和省长特别选举的结果。'] },
   { id:'legislativo', href:'legislativo.html', img:'imagenes-index/legislativo.jpg', abierta:true,
     co:['Legislativo 2026','Congresistas, comisiones y proyectos de ley.'], us:['Legislature 2026','Members, committees and bills.'], cn:['立法机构 2026','议员、委员会与法案。'] },
   { id:'seguridad', href:'policia.html', img:'imagenes-index/proyectos/policia.jpg', abierta:true,
@@ -873,28 +836,25 @@ const C360_TXT = { co:['Candidato 360','Tu campaña de 2027: mapa por barrio, me
 
 /* Textos propios de esta página (los de los modales siguen en I18N). */
 const TXT = {
-  co: { enPausa:'En pausa por falta de pago', activar:'Activar', aparte:'Se paga aparte, según el cargo y el municipio.', quieres:n=>n===1?'¿Quieres una segunda candidatura?':'¿Quieres otra candidatura?', vale:v=>`${v} al mes, se cobra aparte. Cancela cuando quieras.`, agregar:'Agregar', pagos:'Candidaturas que pagas', alMes:v=>`${v} al mes`, unica:'Campaña completa, un solo pago', renueva:f=>`se renueva el ${f}`, usaHasta:f=>`renovación cancelada, la usas hasta el ${f}`, noCobro:'no pudimos cobrar, actualiza el medio de pago', enProceso:'pago en proceso', medio:'Cambiar medio de pago', reactivar:'Reactivar', cancelarR:'Cancelar renovación', cuenta:'Tu cuenta', notas:'Novedades', seguir:'Lo último que abriste', empieza:'Empieza por aquí', abrir:'Abrir',
-    cands:'Tus candidaturas', cand:'Tu candidatura', eligeCand:'Elige con cuál quieres trabajar hoy.', primeraCand:'Agrega tu primera candidatura y arma su plan de campaña.',
-    crear:'Crear candidatura', abrirCand:'Abrir candidatura', otra:'Agregar otra candidatura', nueva:'Agregar candidatura', caudalK:'Tus clientes en Caudal', categorias:'Ver las categorías de Caudal', caudalNuevo:'Crear perfil de cliente',
+  co: { enPausa:'En pausa por falta de pago', aparte:'Se paga aparte, según el cargo y el municipio.', quieres:n=>n===1?'¿Quieres una segunda candidatura?':'¿Quieres otra candidatura?', vale:v=>`${v} al mes, se cobra aparte. Cancela cuando quieras.`, agregar:'Agregar', pagos:'Candidaturas que pagas', alMes:v=>`${v} al mes`, unica:'Campaña completa, un solo pago', renueva:f=>`se renueva el ${f}`, usaHasta:f=>`renovación cancelada, la usas hasta el ${f}`, noCobro:'no pudimos cobrar, actualiza el medio de pago', enProceso:'pago en proceso', medio:'Cambiar medio de pago', reactivar:'Reactivar', cancelarR:'Cancelar renovación', cuenta:'Tu cuenta', notas:'Novedades',
+    crear:'Crear candidatura', otra:'Agregar otra candidatura', caudalNuevo:'Crear perfil de cliente', buscar:'Nueva búsqueda', entrar:'Entrar a Caudal',
     temas:n=>`${n} tema${n===1?'':'s'}`, emp:n=>`${n} empresa${n===1?'':'s'}`,
-    tuyas:'Tus herramientas', tuyasD:p=>`Incluidas en tu plan ${p}.`, explorar:'Explora', explorarD:'Abierto para todas las cuentas, y lo que puedes sumar.',
-    desde:p=>`Con plan ${p}`, previa:'Vista previa', caudalN:'Mi Caudal', caudalT:'Lo que hacen el Congreso y el Gobierno en tu sector.',
+    tuyas:'Tus herramientas', explorar:'Explora', explorarD:'Abierto para todas las cuentas, y lo que puedes sumar.',
+    desde:p=>`Con plan ${p}`, previa:'Vista previa',
     privados:'Encargos y accesos', plan:'Plan', vence:'Se renueva', hasta:'Acceso hasta', sinVence:'Sin vencimiento', desc:'Descargas de este mes', de:(a,b)=>`${a} de ${b}`, renuevan:'Se renuevan el día 1.', sinDesc:'Tu plan no trae descargas por mes.',
     cicloM:'Pago mensual', cicloA:'Pago anual', gratis:'Cuenta gratuita', cancelado:'Cancelado', hastaEl:f=>`Hasta el ${f}`, mejorar:'Mejorar plan', clave:'Cambiar contraseña', sync:'Pagué y no se activó', baja:'Cancelar suscripción', salir:'Cerrar sesión', todas:'Ver todas', cargando:'Cargando…' },
-  us: { enPausa:'Paused, payment needed', activar:'Activate', aparte:'Paid separately, based on office and municipality.', quieres:n=>n===1?'Want a second campaign?':'Want another campaign?', vale:v=>`${v} per month, billed separately. Cancel anytime.`, agregar:'Add', pagos:'Campaigns you pay for', alMes:v=>`${v} per month`, unica:'Full campaign, one payment', renueva:f=>`renews on ${f}`, usaHasta:f=>`renewal cancelled, yours until ${f}`, noCobro:'payment failed, update your payment method', enProceso:'payment in progress', medio:'Change payment method', reactivar:'Reactivate', cancelarR:'Cancel renewal', cuenta:'Your account', notas:'News', seguir:'Last opened', empieza:'Start here', abrir:'Open',
-    cands:'Your campaigns', cand:'Your campaign', eligeCand:'Choose the one you want to work on today.', primeraCand:'Add your first candidate and build the campaign plan.',
-    crear:'Create campaign', abrirCand:'Open campaign', otra:'Add another candidate', nueva:'Add candidate', caudalK:'Your Caudal clients', categorias:'Explore Caudal categories', caudalNuevo:'Create client profile',
+  us: { enPausa:'Paused, payment needed', aparte:'Paid separately, based on office and municipality.', quieres:n=>n===1?'Want a second campaign?':'Want another campaign?', vale:v=>`${v} per month, billed separately. Cancel anytime.`, agregar:'Add', pagos:'Campaigns you pay for', alMes:v=>`${v} per month`, unica:'Full campaign, one payment', renueva:f=>`renews on ${f}`, usaHasta:f=>`renewal cancelled, yours until ${f}`, noCobro:'payment failed, update your payment method', enProceso:'payment in progress', medio:'Change payment method', reactivar:'Reactivate', cancelarR:'Cancel renewal', cuenta:'Your account', notas:'News',
+    crear:'Create campaign', otra:'Add another candidate', caudalNuevo:'Create client profile', buscar:'New search', entrar:'Open Caudal',
     temas:n=>`${n} topic${n===1?'':'s'}`, emp:n=>`${n} compan${n===1?'y':'ies'}`,
-    tuyas:'Your tools', tuyasD:p=>`Included in your ${p} plan.`, explorar:'Explore', explorarD:'Open to every account, plus what you can add.',
-    desde:p=>`With ${p} plan`, previa:'Preview', caudalN:'My Caudal', caudalT:'What Congress and Government are doing in your sector.',
+    tuyas:'Your tools', explorar:'Explore', explorarD:'Open to every account, plus what you can add.',
+    desde:p=>`With ${p} plan`, previa:'Preview',
     privados:'Projects and access', plan:'Plan', vence:'Renews', hasta:'Access until', sinVence:'No expiry', desc:'Downloads this month', de:(a,b)=>`${a} of ${b}`, renuevan:'Reset on the 1st.', sinDesc:'Your plan has no monthly downloads.',
     cicloM:'Billed monthly', cicloA:'Billed yearly', gratis:'Free account', cancelado:'Cancelled', hastaEl:f=>`Until ${f}`, mejorar:'Upgrade plan', clave:'Change password', sync:'I paid but it is not active', baja:'Cancel subscription', salir:'Log out', todas:'See all', cargando:'Loading…' },
-  cn: { enPausa:'已暂停，等待付款', activar:'激活', aparte:'单独付费，按职位和市镇定价。', quieres:n=>n===1?'需要第二个竞选吗？':'需要再加一个竞选吗？', vale:v=>`每月 ${v}，单独收费，可随时取消。`, agregar:'添加', pagos:'你付费的竞选', alMes:v=>`每月 ${v}`, unica:'整个竞选期，一次付清', renueva:f=>`${f} 续费`, usaHasta:f=>`已取消续费，可用至 ${f}`, noCobro:'扣款失败，请更新付款方式', enProceso:'付款处理中', medio:'更换付款方式', reactivar:'重新激活', cancelarR:'取消续费', cuenta:'你的账户', notas:'最新动态', seguir:'上次打开', empieza:'从这里开始', abrir:'打开',
-    cands:'你的竞选', cand:'你的竞选', eligeCand:'选择今天要处理的竞选。', primeraCand:'添加第一位候选人并制定竞选计划。',
-    crear:'创建竞选', abrirCand:'打开竞选', otra:'添加另一位候选人', nueva:'添加候选人', caudalK:'你的 Caudal 客户', categorias:'浏览 Caudal 分类', caudalNuevo:'创建客户档案',
+  cn: { enPausa:'已暂停，等待付款', aparte:'单独付费，按职位和市镇定价。', quieres:n=>n===1?'需要第二个竞选吗？':'需要再加一个竞选吗？', vale:v=>`每月 ${v}，单独收费，可随时取消。`, agregar:'添加', pagos:'你付费的竞选', alMes:v=>`每月 ${v}`, unica:'整个竞选期，一次付清', renueva:f=>`${f} 续费`, usaHasta:f=>`已取消续费，可用至 ${f}`, noCobro:'扣款失败，请更新付款方式', enProceso:'付款处理中', medio:'更换付款方式', reactivar:'重新激活', cancelarR:'取消续费', cuenta:'你的账户', notas:'最新动态',
+    crear:'创建竞选', otra:'添加另一位候选人', caudalNuevo:'创建客户档案', buscar:'新搜索', entrar:'进入 Caudal',
     temas:n=>`${n} 个主题`, emp:n=>`${n} 家企业`,
-    tuyas:'你的工具', tuyasD:p=>`包含在你的 ${p} 计划中。`, explorar:'探索', explorarD:'所有账户均可使用，以及可添加的内容。',
-    desde:p=>`需 ${p} 计划`, previa:'预览', caudalN:'我的 Caudal', caudalT:'国会与政府在你所在行业的动态。',
+    tuyas:'你的工具', explorar:'探索', explorarD:'所有账户均可使用，以及可添加的内容。',
+    desde:p=>`需 ${p} 计划`, previa:'预览',
     privados:'项目与访问', plan:'计划', vence:'续费日期', hasta:'访问至', sinVence:'无到期', desc:'本月下载', de:(a,b)=>`${a} / ${b}`, renuevan:'每月1日重置。', sinDesc:'你的计划不含每月下载。',
     cicloM:'按月付费', cicloA:'按年付费', gratis:'免费账户', cancelado:'已取消', hastaEl:f=>`至 ${f}`, mejorar:'升级计划', clave:'修改密码', sync:'已付款但未激活', baja:'取消订阅', salir:'退出登录', todas:'查看全部', cargando:'加载中…' },
 };
@@ -911,11 +871,9 @@ const MEMO = 'rr-panel:' + String(user?.email || '').toLowerCase();
 const memo = (() => { try { return JSON.parse(localStorage.getItem(MEMO) || '{}') || {}; } catch { return {}; } })();
 const recordar = (k, v) => { memo[k] = v; try { localStorage.setItem(MEMO, JSON.stringify(memo)); } catch {} };
 let C360 = memo.c360 || null, CAUDAL = memo.caudal || null, DESCARGAS = null;
-let leadListo = !!(memo.c360 || memo.caudal);
 
 async function cargarAccesos() {
   if (!token) return;
-  const tope = new Promise(r => setTimeout(r, 3500));   // si el worker tarda, no se deja el hueco
   const c = pedir('/c360/me').then(d => {
     if (!d?.ok) return;
     C360 = { acceso: !!d.acceso, fuente: d.fuente, expiraEn: d.expiraEn || null, cupo: d.cupo || 1, candidaturas: Array.isArray(d.candidaturas) ? d.candidaturas : listaDeVinculo(d.vinculo), siguiente: d.siguiente || 0, conPago: !!d.sigueConPago, precio: d.precioAcordado || 0 };
@@ -926,13 +884,15 @@ async function cargarAccesos() {
   const k = pedir('/caudal/acceso/me').then(async a => {
     if (!a?.ok) return;
     if (!a.acceso) { CAUDAL = null; return recordar('caudal', null); }
+    if (!CAUDAL) CAUDAL = { perfiles:[] };
     const li = await pedir('/caudal/perfil/list');
-    CAUDAL = { perfiles: (li?.perfiles || []).map(p => ({ id: p.perfilId, nombre: p.nombre || '', descripcion:p.descripcion || '', temas: p.n_temas || 0, emp: p.n_empresas || 0 })) };
+    if (!Array.isArray(li?.perfiles)) return;
+    CAUDAL = { perfiles: li.perfiles.map(p => ({
+      id:p.perfilId, nombre:p.nombre || '', temas:p.n_temas || 0, emp:p.n_empresas || 0
+    })) };
     recordar('caudal', CAUDAL);
   }).catch(() => {});
-  await Promise.race([Promise.all([c, k]), tope]);
-  leadListo = true; render(); bindCursorHover();
-  Promise.all([c, k]).then(() => { render(); bindCursorHover(); });
+  await Promise.all([c.then(render), k.then(render)]);
 }
 /* Un worker sin `candidaturas` (versión anterior) solo trae el vínculo. */
 function listaDeVinculo(v) {
@@ -953,74 +913,105 @@ const CORP = { jal:'JAL', concejo:'Concejo', alcaldia:'Alcaldía', asamblea:'Asa
 const titulo = s => String(s || '').toLowerCase().replace(/(^|[\s(\-.])([a-záéíóúñü])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Del|La|Las|Los|Y) /g, m => m.toLowerCase());
 const detalleCand = c => [CORP[c.corp], titulo(c.lugar)].filter(Boolean).join(' · ');
 
-/* Solo toca el DOM si algo cambió: render() corre varias veces al cargar y sin
-   esto la imagen principal volvería a entrar en cada una. */
+/* Conserva la selección y el foco cuando llegan nuevas respuestas del servidor. */
 function poner(id, html) {
   const el = document.getElementById(id);
   if (el.__html === html) return el;
   el.querySelector('.cats')?.__cerrarLista?.();
   el.__html = html; el.innerHTML = html; return el;
 }
-const fila = (href, nombre, det, ir, mas) => `<a class="fila${mas ? ' ' + mas : ''}" href="${href}"><span><b>${escapeHtml(nombre)}</b>${det ? `<small>${escapeHtml(det)}</small>` : ''}</span>${ir ? `<span class="ir">${ir}</span>` : ''}</a>`;
 
-/* Los datos pueden llegar en varias respuestas. Conserva la selección si la lista sigue igual. */
-function listaConVista(id, rotulo, items, vista) {
-  const el = document.getElementById(id);
-  const clave = JSON.stringify([rotulo, items]);
+/* Accesos directos de las herramientas electorales. */
+const ATAJOS = {
+  electoral: [
+    ['electoral.html', 'Ir a Electoral', 'Open Electoral', '进入选举平台'],
+    ['alcaldias-2023.html', 'Alcaldías 2023', 'Mayors 2023', '2023 年市长选举'],
+    ['analisis-candidato.html', 'Gobernaciones por candidato', 'Governors by candidate', '省长候选人'],
+    ['resultados-concejo-2023.html', 'Concejos 2023', 'Councils 2023', '2023 年市议会选举'],
+    ['resultados-asamblea-2023.html', 'Asambleas 2023', 'Assemblies 2023', '2023 年省议会选举']
+  ],
+  partidos: [
+    ['endoso-2026.html', 'Comparar dos partidos', 'Compare two parties', '比较两个政党'],
+    ['legislativo-congresistas.html', 'Fichas de congresistas', 'Member profiles', '国会议员资料'],
+    ['analisis-partidos.html', 'Análisis de partidos', 'Party analysis', '政党分析'],
+    ['comparar-candidatos.html', 'Comparar candidatos', 'Compare candidates', '比较候选人']
+  ],
+  descargas: [
+    ['descargas.html', 'Resultados 2026', '2026 results', '2026 年结果'],
+    ['descargas.html?tab=crudos', 'Datos 2010–2025', '2010–2025 data', '2010–2025 年数据'],
+    ['descargas.html?tab=crudos&cat=territoriales', 'Datos de territoriales', 'Local elections', '地方选举数据'],
+    ['descargas.html?tab=barrio', 'Datos por barrio · Premium', 'Neighborhood data · Premium', '街区数据 · Premium']
+  ],
+  consulta2025: [
+    ['consultas-2026.html', 'Consultas 2026', '2026 primaries', '2026 年初选'],
+    ['Consulta-2025.html', 'Consulta 2025', '2025 primary', '2025 年初选'],
+    ['atipica.html', 'Elecciones atípicas', 'Special elections', '特别选举']
+  ]
+};
+
+function accesosCaudal(t) {
+  const perfiles = (CAUDAL?.perfiles || []).map(p => ({
+    href:'caudal.html?perfil=' + encodeURIComponent(p.id) + '#cliente',
+    texto:p.nombre || 'Perfil',
+    detalle:[t.temas(p.temas), p.emp && t.emp(p.emp)].filter(Boolean).join(' · ')
+  }));
+  return [
+    { href:'caudal.html#home', texto:t.entrar },
+    { href:'caudal.html#buscar', texto:t.buscar },
+    ...perfiles,
+    ...(!perfiles.length ? [{ href:'caudal.html#cliente', texto:t.caudalNuevo }] : [])
+  ];
+}
+
+function accesosCampana(t) {
+  const lista = C360.candidaturas || [];
+  const acciones = lista.map(c => ({
+    href:`candidato-360.html?cand=${c.n}&abrir=1`, texto:titulo(c.nombre),
+    detalle:c.abierta === false ? t.enPausa : detalleCand(c)
+  }));
+  let libre = C360.siguiente || 0;
+  for (let i = 1; i <= C360.cupo && !libre; i++) if (!lista.some(c => c.n === i)) libre = i;
+  if (!lista.length) acciones.push({ href:'candidato-360.html', texto:t.crear });
+  else if (libre) acciones.push({
+    href:`candidato-360.html?cand=${libre}`, texto:C360.conPago ? t.quieres(lista.length) : t.otra,
+    detalle:C360.conPago ? (C360.precio ? t.vale('$' + C360.precio.toLocaleString('es-CO')) : t.aparte) : ''
+  });
+  return acciones;
+}
+
+function vistaHerramienta(p) {
+  const logo = p.id === 'caudal' ? '<img class="marca" src="imagenes/marca/caudal-logo-transparente.png" width="615" height="153" alt="Caudal · Cauce">' : '';
+  const enlaces = p.acciones.map((a, i) => `<a class="${i === 0 ? 'principal' : a.detalle ? 'perfil' : ''}" href="${escapeHtml(a.href)}">
+    <span>${escapeHtml(a.texto)}</span>${a.detalle ? `<small>${escapeHtml(a.detalle)}</small>` : ''}</a>`).join('');
+  return `${logo}<div class="vista"><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.desc)}</p>
+    <div class="atajos">${enlaces}</div></div>`;
+}
+
+function pintarHerramientas(t, herramientas, c360Propio) {
+  const L = idioma(), columna = {co:1, us:2, cn:3}[L];
+  const items = herramientas.map(h => {
+    const [name, desc] = h[L];
+    const acciones = h.id === 'caudal' ? accesosCaudal(t) :
+      ATAJOS[h.id].map(a => ({ href:a[0], texto:a[columna] }));
+    return { id:h.id, name, desc, figura:h.figura, acciones };
+  });
+  if (c360Propio) {
+    const [name, desc] = C360_TXT[L];
+    items.push({ id:'c360', name, desc, figura:'congreso', acciones:accesosCampana(t) });
+  }
+  poner('bloque-tuyas', `<h2>${t.tuyas}</h2><div id="herramientas"></div>`);
+  const el = document.getElementById('herramientas');
+  const clave = JSON.stringify(items);
   if (el.__lista === clave) return;
+  const inicial = el.__seleccionada ? el.querySelector('.cat.on')?.dataset.id : null;
+  if (!el.__lista) {
+    const elegir = () => { el.__seleccionada = true; };
+    el.addEventListener('pointerover', elegir, { once:true });
+    el.addEventListener('focusin', elegir, { once:true });
+  }
   el.__cerrarLista?.();
   el.__lista = clave;
-  caudalCats(el, { pillars:items, rotulo, vista });
-}
-
-function pintarCaudal(t) {
-  const logo = '<img class="marca" src="imagenes/marca/caudal-logo-papel.png" width="623" height="161" alt="Caudal · Cauce">';
-  const categorias = `<a class="categorias" href="caudal.html#home">${t.categorias} →</a>`;
-  const perfiles = CAUDAL.perfiles;
-  if (!perfiles.length) {
-    poner('lead', `<div class="lead-txt"><h2>${logo}</h2><a class="boton" href="caudal.html#cliente">${t.caudalNuevo}</a>${categorias}</div>`);
-    return;
-  }
-  let ult = '';
-  try { ult = localStorage.getItem('caudal-perfil-ult:' + (user.email || '').toLowerCase()) || ''; } catch {}
-  const items = [...perfiles].sort((a, b) => (b.id === ult) - (a.id === ult)).map((p, i) => ({
-    id:i, name:p.nombre || 'Perfil', desc:p.descripcion, n:[t.temas(p.temas), p.emp && t.emp(p.emp)].filter(Boolean).join(' · '),
-    href:'caudal.html?perfil=' + encodeURIComponent(p.id) + '#cliente', abrir:t.abrir
-  }));
-  poner('lead', `<h2 class="lead-k">${t.caudalK}</h2><div id="clientes"></div>${categorias}`);
-  listaConVista('clientes', t.caudalK, items, p => `<div class="vista vista-info">${logo}
-    <h3>${escapeHtml(p.name)}</h3>${p.desc ? `<p>${escapeHtml(p.desc)}</p>` : ''}<p>${escapeHtml(p.n)}</p>
-    <a class="boton" href="${escapeHtml(p.href)}">${p.abrir}</a></div>`);
-}
-
-/* Qué va de primero: las candidaturas → los clientes de Caudal → lo último que
-   abrió → el historial electoral. Administración no «tiene» Candidato 360: solo
-   entra a todo, así que no se le antepone. */
-function pintarLead(t, incluidas, isAdmin, nombreDe) {
-  const el = document.getElementById('lead');
-  const c360 = !isAdmin && C360?.acceso;
-  if (!leadListo) return '';
-  el.classList.remove('cargando');
-  el.classList.toggle('caudal', !c360 && !!CAUDAL);
-  let img, k, h, d, cuerpo, id;
-  if (c360) {
-    id = 'c360'; img = 'portada/img/campana-equipo.webp'; h = C360_TXT[idioma()][0];
-    const l = C360.candidaturas || [], url = c => `candidato-360.html?cand=${c.n}&abrir=1`;
-    let libre = C360.siguiente || 0; for (let i = 1; i <= C360.cupo && !libre; i++) if (!l.some(c => c.n === i)) libre = i;
-    if (!l.length) { k = C360.cupo > 1 ? t.cands : t.cand; d = t.primeraCand; cuerpo = `<a class="boton" href="candidato-360.html">${t.crear}</a>`; }
-    else if (C360.cupo > 1 || libre) {
-      k = l.length > 1 ? t.cands : t.cand; d = l.length > 1 ? t.eligeCand : '';
-      cuerpo = `<div class="filas">${l.map(c => c.abierta === false ? fila(url(c), titulo(c.nombre), t.enPausa, t.activar) : fila(url(c), titulo(c.nombre), detalleCand(c), t.abrir)).join('')}${libre ? fila(`candidato-360.html?cand=${libre}`, C360.conPago ? t.quieres(l.length) : `+ ${t.otra}`, C360.conPago ? (C360.precio ? t.vale('$' + C360.precio.toLocaleString('es-CO')) : t.aparte) : '', C360.conPago ? t.agregar : '', C360.conPago ? 'otra' : 'mas') : ''}</div>`;
-    } else { k = t.cand; d = [titulo(l[0].nombre), detalleCand(l[0])].filter(Boolean).join(' · '); cuerpo = `<a class="boton" href="${url(l[0])}">${t.abrirCand}</a>`; }
-  } else if (CAUDAL) {
-    pintarCaudal(t);
-    return 'caudal';
-  } else {
-    const ult = incluidas.find(x => x.id === memo.ultimo), x = ult || HERRAMIENTAS[0];
-    id = x.id; img = x.img; k = ult ? t.seguir : t.empieza; [h, d] = nombreDe(x); cuerpo = `<a class="boton" href="${x.href}" data-h="${x.id}">${t.abrir}</a>`;
-  }
-  poner('lead', `<div class="lead-img" style="background-image:url('${img}')"></div><div class="lead-txt"><p class="lead-k">${k}</p><h2>${h}</h2>${d ? `<p class="lead-d">${escapeHtml(d)}</p>` : ''}${cuerpo}</div>`);
-  return id;
+  caudalCats(el, { pillars:items, rotulo:t.tuyas, vista:vistaHerramienta, inicial, arte:true });
 }
 
 function render() {
@@ -1049,19 +1040,9 @@ function render() {
 
   /* LO TUYO · quien administra el sitio entra a todo sin comprar cada producto;
      el worker decide igual por su cuenta, esto solo quita el candado visual. */
-  const tiene = h => isAdmin || h.abierta || plan.tools.includes(h.id);
-  const incluidas = HERRAMIENTAS.filter(tiene);
-  const lead = pintarLead(x, incluidas, isAdmin, nombreDe);
-
-  const suyas = incluidas.filter(h => !h.abierta && h.id !== lead);
-  poner('bloque-tuyas', `<h2>${x.tuyas}</h2><p>${x.tuyasD(plan.label)}</p><div id="herramientas"></div>`);
-  const items = suyas.map(h => {
-    const [name, desc] = nombreDe(h);
-    return { id:h.id, name, desc, img:h.img, href:h.href, abrir:x.abrir };
-  });
-  listaConVista('herramientas', x.tuyas, items, p => `<a class="vista" href="${p.href}" data-h="${p.id}">
-    <img src="${p.img}" alt=""><div class="vista-info"><h3>${escapeHtml(p.name)}</h3>
-    <p>${escapeHtml(p.desc)}</p><span class="boton">${p.abrir} →</span></div></a>`);
+  const c360Propio = C360?.acceso && !isAdmin;
+  const tiene = h => h.id === 'caudal' ? !!CAUDAL : isAdmin || h.abierta || plan.tools.includes(h.id);
+  pintarHerramientas(x, HERRAMIENTAS.filter(h => !h.abierta && tiene(h)), c360Propio);
 
   /* ENCARGOS · quién ve cada uno lo decide el worker: /auth/me devuelve las
      llaves de esta cuenta y la llave es el `id` de la tarjeta. Los correos ya
@@ -1076,13 +1057,13 @@ function render() {
 
   /* EXPLORA · lo abierto + lo que no trae el plan, con lo que hace falta. Lo que
      no se incluye lleva a los planes en vez de ser un enlace muerto. */
-  const chica = (href, img, n, d, nota, id) => `<a class="chica" href="${href}"${id ? ` data-h="${id}"` : ''}><i style="background-image:url('${img}')"></i><div><b>${n}</b>${nota ? `<em>${nota}</em>` : ''}<span>${d}</span></div></a>`;
-  const c360Propio = C360?.acceso && !isAdmin;
+  const chica = (href, img, n, d, nota) => `<a class="chica" href="${href}"><i style="background-image:url('${img}')"></i><div><b>${n}</b>${nota ? `<em>${nota}</em>` : ''}<span>${d}</span></div></a>`;
   const sueltas = [
     c360Propio ? '' : chica('candidato-360.html', 'portada/img/campana-equipo.webp', ...C360_TXT[L], isAdmin ? '' : x.previa),
-    ...HERRAMIENTAS.filter(h => h.abierta && h.id !== lead).map(h => chica(h.href, h.img, ...nombreDe(h), '', h.id)),
-    lead === 'caudal' ? '' : chica('caudal-mi.html', 'imagenes/caudal-sextante.jpg', x.caudalN, x.caudalT),
-    ...HERRAMIENTAS.filter(h => !tiene(h)).map(h => chica('pricing.html', h.img, ...nombreDe(h), x.desde(h.min || 'Pro'))),
+    ...HERRAMIENTAS.filter(h => h.abierta).map(h => chica(h.href, h.img, ...nombreDe(h))),
+    ...HERRAMIENTAS.filter(h => !tiene(h)).map(h => h.id === 'caudal'
+      ? chica('caudal-mi.html', h.img, ...nombreDe(h))
+      : chica('pricing.html', h.img, ...nombreDe(h), x.desde(h.min))),
   ].filter(Boolean);
   // Con cuatro, de a dos: en tres columnas quedaba una sola en la última fila.
   poner('bloque-explorar', `<h2>${x.explorar}</h2><p>${x.explorarD}</p><div class="chicas${sueltas.length % 3 === 1 && sueltas.length < 7 ? ' par' : ''}">${sueltas.join('')}</div>`);
@@ -1446,7 +1427,6 @@ function closePlanBanner() {
 }
 
 /* Lo último que abrió queda para el bloque de arriba. */
-document.addEventListener('click', e => { const a = e.target.closest('a[data-h]'); if (a) recordar('ultimo', a.dataset.h); });
 
 /* ─── INIT ─── */
 render();

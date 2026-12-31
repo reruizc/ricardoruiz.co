@@ -9,6 +9,7 @@
      abrir(p, ev),       // opcional: intercepta el clic (el router de caudal.html)
      detalle(p),         // opcional: «Ver las N fuentes» (el diálogo de la portada)
      vista(p),           // opcional: HTML del panel para otra lista del sitio
+     inicial,            // id de la fila que se abre al montar la lista
      rotulo,             // rótulo accesible de la lista
      arte: true|false,   // la ilustración de la categoría arriba del panel
      auto: true|false    // avanza sola mientras nadie toca (solo en la portada)
@@ -33,6 +34,27 @@
   const marco=(x,y,w,h,paso,t=1)=>[...linea(x,y,x+w,y,Math.round(w/paso)+1,t),...linea(x+w,y,x+w,y+h,Math.round(h/paso)+1,t),...linea(x+w,y+h,x,y+h,Math.round(w/paso)+1,t),...linea(x,y+h,x,y,Math.round(h/paso)+1,t)];
   const COLOMBIA=[173,11.6,0,159,17.2,0,164.6,17.2,0,139.4,22.8,0,145,22.8,0,150.6,22.8,0,156.2,22.8,0,161.8,22.8,0,136.6,28.4,0,142.2,28.4,0,147.8,28.4,0,153.4,28.4,0,159,28.4,0,139.4,34,0,145,34,0,150.6,34,0,156.2,34,0,131,39.6,0,136.6,39.6,0,142.2,39.6,0,147.8,39.6,0,153.4,39.6,0,159,39.6,0,128.2,45.2,0,133.8,45.2,2,139.4,45.2,2,145,45.2,0,150.6,45.2,0,156.2,45.2,0,161.8,45.2,0,119.8,50.8,0,125.4,50.8,2,131,50.8,2,136.6,50.8,2,142.2,50.8,2,147.8,50.8,0,153.4,50.8,0,159,50.8,0,164.6,50.8,0,117,56.4,0,122.6,56.4,0,128.2,56.4,2,133.8,56.4,2,139.4,56.4,2,145,56.4,2,150.6,56.4,0,156.2,56.4,0,161.8,56.4,0,167.4,56.4,0,119.8,62,0,125.4,62,2,131,62,2,136.6,62,2,142.2,62,2,147.8,62,0,153.4,62,0,159,62,0,164.6,62,0,170.2,62,0,175.8,62,0,181.4,62,0,187,62,0,122.6,67.6,0,128.2,67.6,2,133.8,67.6,2,139.4,67.6,2,145,67.6,2,150.6,67.6,0,156.2,67.6,0,161.8,67.6,0,167.4,67.6,0,173,67.6,0,178.6,67.6,0,184.2,67.6,0,189.8,67.6,0,195.4,67.6,0,201,67.6,0,206.6,67.6,0,212.2,67.6,0,119.8,73.2,0,125.4,73.2,0,131,73.2,2,136.6,73.2,2,142.2,73.2,0,147.8,73.2,0,153.4,73.2,0,159,73.2,0,164.6,73.2,0,170.2,73.2,0,175.8,73.2,0,181.4,73.2,0,187,73.2,0,192.6,73.2,0,198.2,73.2,0,203.8,73.2,0,209.4,73.2,0,122.6,78.8,0,128.2,78.8,0,133.8,78.8,0,139.4,78.8,0,145,78.8,0,156.2,78.8,0,161.8,78.8,0,167.4,78.8,0,173,78.8,0,178.6,78.8,0,184.2,78.8,0,189.8,78.8,0,195.4,78.8,0,201,78.8,0,206.6,78.8,0,119.8,84.4,0,125.4,84.4,0,131,84.4,0,136.6,84.4,0,142.2,84.4,0,147.8,84.4,0,153.4,84.4,0,159,84.4,0,164.6,84.4,0,170.2,84.4,0,175.8,84.4,0,181.4,84.4,0,187,84.4,0,192.6,84.4,0,198.2,84.4,0,203.8,84.4,0,122.6,90,0,128.2,90,0,133.8,90,0,139.4,90,0,145,90,0,150.6,90,0,156.2,90,0,161.8,90,0,167.4,90,0,173,90,0,178.6,90,0,184.2,90,0,189.8,90,0,195.4,90,0,201,90,0,206.6,90,0,119.8,95.6,0,125.4,95.6,0,131,95.6,0,136.6,95.6,0,142.2,95.6,0,147.8,95.6,0,153.4,95.6,0,159,95.6,0,164.6,95.6,0,170.2,95.6,0,175.8,95.6,0,181.4,95.6,0,187,95.6,0,192.6,95.6,0,198.2,95.6,0,203.8,95.6,0,209.4,95.6,0,111.4,101.2,0,117,101.2,0,122.6,101.2,0,128.2,101.2,0,133.8,101.2,0,139.4,101.2,0,145,101.2,0,150.6,101.2,0,156.2,101.2,0,161.8,101.2,0,167.4,101.2,0,173,101.2,0,178.6,101.2,0,184.2,101.2,0,189.8,101.2,0,195.4,101.2,0,201,101.2,0,206.6,101.2,0,212.2,101.2,0,108.6,106.8,0,114.2,106.8,0,119.8,106.8,0,125.4,106.8,0,131,106.8,0,136.6,106.8,0,142.2,106.8,0,147.8,106.8,0,153.4,106.8,0,159,106.8,0,164.6,106.8,0,170.2,106.8,0,175.8,106.8,0,181.4,106.8,0,187,106.8,0,192.6,106.8,0,198.2,106.8,0,203.8,106.8,0,215,106.8,0,111.4,112.4,0,117,112.4,0,122.6,112.4,0,128.2,112.4,0,133.8,112.4,0,139.4,112.4,0,145,112.4,0,150.6,112.4,0,156.2,112.4,0,161.8,112.4,0,167.4,112.4,0,173,112.4,0,178.6,112.4,0,184.2,112.4,0,119.8,118,0,125.4,118,0,131,118,0,136.6,118,0,142.2,118,0,147.8,118,0,153.4,118,0,159,118,0,164.6,118,0,170.2,118,0,175.8,118,0,181.4,118,0,187,118,0,139.4,123.6,0,145,123.6,0,150.6,123.6,0,156.2,123.6,0,161.8,123.6,0,167.4,123.6,0,173,123.6,0,178.6,123.6,0,184.2,123.6,0,147.8,129.2,0,153.4,129.2,0,159,129.2,0,164.6,129.2,0,170.2,129.2,0,175.8,129.2,0,181.4,129.2,0,187,129.2,0,156.2,134.8,0,161.8,134.8,0,167.4,134.8,0,173,134.8,0,178.6,134.8,0,184.2,134.8,0,189.8,134.8,0,159,140.4,0,164.6,140.4,0,170.2,140.4,0,175.8,140.4,0,181.4,140.4,0,187,140.4,0,192.6,140.4,0,161.8,146,0,167.4,146,0,184.2,146,0,189.8,146,0,187,151.6,0,184.2,157.2,0], MEDELLIN=[136.2, 65];
   const FIGURA={
+    urna(){
+      const p=[...marco(91,72,138,83,5.5), ...linea(121,85,199,85,16,2)];
+      p.push(...marco(126,12,68,63,5.4,0), ...linea(138,42,154,58,6,2), ...linea(154,58,182,27,10,2));
+      p.push(...linea(91,98,229,98,26,0), ...linea(104,110,104,144,7,0), ...linea(216,110,216,144,7,0));
+      return {p,l:[[121,85,199,85]]};
+    },
+    descarga(){
+      const p=[...marco(90,16,140,136,5.5,0), ...linea(160,27,160,101,20,2)];
+      p.push(...linea(130,72,160,102,11,2), ...linea(160,102,190,72,11,2));
+      p.push(...linea(117,111,117,128,5), ...linea(117,128,203,128,20), ...linea(203,128,203,111,5));
+      return {p,l:[[130,72,160,102],[160,102,190,72]]};
+    },
+    comparador(){
+      const p=[];
+      for(const [i,h] of [8,14,11,6,13,9].entries()){
+        const x=50+i*38;
+        p.push(...malla(x,144-h*8,4,h,6,8,i%2?2:1));
+      }
+      p.push(...linea(32,146,288,146,46,0));
+      return {p,l:[[32,146,288,146]]};
+    },
     /* El hemiciclo: siete filas de curules en abanico, partidas por cuatro
        pasillos; cada sector con el tono de una bancada, la mesa directiva al
        centro y el muro del recinto alrededor. */
@@ -222,8 +244,8 @@
     function pinta(i){
       const p=P[i], todas=p.fuentes||[], f=todas.filter(x=>x.e!=='sin_fuente').map(x=>x.n), vis=f.slice(0,4), ir=opt.destino?opt.destino(p):'';
       panel.setAttribute('aria-labelledby',tabId(p));
+      if(arte) arte.ir(p.figura||p.id);
       if(opt.vista){ cuerpo.innerHTML=opt.vista(p); return; }
-      if(arte) arte.ir(p.id);
       cuerpo.innerHTML=`<div class="cp-in">
         <span class="cp-k">Categoría ${String(i+1).padStart(2,'0')} de ${P.length} · ${p.status==='live'?'activa':'en preparación'}</span>
         <h3 class="cp-name">${esc(p.name)}</h3>
@@ -247,8 +269,13 @@
       if(tocado||quieto.matches||estrecho.matches||!visible) return;
       el.style.setProperty('--cat-dur',DUR+'ms'); sel(actual,{auto:true});
       reloj=setInterval(()=>{ if(!document.hidden) sel(actual+1,{auto:true}); },DUR); };
-    lista.addEventListener('click',e=>{ const t=e.target.closest('.cat'); if(!t) return; parar(); sel(tabs.indexOf(t)); });
-    lista.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse') return; const t=e.target.closest('.cat'); if(!t||tabs.indexOf(t)===actual) return; parar(); sel(tabs.indexOf(t)); });
+    lista.addEventListener('click',e=>{
+      const t=e.target.closest('.cat'); if(!t) return;
+      parar(); sel(tabs.indexOf(t));
+      if(opt.vista && estrecho.matches && panel.getBoundingClientRect().bottom>innerHeight)
+        t.scrollIntoView({block:'start',behavior:'instant'});
+    });
+    lista.addEventListener('pointerover',e=>{ if(e.pointerType!=='mouse'||(opt.vista&&estrecho.matches)) return; const t=e.target.closest('.cat'); if(!t||tabs.indexOf(t)===actual) return; parar(); sel(tabs.indexOf(t)); });
     lista.addEventListener('keydown',e=>{
       const k={ArrowDown:actual+1,ArrowUp:actual-1,Home:0,End:P.length-1}[e.key];
       if(k===undefined) return; e.preventDefault(); parar(); sel(k,{foco:true}); });
@@ -263,6 +290,6 @@
     estrecho.addEventListener('change',cambiarAncho);
     if(opt.auto&&'IntersectionObserver' in window)
       new IntersectionObserver(es=>{ visible=es[0].isIntersecting; if(visible) andar(); else clearInterval(reloj); },{threshold:.35}).observe(el);
-    sel(0);
+    sel(Math.max(0,P.findIndex(p=>p.id===opt.inicial)));
   };
 })();
