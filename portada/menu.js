@@ -10,7 +10,7 @@
   document.querySelectorAll('.t').forEach(e => { e.addEventListener('pointerenter', ev => ev.pointerType === 'mouse' && marcar(e)); e.addEventListener('focusin', () => marcar(e)); });
   addEventListener('keydown', ev => {
     const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
-    if (!d || /INPUT|SELECT/.test(document.activeElement.tagName)) return;
+    if (!d || document.querySelector("dialog[open]") || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
     const act = document.querySelector('.t.sel') || vis()[0]; if (!act) return;
     const a = act.getBoundingClientRect(), cx = a.x + a.width / 2, cy = a.y + a.height / 2; let mejor, min = 1e9;
     for (const e of vis()) { if (e === act) continue; const r = e.getBoundingClientRect(), dx = r.x + r.width / 2 - cx, dy = r.y + r.height / 2 - cy;
