@@ -100,23 +100,45 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
 #plan360 p{margin:18px 0;line-height:1.5}
 #plan360 form{display:flex;flex-wrap:wrap;gap:12px}
 #enBuscarTitulo,#enLiderForm,#enBase{scroll-margin-top:85px}
+</style><style>#enAliadosSec.midiendo>:not(#enBase):not(#enLiderForm),.midiendo #enBase>:not(h4),.midiendo #enLiderTitulo,.midiendo #enLiderIntro,.midiendo #enLiderApoyoEt,.midiendo #enLiderDeclaradoEt,.midiendo #enLiderApoyo>.enlace-boton,
+#enLiderForm:not([data-paso]) .soloBase,#enLiderForm [hidden],
+.midiendo #enLiderForm:not([data-paso=nombre]) :is(#enLiderApoyo,#buscadorBase),
+.midiendo #enLiderForm:not([data-paso=inicio]) #baseOpciones,
+.midiendo #enLiderForm:not([data-paso=mapa]) #enLiderZonaCaja,
+.midiendo #enLiderForm:not([data-paso=votos]) :is(#baseResumen,#enLiderDeclarado,#enLiderPrivado,.en-acciones button:not(.soloBase):not(#enLiderCancelar)){display:none!important}
+.midiendo #enBase{border:none;background:none;padding:0;margin:0 0 10px}
+.midiendo #enLiderForm{padding:clamp(16px,3vw,36px);background:#fffaf7;border:1px solid #edd0c4;border-radius:22px}
+#basePregunta{font:700 clamp(23px,3vw,36px)/1.12 var(--display);letter-spacing:-.04em;outline:none;margin:0 0 20px}
+#baseOpciones,#cercanos{display:flex;flex-wrap:wrap;gap:10px}
+#baseOpciones button{flex:1;min-height:64px;font-size:19px}
+#baseOpciones button,#cercanos button{border:1px solid #dfbfaf;background:white;font-weight:bold;border-radius:14px;padding:12px 18px;cursor:pointer;color:#101119}
+#baseOpciones button:hover,#cercanos button[aria-pressed=true]{background:#1b3fd0;color:white}
+#cercanos p,#baseResumen{width:100%;margin:8px 0;font-size:15px}
+#baseError{color:#982919}
+#baseError:empty{display:none}
+#enLiderMapa.ubicando{cursor:crosshair}
+#enLiderForm .en-acciones{flex-wrap:wrap;gap:10px}
+#enLiderForm #enLiderCancelar{border:none;background:none;color:#665856}
+#enLiderForm #enLiderDeclarado{max-width:420px}
+#enMetodo summary{cursor:pointer;font-weight:700}
+#enMetodo summary span{color:#1b3fd0;text-decoration:underline;margin-left:8px}
+#enMetodo[open] summary span{display:none}
+#enMetodo summary:after{color:#1b3fd0}
+#enMetodo[open] summary:after{content:' Mostrar menos'}
+#borrador360:not([hidden]){background:transparent;padding:0;font-size:14px}
+#borrador360[hidden]{display:none!important}
+@media(max-width:600px){#enLiderForm .en-mapa{height:300px}#enLiderForm .en-acciones button{padding:10px 14px}#enLiderForm select{font-size:14px}}
 </style></head>
 <body data-candi-vista="endoso"><!-- tema-claro v1 -->
 <nav class="topbar"><div class="nav-left"><a href="candidato-360.html?abrir=1" class="nav-planes">Tablero</a><div class="nav-auth" id="navAuth"></div></div><div class="nav-right"><a class="brand" href="index.html"><span class="mark"><i></i><i></i><i></i><i></i></span><b>Ricardo<span>.</span>Ruiz</b></a></div></nav>
 <main class="app-shell"><div class="panel-shell">
   <header class="panel-hero">
-    <div class="kicker">Candidato 360 · panel 08</div>
-    <h1>Endoso de aliados.</h1>
-    <p>Un aliado no te pasa todos sus votos: te pasa una parte, y solo la que está <b>en el territorio donde compites</b>. Suma a los excandidatos que te van a apoyar y a los líderes sin candidatura propia, marcando en el mapa dónde trabajan. Si dices a quién apoyaron antes, medimos cuánto rindió esa persona donde ellos estaban, y con eso estimamos lo que te pueden pasar a ti. Y si nunca has estado en un tarjetón pero les has conseguido votos a otros, medimos también <b>tu propia base</b>.</p>
-    <span class="panel-candidatura" id="panelCandidatura"></span>
+    <h1>Endoso de aliados</h1>
+    <p>Estima cuántos votos pueden aportar tu base y tus aliados en tu territorio.</p>
   </header>
   <div id="panelMuro" class="hidden"></div>
   <div id="panelCuerpo" class="c360-endoso">
 
-    <aside id="borrador360" hidden>
-      <div><b>Vista previa</b><br>Prueba tu base y añade aliados. Los cambios se pierden al salir o recargar.</div>
-      <button type="button" class="solid" id="guardar360">Guardar cambios</button>
-    </aside>
     <dialog id="plan360" aria-labelledby="tituloPlan360"><h2 id="tituloPlan360">Guarda tu base y tus aliados</h2>
     <p>Necesitas un plan activo de Candidato 360 para guardar los cambios en este navegador. Puedes seguir probando sin perder lo que acabas de escribir.</p>
     <form method="dialog"><button class="ghost">Seguir probando</button> <a class="solid" target="_blank" rel="noopener" href="candidato-360.html?comprar=1">Ver planes ↗</a></form></dialog>
@@ -124,18 +146,21 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
       <span class="panel-num">01 · Tu base y tus aliados</span>
       <div id="enBase" class="en-base">
         <h4>Tu propia base: ¿a quién le has conseguido votos?</h4>
-        <p class="helper" id="enBaseCopy">Incluye también el trabajo que hiciste en otras campañas. Marca los puestos donde trabajas y di a quién apoyaste —un concejal, el alcalde, una representante—. En esos puestos medimos cuánto sacó de más cada uno contra el resto de tu comuna, y eso es tu base. Ver la votación de cada uno, puesto por puesto, no te cuesta otra suscripción.</p>
+        <p class="helper" id="enBaseCopy">Ubica dónde trabajaste y estima cuántos votos puedes movilizar.</p>
         <div id="enBaseFila"></div>
         <div class="en-acciones" id="enBaseAcciones"><button type="button" class="solid" id="enNuevaBase">Medir mi propia base</button></div>
       </div>
       <h3 id="enBuscarTitulo">Suma a quien te va a apoyar.</h3>
       <p id="enBuscarCopy">Los excandidatos se buscan por nombre: sirve cualquier candidatura con resultados desde 2010 (Congreso, Asamblea, Concejo, JAL, alcaldías y gobernaciones), y primero salen las de tu departamento. A quien no estuvo en un tarjetón, súmalo como líder.</p>
       <div id="enPara" class="en-para hidden"></div>
-      <div class="endoso-buscar"><input id="enBuscar" type="search" autocomplete="off" placeholder="Nombre y apellido" aria-label="Buscar una candidatura"></div>
+      <div id="buscadorBase"><div class="endoso-buscar"><input id="enBuscar" type="search" autocomplete="off" placeholder="Nombre y apellido" aria-label="Buscar una candidatura"></div>
       <p class="en-estado" id="enIndice">Cargando el índice electoral…</p>
-      <div id="enResultados" class="endoso-resultados"></div>
+      <div id="enResultados" class="endoso-resultados"></div></div>
       <div class="en-acciones"><button type="button" class="ghost" id="enNuevoLider">+ Sumar un líder sin candidatura</button></div>
       <div id="enLiderForm" class="en-lider hidden">
+        <h3 class="soloBase" id="basePregunta" tabindex="-1"></h3>
+        <div class="soloBase" id="baseOpciones"><button type="button" id="baseSi">Sí</button><button type="button" id="baseNo">No</button></div>
+        <p class="soloBase" id="baseResumen"></p>
         <h4 id="enLiderTitulo">Un líder sin candidatura propia</h4>
         <p class="helper" style="margin:0" id="enLiderIntro">Una junta de acción comunal, una iglesia, una organización: alguien que mueve votos sin haber estado en el tarjetón. Marca dónde trabaja y di a quién apoyó; medimos cuánto rindió esa persona ahí contra el resto de la comuna.</p>
         <div id="enLiderNombreCaja">
@@ -149,15 +174,20 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
         <label for="enLiderComuna">Dónde trabaja: toca los puestos en el mapa, o suma un barrio, o una localidad o comuna entera</label>
         <select id="enLiderBarrio" class="hidden" aria-label="Sumar un barrio completo" style="margin-bottom:8px"><option value="">Sumar un barrio completo…</option></select>
         <p class="helper hidden" id="enLiderBarrioNota" style="margin:0 0 8px"></p>
-        <select id="enLiderComuna"><option value="">Sumar una localidad o comuna completa…</option></select>
+        <select id="enLiderComuna"><option value="">Sumar comuna o localidad…</option></select>
         <div class="en-mapa" id="enLiderMapa" style="margin-top:8px"></div>
-        <div class="en-zona-cuenta" id="enLiderCuenta">Ningún puesto marcado</div>
+        <div id="cercanos" aria-live="polite"></div><div class="en-zona-cuenta" id="enLiderCuenta">Ningún puesto marcado</div>
         </div>
         <label for="enLiderDeclarado" id="enLiderDeclaradoEt">¿Cuántos votos dice que maneja? (opcional)</label>
         <input type="number" id="enLiderDeclarado" min="0" step="1" placeholder="Si no lo sabes, déjalo en blanco">
         <p class="en-privado" id="enLiderPrivado"><b>Este nombre se queda en tu navegador.</b> No lo guardamos en ningún servidor ni lo vemos nosotros: es un dato de una persona que no está en ningún registro público. Lo que se mide sale de votaciones y puestos, que sí son públicos. Si borras los datos del navegador o cambias de computador, tendrás que volver a sumarlo.</p>
-        <div class="en-acciones"><button type="button" class="solid" id="enLiderGuardar">Guardar líder</button><button type="button" class="ghost" id="enLiderCancelar">Cancelar</button></div>
+        <p id="baseError" role="alert" class="soloBase"></p>
+        <div class="en-acciones"><button type="button" id="baseAtras" class="ghost soloBase">Atrás</button><button type="button" id="baseSigue" class="solid soloBase">Siguiente</button><button type="button" class="solid" id="enLiderGuardar">Guardar líder</button><button type="button" class="ghost" id="enLiderCancelar">Cancelar</button></div>
       </div>
+    <aside id="borrador360" hidden>
+      <div>Los cambios sin guardar se pierden al salir.</div>
+      <button type="button" class="solid" id="guardar360">Guardar cambios</button>
+    </aside>
       <div id="enLista" class="endoso-lista"></div>
     </section>
 
@@ -205,7 +235,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
       <p class="helper">El archivo se arma en tu navegador y baja a tu computador: no pasa por nuestros servidores. Por eso sí lleva el nombre de tus líderes.</p>
     </section>
 
-    <p class="puntaje-nota panel-nota" id="enNota"></p>
+    <details class="panel-nota" id="enMetodo"><summary>Es una estimación y es un techo. <span>Saber más</span></summary><p class="puntaje-nota" id="enNota"></p></details>
   </div>
 </div></main>
 <script src="platform-config.js"></script>
@@ -310,6 +340,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
       } else ST.lider.apoyo = f;
       ST.para = null; $('enBuscar').value = ''; $('enResultados').innerHTML = '';
       pintarModo(); pintarLiderApoyo();
+      if(ST.lider.modo==='base'){ST.para='lider';$('enBuscar').placeholder='Añadir otra candidatura (opcional)'}
       $('enLiderForm').scrollIntoView({ behavior: 'instant', block: 'start' });
       return;
     }
@@ -401,8 +432,85 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     enLiderApoyoEt: '¿A quién le has conseguido votos?',
     enLiderDeclaradoEt: '¿Cuántos votos crees que mueves? (opcional)',
     enLiderPrivado: '<b>Esto se queda en tu navegador.</b> Tu zona y la lista de candidaturas que apoyaste no se guardan en ningún servidor. Lo que se mide sale de votaciones y puestos, que son públicos. Si borras los datos del navegador o cambias de computador, tendrás que volver a marcarla.',
-    enLiderGuardar: 'Guardar mi base',
+    enLiderGuardar: 'Guardar cambios',
   };
+  const formBase=$('enLiderForm'), buscador=$('buscadorBase'), origen=buscador.parentElement
+  let pin, ubicando=false, punto=null
+  function limpiarPunto(){
+    ubicando=false
+    pin?.remove();pin=null;punto=null
+    $('cercanos').replaceChildren()
+    $('enLiderMapa').classList.remove('ubicando')
+  }
+  function cercanos(latlng){
+    punto=latlng
+    const zona=ST.lider.zona
+    const lista=ST.puestosTerr.map(x=>({...x,d:latlng.distanceTo([x.g.lat,x.g.lng])})).sort((a,b)=>a.d-b.d).slice(0,3)
+    const caja=$('cercanos')
+    caja.innerHTML='<p>Distancia en línea recta. Elige los puestos que quieres sumar. La cercanía no determina dónde votan los vecinos.</p>'
+    for(const {code,g,d} of lista){
+      const b=document.createElement('button')
+      b.type='button';b.setAttribute('aria-pressed',String(zona.has(code)))
+      b.textContent=(zona.has(code)?'✓ ':'+ ')+P.lugar(g.nombre||code)+' · '+(d<1000?Math.round(d)+' m':(d/1000).toLocaleString('es-CO',{maximumFractionDigits:2})+' km')
+      b.onclick=()=>{
+        if(zona.has(code))zona.delete(code);else zona.set(code,zonaItem(code,g))
+        pintarMapaLider(true);cercanos(latlng)
+      }
+      caja.append(b)
+    }
+    const salir=document.createElement('button');salir.type='button';salir.textContent='Terminar ubicación';salir.onclick=limpiarPunto;caja.append(salir)
+  }
+  function ubicar(e){
+    if(!ubicando||!ST.lider)return
+    if(pin)pin.setLatLng(e.latlng)
+    else pin=window.L.circleMarker(e.latlng,{radius:10,color:'#12162d',weight:3,fillColor:'#ffda44',fillOpacity:1,interactive:false}).addTo(ST.mapaLider)
+    cercanos(e.latlng)
+  }
+  function pasoBase(paso){
+    const l=ST.lider
+    if(!l||l.modo!=='base')return
+    l.paso=paso
+    formBase.dataset.paso=paso
+    $('baseError').textContent=''
+    $('basePregunta').textContent={
+      inicio:'¿Recuerdas a quién le hiciste campaña?',
+      nombre:'¿A quién apoyaste?',
+      mapa:'¿Dónde trabajaste en campaña?',
+      votos:'¿Cuántos votos crees que mueves?'
+    }[paso]
+    $('baseAtras').hidden=paso==='inicio'
+    $('baseSigue').hidden=['inicio','votos'].includes(paso)
+    $('enLiderCancelar').textContent='Cancelar'
+    ST.para=paso==='nombre'?'lider':null
+    $('enBuscar').value='';buscar('');pintarModo()
+    if(paso==='nombre'){
+      $('enBuscar').placeholder='Escribe el nombre de la persona que apoyaste'
+      $('enBuscar').focus({preventScroll:true})
+    }else $('basePregunta').focus({preventScroll:true})
+    if(paso==='mapa'&&l.listo)pintarMapaLider(!!punto)
+    if(paso==='votos'){
+      $('enLiderDeclarado').placeholder=l.recuerda?'Opcional':'Número de votos'
+      $('baseResumen').textContent=l.zona.size+' '+(l.zona.size===1?'puesto seleccionado':'puestos seleccionados')+(l.recuerda?' · '+l.apoyos.length+' '+(l.apoyos.length===1?'candidatura apoyada':'candidaturas apoyadas'):'')
+    }
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)formBase.animate([{opacity:.4,transform:'translateY(9px)'},{opacity:1}],{duration:280})
+    $('enBase').scrollIntoView({block:'start',behavior:'instant'})
+  }
+  $('baseSi').onclick=()=>{ST.lider.recuerda=true;pasoBase('nombre')}
+  $('baseNo').onclick=()=>{ST.lider.recuerda=false;pasoBase('mapa')}
+  $('baseAtras').onclick=()=>{const l=ST.lider;pasoBase(l.paso==='votos'?'mapa':l.paso==='mapa'&&l.recuerda?'nombre':'inicio')}
+  $('baseSigue').onclick=()=>{
+    const l=ST.lider
+    if(l.paso==='nombre'&&!l.apoyos.length)return $('baseError').textContent='Elige una candidatura de la lista o vuelve y selecciona «No».'
+    if(l.paso==='mapa'&&!l.zona.size)return $('baseError').textContent='Selecciona al menos un puesto para continuar.'
+    pasoBase(l.paso==='nombre'?'mapa':'votos')
+  }
+  function terminarBase(){
+    limpiarPunto()
+    delete formBase.dataset.paso
+    $('enAliadosSec').classList.remove('midiendo')
+    origen.insertBefore(buscador,$('enPara').nextSibling)
+    $('enBuscar').value='';buscar('');ST.para=null;pintarModo()
+  }
   async function abrirLider(i = null, modo = 'lider') {
     const al = i !== null ? ST.aliados[i] : null;
     if (al?.tipo === 'base') modo = 'base';
@@ -425,18 +533,36 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     $('enLiderDeclarado').value = Number.isFinite(ST.lider.declarado) ? ST.lider.declarado : '';
     form.classList.remove('hidden');
     pintarLiderApoyo();
-    $('enLiderForm').scrollIntoView({ behavior: 'instant', block: 'start' });
+    const actual=ST.lider
+    limpiarPunto()
+    $('enLiderBarrio').classList.add('hidden')
+    $('enLiderComuna').classList.add('hidden')
+    if(modo==='base'){
+      $('enAliadosSec').classList.add('midiendo')
+      $('enLiderApoyo').after(buscador)
+      pasoBase('inicio')
+    }else $('enLiderForm').scrollIntoView({ behavior: 'instant', block: 'start' });
     $('enLiderCuenta').textContent = 'Cargando los puestos de tu territorio…';
-    const lista = ST.puestosTerr = await puestosDelTerritorio();
+    const lista = await puestosDelTerritorio();
+    if(ST.lider!==actual)return
+    ST.puestosTerr=lista;actual.listo=true
+    if(!lista.length){
+      $('enLiderCuenta').textContent='No encontramos puestos con coordenadas para este territorio.'
+      $('enLiderMapa').classList.add('hidden')
+      actual.listo=false
+      return
+    }
+    $('enLiderMapa').classList.remove('hidden')
     /* Una opción por localidad; se muestra la forma con tildes si la hay. */
     const rotulos = new Map();
     lista.forEach(x => { if (!x.comuna) return; const r = rotulos.get(x.comuna); if (!r || (/[^\x00-\x7F]/.test(x.comunaNombre) && !/[^\x00-\x7F]/.test(r))) rotulos.set(x.comuna, x.comunaNombre.replace(/^LA\s+/i, '')); });
     const comunas = [...rotulos.keys()].sort((a, b) => a.localeCompare(b, 'es'));
-    $('enLiderComuna').innerHTML = '<option value="">Sumar una localidad o comuna completa…</option>' + comunas.map(c => `<option value="${esc(c)}">${esc(P.lugar(rotulos.get(c)))}</option>`).join('');
+    $('enLiderComuna').innerHTML = '<option value="">Sumar comuna o localidad…</option>' + comunas.map(c => `<option value="${esc(c)}">${esc(P.lugar(rotulos.get(c)))}</option>`).join('');
     $('enLiderComuna').closest('.en-lider').querySelector('label[for="enLiderComuna"]').textContent = comunas.length ? 'Dónde trabaja: toca los puestos en el mapa, o suma un barrio, o una localidad o comuna entera' : 'Dónde trabaja: toca los puestos en el mapa';
     $('enLiderComuna').classList.toggle('hidden', !comunas.length);
+    if(modo==='base')$('enLiderZonaCaja').querySelector('label').textContent='Toca los puestos en el mapa o elige una zona de la lista.'
     pintarBarriosLider(lista);
-    pintarMapaLider();
+    if(modo!=='base'||actual.paso==='mapa')pintarMapaLider();
   }
   /* Por barrio: todos, también los que no tienen puesto de votación, que suman
      el puesto del barrio más cercano porque ahí vota su gente. Donde no hay
@@ -444,14 +570,17 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   let barriosLider = [];
   async function pintarBarriosLider(lista) {
     const de = new Map(lista.map(x => [x.code, x])), pref = lista[0]?.code.slice(0, 5) || '';
+    const actual=ST.lider
     let todos = null; try { todos = await E.barriosCompletos(pref); } catch {}
+    if(actual!==ST.lider)return
     if (!todos) {
       const g = new Map(); lista.forEach(x => { const b = String(x.g.barrio || '').trim(); if (!b || /^(no aplica|sin georreferenciar|null)$/i.test(b)) return; if (!g.has(b)) g.set(b, []); g.get(b).push(x.code); });
       todos = [...g].map(([n, codes]) => ({ n, codes })).sort((a, b) => a.n.localeCompare(b.n, 'es'));
     }
     barriosLider = todos.map(b => ({ ...b, codes: b.codes.filter(c => de.has(c)) })).filter(b => b.codes.length);
     $('enLiderBarrio').innerHTML = '<option value="">Sumar un barrio completo…</option>' + barriosLider.map((b, i) => `<option value="${i}">${esc(P.lugar(b.n))} (${b.de ? `sin puesto: vota en ${esc(P.lugar(b.de))}` : `${b.codes.length} puesto${b.codes.length === 1 ? '' : 's'}`})</option>`).join('');
-    $('enLiderBarrio').classList.toggle('hidden', !barriosLider.length);
+    $('enLiderBarrio').add(new Option('Añadir un barrio sin puesto…','manual'),1)
+    $('enLiderBarrio').classList.remove('hidden');
     $('enLiderBarrioNota').classList.add('hidden');
   }
   /* Un líder del que no se sabe el barrio no obliga a inventarle uno: cuenta en
@@ -463,13 +592,13 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     if (ST.lider?.modo !== 'base') $('enLiderDeclaradoEt').textContent = s ? '¿Cuántos votos dice que maneja?' : '¿Cuántos votos dice que maneja? (opcional)';
     if (!s && ST.mapaLider) setTimeout(() => ST.mapaLider.invalidateSize(), 0);
   }
-  function cerrarLider() { ST.lider = null; if (ST.para === 'lider') { ST.para = null; pintarModo(); } $('enLiderForm').classList.add('hidden'); }
+  function cerrarLider() { if(ST.lider?.modo==='base')terminarBase();else limpiarPunto(); ST.lider = null; if (ST.para === 'lider') { ST.para = null; pintarModo(); } $('enLiderForm').classList.add('hidden'); }
   function pintarLiderApoyo() {
     if (ST.lider?.modo === 'base') {
       const ap = ST.lider.apoyos;
       $('enLiderApoyo').innerHTML = (ap.length
         ? `<ul class="en-apoyos">${ap.map((a, j) => `<li><b>${esc(P.lugar(a.nombre))}</b> <small>${esc(rotulo(a))}</small> <button type="button" class="enlace-boton" onclick="EN.quitarApoyoLider(${j})">quitar</button></li>`).join('')}</ul>`
-        : '<span>Todavía ninguna. Sin al menos una no hay qué medir: solo cuenta lo que digas que mueves.</span><br>')
+        : '')
         + (ap.length < E.MAX_APOYOS ? `<button type="button" class="enlace-boton" onclick="EN.apoyoLider()">+ ${ap.length ? 'Sumar otra candidatura' : 'Buscar la candidatura que apoyaste'}</button>` : '');
       return;
     }
@@ -487,28 +616,29 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     if (z.size && ST.corp) {
       try { const T = await E.totales(`${ST.corp}-2023`); const v = [...z.keys()].reduce((t, k) => t + (T[k]?.[0] || 0), 0); if (v) texto += ` · ${num(v)} votos válidos ahí en 2023`; } catch {}
     }
-    $('enLiderCuenta').textContent = texto;
+    if(ST.lider?.zona===z)$('enLiderCuenta').textContent = texto;
   }
-  function pintarMapaLider() {
+  function pintarMapaLider(conservar=false) {
     const lista = ST.puestosTerr || [];
     if (!ST.mapaLider) {
       ST.mapaLider = window.L.map('enLiderMapa', { scrollWheelZoom: false, zoomSnap: .25, zoomDelta: .5 });
+      ST.mapaLider.on('click',ubicar)
       window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(ST.mapaLider);
     }
     if (ST.capaLider) ST.mapaLider.removeLayer(ST.capaLider);
-    const estilo = sel => ({ radius: sel ? 7 : 4.5, color: '#fff', weight: 1, fillColor: sel ? '#1b3fd0' : '#8a8f86', fillOpacity: sel ? .95 : .55 });
+    const estilo = sel => ({ bubblingMouseEvents:false, radius: sel ? 7 : 4.5, color: '#fff', weight: 1, fillColor: sel ? '#1b3fd0' : '#8a8f86', fillOpacity: sel ? .95 : .55 });
     ST.capaLider = window.L.featureGroup(lista.map(({ code, g }) => {
       const mk = window.L.circleMarker([g.lat, g.lng], estilo(ST.lider.zona.has(code)))
         .bindTooltip(`<b>${esc(P.lugar(g.nombre || code))}</b><br>${esc(P.lugar(g.barrio || g.mesa?.comNom || ''))}`, { sticky: true, className: 'tp' });
       mk.on('click', () => {
         const z = ST.lider.zona;
         if (z.has(code)) z.delete(code); else z.set(code, zonaItem(code, g));
-        mk.setStyle(estilo(z.has(code))); mk.setRadius(estilo(z.has(code)).radius); contarZona();
+        mk.setStyle(estilo(z.has(code))); mk.setRadius(estilo(z.has(code)).radius); contarZona();if(punto)cercanos(punto);
       });
       return mk;
     })).addTo(ST.mapaLider);
     setTimeout(() => {
-      ST.mapaLider.invalidateSize();
+      ST.mapaLider.invalidateSize();if(conservar)return;
       const marcados = lista.filter(x => ST.lider?.zona.has(x.code));
       /* Sin nada marcado se encuadra la ciudad, no las islas ni las veredas: en
          Cartagena dejaban el casco urbano del tamaño de una moneda. */
@@ -520,10 +650,12 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   }
   async function guardarBase() {
     const L = ST.lider;
+    if(!$('enLiderDeclarado').reportValidity())return
     const d = String($('enLiderDeclarado').value).trim(), declarado = d === '' ? null : Math.max(0, Math.round(Number(d)));
     if (!L.zona.size) return alert('Marca en el mapa al menos un puesto donde trabajas.');
+    if (!L.recuerda && !(declarado > 0))return $('baseError').textContent='Indica cuántos votos estimas para tu base.';
     if (!L.apoyos.length && !(declarado > 0)) return alert('Suma al menos una candidatura a la que le conseguiste votos, o di cuántos votos crees que mueves.');
-    const obj = { tipo: 'base', id: 'base', nombre: 'Tu base propia', zona: [...L.zona.values()], apoyos: L.apoyos, declarado: Number.isFinite(declarado) ? declarado : null, manual: null };
+    const obj = { tipo: 'base', id: 'base', nombre: 'Tu base propia', zona: [...L.zona.values()], apoyos: L.recuerda?L.apoyos:[], declarado: Number.isFinite(declarado) ? declarado : null, manual: null };
     const k = ST.aliados.findIndex(a => a.tipo === 'base');
     if (k >= 0) ST.aliados[k] = obj;
     else { if (ST.aliados.length >= E.MAX) return alert(`Por ahora se pueden sumar hasta ${E.MAX} entradas entre tu base y tus aliados.`); ST.aliados.unshift(obj); }
@@ -849,7 +981,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
 
   function nota(L) {
     const supuesto = L?.filas.some(f => f.fuente === 'supuesto');
-    return `<b>Es una estimación, y es un techo.</b> La tasa medida es la del método de endoso de la plataforma: la suma, mesa por mesa, de lo que el aliado y la persona que apoyó pudieron compartir. Dice cuánto electorado cabía en común, no cuánto se pasó; por eso queda como techo. Cuando tenemos los votos válidos de cada puesto en las dos elecciones, el centro del rango sale de una regresión puesto a puesto (incluidos los puestos donde el aliado no sacó votos), que estima qué parte de sus votantes votó por la persona que apoyó. Mide votantes compartidos, no convencidos: si los dos son de la misma corriente, parte de esa cifra es afinidad y no endoso. Encima va el tiempo: nadie le pasa a otro más de lo que conservaría de su propio voto si se lanzara él mismo, y eso lo medimos con las personas que repitieron en la misma corporación entre 2011 y 2023 (o en el Congreso entre 2014 y 2022), puesto por puesto. Quien repite suele ser a quien le fue bien, así que esa retención es generosa: es un techo, no un promedio. No le sumamos el crecimiento del censo a 2027 porque la retención ya se midió con el electorado de cada año. Si son elecciones distintas se compara por puesto, porque las mesas se rearman con cada censo; si compitieron en el mismo tarjetón no hay nada que medir, porque nadie pudo votar por los dos. Los votos son los de la última elección de cada aliado y solo cuentan los que caen en ${esc(ST.lugar).replace(/\.?$/, '.')} Si dos aliados trabajan los mismos puestos, no se suman: en cada puesto se combinan contra el electorado de tu corporación en 2023, suponiendo que alcanzan a gente distinta; si son de la misma corriente el solape real es mayor, y por eso el total dice también cuánto quedaría si fueran los mismos votantes.${supuesto ? ` Donde no hay medición usamos un <b>supuesto del ${Math.round(E.SUPUESTO * 100)} %</b>: cámbialo por el tuyo.` : ''} La lista de aliados vive en este navegador: no la guardamos en el servidor.`;
+    return `La tasa medida es la del método de endoso de la plataforma: la suma, mesa por mesa, de lo que el aliado y la persona que apoyó pudieron compartir. Dice cuánto electorado cabía en común, no cuánto se pasó; por eso queda como techo. Cuando tenemos los votos válidos de cada puesto en las dos elecciones, el centro del rango sale de una regresión puesto a puesto (incluidos los puestos donde el aliado no sacó votos), que estima qué parte de sus votantes votó por la persona que apoyó. Mide votantes compartidos, no convencidos: si los dos son de la misma corriente, parte de esa cifra es afinidad y no endoso. Encima va el tiempo: nadie le pasa a otro más de lo que conservaría de su propio voto si se lanzara él mismo, y eso lo medimos con las personas que repitieron en la misma corporación entre 2011 y 2023 (o en el Congreso entre 2014 y 2022), puesto por puesto. Quien repite suele ser a quien le fue bien, así que esa retención es generosa: es un techo, no un promedio. No le sumamos el crecimiento del censo a 2027 porque la retención ya se midió con el electorado de cada año. Si son elecciones distintas se compara por puesto, porque las mesas se rearman con cada censo; si compitieron en el mismo tarjetón no hay nada que medir, porque nadie pudo votar por los dos. Los votos son los de la última elección de cada aliado y solo cuentan los que caen en ${esc(ST.lugar).replace(/\.?$/, '.')} Si dos aliados trabajan los mismos puestos, no se suman: en cada puesto se combinan contra el electorado de tu corporación en 2023, suponiendo que alcanzan a gente distinta; si son de la misma corriente el solape real es mayor, y por eso el total dice también cuánto quedaría si fueran los mismos votantes.${supuesto ? ` Donde no hay medición usamos un <b>supuesto del ${Math.round(E.SUPUESTO * 100)} %</b>: cámbialo por el tuyo.` : ''} La lista de aliados vive en este navegador: no la guardamos en el servidor.`;
   }
 
   window.EN = A;
@@ -890,13 +1022,22 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   $('enLiderGuardar').addEventListener('click', ()=>P.SESION.acceso?guardarLider():$('plan360').showModal());
   $('enLiderSin').addEventListener('change', sinBarrio);
   $('enLiderBarrio').addEventListener('change', e => {
+    limpiarPunto()
+    if(e.target.value==='manual'){
+      e.target.value='';ubicando=true
+      $('enLiderMapa').classList.add('ubicando')
+      $('enLiderBarrioNota').classList.add('hidden')
+      $('cercanos').innerHTML='<p>Toca un punto del barrio en el mapa para ver los puestos más cercanos.</p><button type="button">Cancelar ubicación</button>'
+      $('cercanos').querySelector('button').onclick=limpiarPunto
+      return
+    }
     const b = barriosLider[e.target.value]; e.target.value = ''; if (!b || !ST.lider) return;
     const de = new Map((ST.puestosTerr || []).map(x => [x.code, x])); b.codes.forEach(c => ST.lider.zona.set(c, zonaItem(c, de.get(c)?.g)));
-    $('enLiderBarrioNota').textContent = b.de ? `${P.lugar(b.n)} no tiene puesto de votación: sumamos ${b.codes.length === 1 ? 'el' : 'los'} de ${P.lugar(b.de)}, donde vota su gente.` : `Sumamos ${P.lugar(b.n)}. Puedes agregar más barrios.`;
+    $('enLiderBarrioNota').textContent = b.de ? `${P.lugar(b.n)} no tiene puesto de votación: sumamos ${b.codes.length === 1 ? 'el' : 'los'} de ${P.lugar(b.de)}, como referencia de cercanía.` : `Sumamos ${P.lugar(b.n)}. Puedes agregar más barrios.`;
     $('enLiderBarrioNota').classList.remove('hidden'); pintarMapaLider();
   });
   $('enLiderComuna').addEventListener('change', e => {
-    const c = e.target.value; if (!c || !ST.lider) return;
+    limpiarPunto();$('enLiderBarrioNota').classList.add('hidden');const c = e.target.value; if (!c || !ST.lider) return;
     (ST.puestosTerr || []).filter(x => x.comuna === c).forEach(x => ST.lider.zona.set(x.code, zonaItem(x.code, x.g)));
     e.target.value = ''; pintarMapaLider();
   });
