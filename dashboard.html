@@ -32,14 +32,18 @@ button { font:inherit; color:inherit; background:none; border:0; cursor:none; }
 .country-option { font-size:15px; padding:.7rem 1rem; display:flex; align-items:center; gap:.5rem; user-select:none; transition:background .15s; }
 .country-check { width:12px; opacity:0; color:var(--accent); }
 .country-option.selected .country-check { opacity:1; }
-.quien { order:5; display:flex; align-items:center; gap:10px; min-width:0; padding:5px 12px 5px 6px; border-radius:99px; transition:background .2s; }
-.quien:hover { background:var(--card); }
-.user-mono { width:34px; height:34px; flex:none; border-radius:50%; display:grid; place-items:center; background:var(--accent); color:#fff; font-size:13px; font-weight:600; }
-.user-mono.plan-free { background:#5a5558; }
-.user-mono.plan-admin { background:var(--sol); color:var(--ink); }
-.user-text { display:flex; flex-direction:column; line-height:1.2; min-width:0; }
-.user-name { font-size:15px; font-weight:500; white-space:nowrap; }
-.user-plan { font-size:13px; color:var(--ink-3); white-space:nowrap; }
+.quien {
+  order:5; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-width:0; max-width:220px; min-height:44px; padding:6px 16px; border-radius:12px;
+  background:#5a5558; color:#fff; line-height:1.15; transition:filter .2s;
+}
+.quien.plan-premium { background:var(--sol); color:var(--ink); }
+.quien.plan-pro { background:var(--accent); }
+.quien.plan-caudal { background:#176552; }
+.quien.plan-c360 { background:#693ea1; }
+.quien:hover { filter:brightness(.93); }
+.user-name { max-width:100%; overflow:hidden; text-overflow:ellipsis; font-size:16px; font-weight:500; white-space:nowrap; }
+.user-plan { font-size:13px; white-space:nowrap; }
 .salir { order:6; padding:9px 12px; border-radius:12px; font-size:14.5px; color:var(--ink-3); transition:background .2s,color .2s; }
 .salir:hover { background:var(--card); color:var(--ink); }
 
@@ -90,19 +94,61 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
 .bloque { margin-top:3.4rem; }
 .bloque > h2, .cuenta > h2 { font-size:clamp(1.6rem,2.2vw,2.1rem); font-weight:600; letter-spacing:-.03em; line-height:1.12; }
 .bloque > h2 + p { color:var(--ink-3); font-size:17px; margin-top:.25rem; }
-.bloque > h2 ~ .piezas, .bloque > h2 ~ .chicas, .bloque > h2 ~ .privados { margin-top:1.2rem; }
+.bloque > h2 ~ .cats, .bloque > h2 ~ .chicas, .bloque > h2 ~ .privados { margin-top:1.2rem; }
 
-/* Lo que incluye el plan: con imagen */
-.piezas { display:grid; grid-template-columns:repeat(var(--n,4),minmax(0,1fr)); gap:14px; }
-.pieza, .chica { background:var(--card); border-radius:20px; overflow:hidden; outline:0 solid var(--accent); outline-offset:3px; transition:outline-width .12s,transform .3s var(--curva); }
-.pieza:hover, .chica:hover { outline-width:3px; }
-.pieza { display:block; }
-.pieza-img { aspect-ratio:16/10; overflow:hidden; background:var(--paper-3); }
-.pieza-img i { display:block; width:100%; height:100%; background-size:cover; background-position:center; transition:transform .6s var(--curva); }
-.pieza:hover .pieza-img i { transform:scale(1.04); }
-.pieza b { display:block; padding:.95rem 1.1rem 0; font-size:19px; font-weight:600; letter-spacing:-.015em; line-height:1.2; transition:color .2s; }
-.pieza:hover b, .chica:hover b { color:var(--accent); }
-.pieza span { display:block; padding:.25rem 1.1rem 1.15rem; font-size:16px; line-height:1.4; color:var(--ink-3); }
+/* Listas con vista previa. En móvil el detalle queda debajo de la fila activa. */
+.cats { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); align-items:center; gap:2rem; }
+.cats-list { display:grid; gap:6px; }
+.cat {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:1rem 1.2rem; text-align:left; background:var(--suave); border-radius:14px;
+  transition:background .2s, color .2s, padding .3s var(--curva);
+}
+.cat-name { font-size:19px; font-weight:600; line-height:1.25; letter-spacing:-.02em; overflow-wrap:anywhere; }
+.cat-k, .cat-n:empty { display:none; }
+.cat-n { font-size:15px; white-space:nowrap; }
+.cat:hover { background:var(--paper-3); }
+.cat.on { background:var(--accent); color:white; padding-left:1.5rem; }
+.cat::after { content:'→'; font-size:20px; line-height:1; transition:transform .25s var(--curva); }
+.cat.on::after { transform:translateX(3px); }
+.cats-panel { background:var(--card); border-radius:20px; overflow:hidden; }
+.vista { display:block; animation:entra .32s var(--curva) both; }
+.vista img { display:block; width:100%; aspect-ratio:2.45; object-fit:cover; }
+.vista-info { padding:1.4rem 1.6rem; }
+.vista h3 { font-size:24px; line-height:1.15; letter-spacing:-.025em; overflow-wrap:anywhere; }
+.vista p { font-size:17px; color:var(--ink-3); margin-top:.4rem; }
+.vista .boton { display:inline-block; padding:.55rem 1.15rem; margin-top:1rem; font-size:16px; }
+.frente.caudal { display:block; min-height:0; padding:2rem; }
+.caudal .cats-list { grid-column:2; grid-row:1; max-height:350px; overflow-y:auto; padding:4px; }
+.caudal .cats-panel { grid-column:1; grid-row:1; background:var(--suave); }
+.caudal .cat { flex-wrap:wrap; }
+.caudal .cat-name { flex:1; min-width:0; }
+.caudal .marca { aspect-ratio:auto; object-fit:contain; display:block; width:min(260px,80%); height:auto; margin-bottom:1.3rem; }
+.caudal .vista-info { padding:2rem; }
+.caudal .vista p { overflow-wrap:anywhere; }
+.caudal .vista h3 { font-size:clamp(1.7rem,3vw,2.7rem); }
+.caudal .categorias { display:inline-block; color:var(--accent); font-weight:500; margin-top:1.2rem; }
+.caudal .categorias:hover { text-decoration:underline; }
+.caudal .lead-txt { padding:0; }
+.caudal .lead-k { margin-bottom:1rem; }
+.chica { background:var(--card); border-radius:20px; overflow:hidden; outline:0 solid var(--accent); outline-offset:3px; transition:outline-width .12s,transform .3s var(--curva); }
+.chica:hover { outline-width:3px; }
+.chica:hover b { color:var(--accent); }
+@media(max-width:860px) {
+  .cats, .caudal .cats { display:block; }
+  .caudal .cats-list { max-height:none; overflow:visible; }
+  .frente.caudal { padding:1rem; }
+  .caudal .vista-info, .vista-info { padding:1.2rem; }
+  .cat { padding:.8rem 1rem; }
+  .cat-name { font-size:17px; }
+  .cats-panel { margin-bottom:.6rem; }
+  .caudal .cats-panel { grid-column:auto; grid-row:auto; background:var(--card); }
+  .caudal .marca { width:180px; }
+}
+@media(max-width:520px) {
+  .caudal .cat-n { flex-basis:100%; order:3; }
+  .caudal .cat { row-gap:2px; }
+}
 
 /* Explorar: más pequeño a propósito */
 .chicas { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr)); gap:14px; }
@@ -193,15 +239,25 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
 .pbc-polling { font-size:15px; color:var(--ink-3); text-align:center; margin-top:.8rem; min-height:1.4em; }
 
 /* ───────── PANTALLAS ───────── */
+.electoral-nav .rr-secc { overflow-x:auto; scrollbar-width:none; }
+@media(prefers-reduced-motion:no-preference) {
+  @view-transition { navigation:auto; }
+  .electoral-nav { view-transition-name:barra; }
+  .quien { view-transition-name:cuenta; }
+  ::view-transition-group(*) { animation-duration:.24s; }
+}
+@media (min-width:861px) and (max-width:980px) {
+  .electoral-nav { gap:8px !important; }
+  .electoral-nav .rr-secc a { padding-inline:9px; }
+}
 @media (max-width:1240px) { .country-selector-wrap { display:none; } }
-@media (max-width:1100px) and (min-width:761px) { .piezas { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (max-width:900px) {
   .frente { grid-template-columns:1fr; min-height:0; }
   .lead-img { min-height:0; aspect-ratio:16/8.4; }
   .lead-txt { padding:1.5rem 1.5rem 1.7rem; }
 }
 @media (max-width:860px) {
-  .quien { order:3; margin-left:auto; padding:3px 8px 3px 3px; } .salir { order:4; }
+  .quien { order:3; padding:5px 12px; max-width:42vw; } .salir { order:4; }
   .country-selector-wrap { display:block; }
 }
 @media (max-width:760px) {
@@ -211,14 +267,11 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
   .saludo { margin-bottom:1.1rem; }
   .bloque, .cuenta { margin-top:2.6rem; }
   .frente, .cuenta { border-radius:22px; }
-  .piezas { grid-template-columns:1fr 1fr; gap:10px; }
-  .pieza b { font-size:17.5px; padding:.8rem .9rem 0; } .pieza span { font-size:15.5px; padding:.2rem .9rem 1rem; }
   .cuenta { padding:1.5rem 1.2rem 1.1rem; }
   .fila { padding:.85rem .9rem; }
 }
 @media (max-width:860px) { .rr-secc { flex-basis:100% !important; } .country-selector-wrap { order:3 !important; margin-left:auto !important; } .quien { margin-left:0; } }
-@media (max-width:560px) { .quien .user-text, .salir { display:none; } .modal-actions { flex-direction:column-reverse; } }
-@media (max-width:369px) { .piezas { grid-template-columns:1fr; } }
+@media (max-width:560px) { .country-selector-wrap, .salir { display:none; } .quien { margin-left:auto; } .modal-actions { flex-direction:column-reverse; } }
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation:none !important; transition:none !important; }
   html { scroll-behavior:auto; }
@@ -226,6 +279,7 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
 </style>
 <link rel="stylesheet" href="claro-rr.css?v=1">
 <link rel="stylesheet" href="barra-rr.css?v=11">
+<script src="caudal-cats.js?v=20261231"></script>
 </head>
 <body class="rr-claro day-mode"><!-- tema-claro v1 -->
 
@@ -248,7 +302,10 @@ a:focus-visible, button:focus-visible { outline:3px solid var(--accent); outline
         <div class="country-option" data-value="cn" onclick="selectCountry(this)"><span class="country-check">✓</span> 中国 / China</div>
       </div>
     </div>
-    <a class="quien" href="#cuenta"><span class="user-mono" id="user-mono">—</span><span class="user-text"><span class="user-name" id="user-name">—</span><span class="user-plan" id="plan-chip-label">—</span></span></a>
+    <a class="quien" href="#cuenta">
+      <span class="user-name" id="user-name"></span>
+      <span class="user-plan" id="plan-chip-label"></span>
+    </a>
     <button type="button" class="salir" id="salir-barra" onclick="logOut()">Salir</button>
 </nav>
 
@@ -818,7 +875,7 @@ const C360_TXT = { co:['Candidato 360','Tu campaña de 2027: mapa por barrio, me
 const TXT = {
   co: { enPausa:'En pausa por falta de pago', activar:'Activar', aparte:'Se paga aparte, según el cargo y el municipio.', quieres:n=>n===1?'¿Quieres una segunda candidatura?':'¿Quieres otra candidatura?', vale:v=>`${v} al mes, se cobra aparte. Cancela cuando quieras.`, agregar:'Agregar', pagos:'Candidaturas que pagas', alMes:v=>`${v} al mes`, unica:'Campaña completa, un solo pago', renueva:f=>`se renueva el ${f}`, usaHasta:f=>`renovación cancelada, la usas hasta el ${f}`, noCobro:'no pudimos cobrar, actualiza el medio de pago', enProceso:'pago en proceso', medio:'Cambiar medio de pago', reactivar:'Reactivar', cancelarR:'Cancelar renovación', cuenta:'Tu cuenta', notas:'Novedades', seguir:'Lo último que abriste', empieza:'Empieza por aquí', abrir:'Abrir',
     cands:'Tus candidaturas', cand:'Tu candidatura', eligeCand:'Elige con cuál quieres trabajar hoy.', primeraCand:'Agrega tu primera candidatura y arma su plan de campaña.',
-    crear:'Crear candidatura', abrirCand:'Abrir candidatura', otra:'Agregar otra candidatura', nueva:'Agregar candidatura', caudalK:'Tus clientes en Caudal', caudalD:'Entra directo a lo que vigila cada uno.', caudalNuevo:'Crear perfil de cliente',
+    crear:'Crear candidatura', abrirCand:'Abrir candidatura', otra:'Agregar otra candidatura', nueva:'Agregar candidatura', caudalK:'Tus clientes en Caudal', categorias:'Ver las categorías de Caudal', caudalNuevo:'Crear perfil de cliente',
     temas:n=>`${n} tema${n===1?'':'s'}`, emp:n=>`${n} empresa${n===1?'':'s'}`,
     tuyas:'Tus herramientas', tuyasD:p=>`Incluidas en tu plan ${p}.`, explorar:'Explora', explorarD:'Abierto para todas las cuentas, y lo que puedes sumar.',
     desde:p=>`Con plan ${p}`, previa:'Vista previa', caudalN:'Mi Caudal', caudalT:'Lo que hacen el Congreso y el Gobierno en tu sector.',
@@ -826,7 +883,7 @@ const TXT = {
     cicloM:'Pago mensual', cicloA:'Pago anual', gratis:'Cuenta gratuita', cancelado:'Cancelado', hastaEl:f=>`Hasta el ${f}`, mejorar:'Mejorar plan', clave:'Cambiar contraseña', sync:'Pagué y no se activó', baja:'Cancelar suscripción', salir:'Cerrar sesión', todas:'Ver todas', cargando:'Cargando…' },
   us: { enPausa:'Paused, payment needed', activar:'Activate', aparte:'Paid separately, based on office and municipality.', quieres:n=>n===1?'Want a second campaign?':'Want another campaign?', vale:v=>`${v} per month, billed separately. Cancel anytime.`, agregar:'Add', pagos:'Campaigns you pay for', alMes:v=>`${v} per month`, unica:'Full campaign, one payment', renueva:f=>`renews on ${f}`, usaHasta:f=>`renewal cancelled, yours until ${f}`, noCobro:'payment failed, update your payment method', enProceso:'payment in progress', medio:'Change payment method', reactivar:'Reactivate', cancelarR:'Cancel renewal', cuenta:'Your account', notas:'News', seguir:'Last opened', empieza:'Start here', abrir:'Open',
     cands:'Your campaigns', cand:'Your campaign', eligeCand:'Choose the one you want to work on today.', primeraCand:'Add your first candidate and build the campaign plan.',
-    crear:'Create campaign', abrirCand:'Open campaign', otra:'Add another candidate', nueva:'Add candidate', caudalK:'Your Caudal clients', caudalD:'Go straight to what each one is tracking.', caudalNuevo:'Create client profile',
+    crear:'Create campaign', abrirCand:'Open campaign', otra:'Add another candidate', nueva:'Add candidate', caudalK:'Your Caudal clients', categorias:'Explore Caudal categories', caudalNuevo:'Create client profile',
     temas:n=>`${n} topic${n===1?'':'s'}`, emp:n=>`${n} compan${n===1?'y':'ies'}`,
     tuyas:'Your tools', tuyasD:p=>`Included in your ${p} plan.`, explorar:'Explore', explorarD:'Open to every account, plus what you can add.',
     desde:p=>`With ${p} plan`, previa:'Preview', caudalN:'My Caudal', caudalT:'What Congress and Government are doing in your sector.',
@@ -834,7 +891,7 @@ const TXT = {
     cicloM:'Billed monthly', cicloA:'Billed yearly', gratis:'Free account', cancelado:'Cancelled', hastaEl:f=>`Until ${f}`, mejorar:'Upgrade plan', clave:'Change password', sync:'I paid but it is not active', baja:'Cancel subscription', salir:'Log out', todas:'See all', cargando:'Loading…' },
   cn: { enPausa:'已暂停，等待付款', activar:'激活', aparte:'单独付费，按职位和市镇定价。', quieres:n=>n===1?'需要第二个竞选吗？':'需要再加一个竞选吗？', vale:v=>`每月 ${v}，单独收费，可随时取消。`, agregar:'添加', pagos:'你付费的竞选', alMes:v=>`每月 ${v}`, unica:'整个竞选期，一次付清', renueva:f=>`${f} 续费`, usaHasta:f=>`已取消续费，可用至 ${f}`, noCobro:'扣款失败，请更新付款方式', enProceso:'付款处理中', medio:'更换付款方式', reactivar:'重新激活', cancelarR:'取消续费', cuenta:'你的账户', notas:'最新动态', seguir:'上次打开', empieza:'从这里开始', abrir:'打开',
     cands:'你的竞选', cand:'你的竞选', eligeCand:'选择今天要处理的竞选。', primeraCand:'添加第一位候选人并制定竞选计划。',
-    crear:'创建竞选', abrirCand:'打开竞选', otra:'添加另一位候选人', nueva:'添加候选人', caudalK:'你的 Caudal 客户', caudalD:'直接进入每位客户的监测内容。', caudalNuevo:'创建客户档案',
+    crear:'创建竞选', abrirCand:'打开竞选', otra:'添加另一位候选人', nueva:'添加候选人', caudalK:'你的 Caudal 客户', categorias:'浏览 Caudal 分类', caudalNuevo:'创建客户档案',
     temas:n=>`${n} 个主题`, emp:n=>`${n} 家企业`,
     tuyas:'你的工具', tuyasD:p=>`包含在你的 ${p} 计划中。`, explorar:'探索', explorarD:'所有账户均可使用，以及可添加的内容。',
     desde:p=>`需 ${p} 计划`, previa:'预览', caudalN:'我的 Caudal', caudalT:'国会与政府在你所在行业的动态。',
@@ -870,7 +927,7 @@ async function cargarAccesos() {
     if (!a?.ok) return;
     if (!a.acceso) { CAUDAL = null; return recordar('caudal', null); }
     const li = await pedir('/caudal/perfil/list');
-    CAUDAL = { perfiles: (li?.perfiles || []).map(p => ({ id: p.perfilId, nombre: p.nombre || '', temas: p.n_temas || 0, emp: p.n_empresas || 0 })) };
+    CAUDAL = { perfiles: (li?.perfiles || []).map(p => ({ id: p.perfilId, nombre: p.nombre || '', descripcion:p.descripcion || '', temas: p.n_temas || 0, emp: p.n_empresas || 0 })) };
     recordar('caudal', CAUDAL);
   }).catch(() => {});
   await Promise.race([Promise.all([c, k]), tope]);
@@ -901,9 +958,40 @@ const detalleCand = c => [CORP[c.corp], titulo(c.lugar)].filter(Boolean).join(' 
 function poner(id, html) {
   const el = document.getElementById(id);
   if (el.__html === html) return el;
+  el.querySelector('.cats')?.__cerrarLista?.();
   el.__html = html; el.innerHTML = html; return el;
 }
 const fila = (href, nombre, det, ir, mas) => `<a class="fila${mas ? ' ' + mas : ''}" href="${href}"><span><b>${escapeHtml(nombre)}</b>${det ? `<small>${escapeHtml(det)}</small>` : ''}</span>${ir ? `<span class="ir">${ir}</span>` : ''}</a>`;
+
+/* Los datos pueden llegar en varias respuestas. Conserva la selección si la lista sigue igual. */
+function listaConVista(id, rotulo, items, vista) {
+  const el = document.getElementById(id);
+  const clave = JSON.stringify([rotulo, items]);
+  if (el.__lista === clave) return;
+  el.__cerrarLista?.();
+  el.__lista = clave;
+  caudalCats(el, { pillars:items, rotulo, vista });
+}
+
+function pintarCaudal(t) {
+  const logo = '<img class="marca" src="imagenes/marca/caudal-logo-papel.png" width="623" height="161" alt="Caudal · Cauce">';
+  const categorias = `<a class="categorias" href="caudal.html#home">${t.categorias} →</a>`;
+  const perfiles = CAUDAL.perfiles;
+  if (!perfiles.length) {
+    poner('lead', `<div class="lead-txt"><h2>${logo}</h2><a class="boton" href="caudal.html#cliente">${t.caudalNuevo}</a>${categorias}</div>`);
+    return;
+  }
+  let ult = '';
+  try { ult = localStorage.getItem('caudal-perfil-ult:' + (user.email || '').toLowerCase()) || ''; } catch {}
+  const items = [...perfiles].sort((a, b) => (b.id === ult) - (a.id === ult)).map((p, i) => ({
+    id:i, name:p.nombre || 'Perfil', desc:p.descripcion, n:[t.temas(p.temas), p.emp && t.emp(p.emp)].filter(Boolean).join(' · '),
+    href:'caudal.html?perfil=' + encodeURIComponent(p.id) + '#cliente', abrir:t.abrir
+  }));
+  poner('lead', `<h2 class="lead-k">${t.caudalK}</h2><div id="clientes"></div>${categorias}`);
+  listaConVista('clientes', t.caudalK, items, p => `<div class="vista vista-info">${logo}
+    <h3>${escapeHtml(p.name)}</h3>${p.desc ? `<p>${escapeHtml(p.desc)}</p>` : ''}<p>${escapeHtml(p.n)}</p>
+    <a class="boton" href="${escapeHtml(p.href)}">${p.abrir}</a></div>`);
+}
 
 /* Qué va de primero: las candidaturas → los clientes de Caudal → lo último que
    abrió → el historial electoral. Administración no «tiene» Candidato 360: solo
@@ -913,6 +1001,7 @@ function pintarLead(t, incluidas, isAdmin, nombreDe) {
   const c360 = !isAdmin && C360?.acceso;
   if (!leadListo) return '';
   el.classList.remove('cargando');
+  el.classList.toggle('caudal', !c360 && !!CAUDAL);
   let img, k, h, d, cuerpo, id;
   if (c360) {
     id = 'c360'; img = 'portada/img/campana-equipo.webp'; h = C360_TXT[idioma()][0];
@@ -924,11 +1013,8 @@ function pintarLead(t, incluidas, isAdmin, nombreDe) {
       cuerpo = `<div class="filas">${l.map(c => c.abierta === false ? fila(url(c), titulo(c.nombre), t.enPausa, t.activar) : fila(url(c), titulo(c.nombre), detalleCand(c), t.abrir)).join('')}${libre ? fila(`candidato-360.html?cand=${libre}`, C360.conPago ? t.quieres(l.length) : `+ ${t.otra}`, C360.conPago ? (C360.precio ? t.vale('$' + C360.precio.toLocaleString('es-CO')) : t.aparte) : '', C360.conPago ? t.agregar : '', C360.conPago ? 'otra' : 'mas') : ''}</div>`;
     } else { k = t.cand; d = [titulo(l[0].nombre), detalleCand(l[0])].filter(Boolean).join(' · '); cuerpo = `<a class="boton" href="${url(l[0])}">${t.abrirCand}</a>`; }
   } else if (CAUDAL) {
-    id = 'caudal'; img = 'imagenes/caudal-sextante.jpg'; k = t.caudalK; h = 'Caudal'; d = t.caudalD;
-    let ult = ''; try { ult = localStorage.getItem('caudal-perfil-ult:' + (user.email || '').toLowerCase()) || ''; } catch {}
-    const l = [...CAUDAL.perfiles].sort((a, b) => (b.id === ult) - (a.id === ult)).slice(0, 3);
-    cuerpo = l.length ? `<div class="filas">${l.map(p => fila('caudal.html#sextante', p.nombre || 'Perfil', [p.temas && t.temas(p.temas), p.emp && t.emp(p.emp)].filter(Boolean).join(' · '), t.abrir)).join('')}</div>`
-      : `<a class="boton" href="caudal.html#sextante">${t.caudalNuevo}</a>`;
+    pintarCaudal(t);
+    return 'caudal';
   } else {
     const ult = incluidas.find(x => x.id === memo.ultimo), x = ult || HERRAMIENTAS[0];
     id = x.id; img = x.img; k = ult ? t.seguir : t.empieza; [h, d] = nombreDe(x); cuerpo = `<a class="boton" href="${x.href}" data-h="${x.id}">${t.abrir}</a>`;
@@ -949,15 +1035,14 @@ function render() {
 
   /* BARRA */
   document.getElementById('salir-barra').textContent = x.salir;
-  const monoEl = document.getElementById('user-mono');
-  monoEl.textContent = (user.name || '—').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() || '—';
-  monoEl.className = 'user-mono plan-' + (isAdmin ? 'admin' : planKey);
-  document.getElementById('user-name').textContent = (user.name || '').split(' ').slice(0,2).join(' ');
-  document.querySelector('.quien').title = user.email || '';
+  const nombre = (user.name || '').trim().split(/\s+/)[0];
+  const cuenta = document.querySelector('.quien');
+  cuenta.className = 'quien plan-' + planKey;
+  cuenta.title = user.email || '';
+  document.getElementById('user-name').textContent = nombre;
   document.getElementById('plan-chip-label').textContent = plan.label;
 
   /* SALUDO */
-  const nombre = (user.name || '').split(' ')[0];
   document.getElementById('saludo').textContent = getGreeting() + (nombre ? `, ${nombre}` : '');
   document.getElementById('ir-cuenta').textContent = x.cuenta;
   document.getElementById('ir-notas').textContent = x.notas;
@@ -969,8 +1054,14 @@ function render() {
   const lead = pintarLead(x, incluidas, isAdmin, nombreDe);
 
   const suyas = incluidas.filter(h => !h.abierta && h.id !== lead);
-  const pieza = h => `<a class="pieza" href="${h.href}" data-h="${h.id}"><div class="pieza-img"><i style="background-image:url('${h.img}')"></i></div><b>${nombreDe(h)[0]}</b><span>${nombreDe(h)[1]}</span></a>`;
-  poner('bloque-tuyas', `<h2>${x.tuyas}</h2><p>${x.tuyasD(plan.label)}</p><div class="piezas" style="--n:${Math.max(3, Math.min(5, suyas.length))}">${suyas.map(pieza).join('')}</div>`);
+  poner('bloque-tuyas', `<h2>${x.tuyas}</h2><p>${x.tuyasD(plan.label)}</p><div id="herramientas"></div>`);
+  const items = suyas.map(h => {
+    const [name, desc] = nombreDe(h);
+    return { id:h.id, name, desc, img:h.img, href:h.href, abrir:x.abrir };
+  });
+  listaConVista('herramientas', x.tuyas, items, p => `<a class="vista" href="${p.href}" data-h="${p.id}">
+    <img src="${p.img}" alt=""><div class="vista-info"><h3>${escapeHtml(p.name)}</h3>
+    <p>${escapeHtml(p.desc)}</p><span class="boton">${p.abrir} →</span></div></a>`);
 
   /* ENCARGOS · quién ve cada uno lo decide el worker: /auth/me devuelve las
      llaves de esta cuenta y la llave es el `id` de la tarjeta. Los correos ya

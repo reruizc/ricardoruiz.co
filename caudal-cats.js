@@ -8,6 +8,8 @@
      destino(p),         // href de «Abrir esta categoría», o '' si no se puede abrir
      abrir(p, ev),       // opcional: intercepta el clic (el router de caudal.html)
      detalle(p),         // opcional: «Ver las N fuentes» (el diálogo de la portada)
+     vista(p),           // opcional: HTML del panel para otra lista del sitio
+     rotulo,             // rótulo accesible de la lista
      arte: true|false,   // la ilustración de la categoría arriba del panel
      auto: true|false    // avanza sola mientras nadie toca (solo en la portada)
    })                                                                         */
@@ -201,12 +203,14 @@
   window.caudalCats=function(el,opt){
     if(!el||!opt||!(opt.pillars||[]).length) return;
     const P=opt.pillars, DUR=5000;
+    const prefijo = opt.vista ? el.id+'-' : '';
+    const panelId = prefijo+'catPanel', tabId = p => prefijo+'cat-'+p.id;
     el.className='cats'+(opt.arte?' con-arte':'');
-    el.innerHTML=`<div class="cats-list" role="tablist" aria-label="Categorías de Caudal" aria-orientation="vertical">${P.map((p,i)=>
-      `<button type="button" role="tab" class="cat" id="cat-${esc(p.id)}" data-id="${esc(p.id)}" aria-selected="false" aria-controls="catPanel" tabindex="-1" style="--i:${i}">
+    el.innerHTML=`<div class="cats-list" role="tablist" aria-label="${esc(opt.rotulo||'Categorías de Caudal')}" aria-orientation="vertical">${P.map((p,i)=>
+      `<button type="button" role="tab" class="cat" id="${esc(tabId(p))}" data-id="${esc(p.id)}" aria-selected="false" aria-controls="${esc(panelId)}" tabindex="-1" style="--i:${i}">
         <span class="cat-k">${String(i+1).padStart(2,'0')}</span><span class="cat-name">${esc(p.name)}</span><span class="cat-n">${esc(p.n||'')}</span>
       </button>`).join('')}</div>
-      <div class="cats-panel" id="catPanel" role="tabpanel" tabindex="0"></div>`;
+      <div class="cats-panel" id="${esc(panelId)}" role="tabpanel" tabindex="0"></div>`;
     const lista=el.querySelector('.cats-list'), panel=el.querySelector('.cats-panel'), tabs=[...lista.querySelectorAll('.cat')];
     /* Con ilustración, el panel tiene dos partes: arriba el lienzo, que vive
        siempre (así los puntos de una figura pueden volverse la siguiente), y
@@ -217,7 +221,8 @@
     let actual=-1, tocado=!opt.auto, reloj=0, visible=false;
     function pinta(i){
       const p=P[i], todas=p.fuentes||[], f=todas.filter(x=>x.e!=='sin_fuente').map(x=>x.n), vis=f.slice(0,4), ir=opt.destino?opt.destino(p):'';
-      panel.setAttribute('aria-labelledby','cat-'+p.id);
+      panel.setAttribute('aria-labelledby',tabId(p));
+      if(opt.vista){ cuerpo.innerHTML=opt.vista(p); return; }
       if(arte) arte.ir(p.id);
       cuerpo.innerHTML=`<div class="cp-in">
         <span class="cp-k">Categoría ${String(i+1).padStart(2,'0')} de ${P.length} · ${p.status==='live'?'activa':'en preparación'}</span>
@@ -253,7 +258,9 @@
       if(a&&opt.abrir){ const p=P.find(x=>x.id===a.dataset.abrir); if(p) opt.abrir(p,e); }
       if(b&&opt.detalle){ const p=P.find(x=>x.id===b.dataset.detalle); if(p) opt.detalle(p); }
     });
-    estrecho.addEventListener('change',()=>{ const i=actual; actual=-1; sel(i); andar(); });
+    const cambiarAncho=()=>{ const i=actual; actual=-1; sel(i); andar(); };
+    if(opt.vista) el.__cerrarLista=()=>estrecho.removeEventListener('change',cambiarAncho);
+    estrecho.addEventListener('change',cambiarAncho);
     if(opt.auto&&'IntersectionObserver' in window)
       new IntersectionObserver(es=>{ visible=es[0].isIntersecting; if(visible) andar(); else clearInterval(reloj); },{threshold:.35}).observe(el);
     sel(0);
