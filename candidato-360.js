@@ -3833,13 +3833,16 @@ function mesaEnAlcance(mesa, alcance) {
   const suya = normalizedText(cortoLocal(nombreLocal(mesa))), objetivo = normalizedText(cortoLocal(alcance.localidad));
   return Boolean(suya) && Boolean(objetivo) && suya === objetivo;
 }
-async function datosCandidatura(candidate) {
+async function fuenteCandidatura360(candidate) {
   const url = candidate?.dataUrl || '';
   /* Sin archivo no hay nada que pedir: `fetch('')` se trae la página actual y
      el error aparece como si la fuente estuviera caída. */
   if (!url) throw new Error('Candidatura sin archivo de datos');
   if (!datosCandidaturaCache.has(url)) datosCandidaturaCache.set(url, fetch(url).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(async d => ({ ...d, mesas: await C360Electorado.mesasHoy(d.mesas || [], url) })).catch(error => { datosCandidaturaCache.delete(url); throw error; }));
-  const data = await datosCandidaturaCache.get(url), alcance = alcanceObjetivo(), mesas = data.mesas || [];
+  return datosCandidaturaCache.get(url);
+}
+async function datosCandidatura(candidate) {
+  const data = await fuenteCandidatura360(candidate), alcance = alcanceObjetivo(), mesas = data.mesas || [];
   if (!alcance) { recorteActivo = null; return { ...data, mesas, recorte: null }; }
   const dentro = mesas.filter(mesa => mesaEnAlcance(mesa, alcance)), votos = m => m.reduce((sum, mesa) => sum + Number(mesa.v || 0), 0);
   recorteActivo = { alcance, mesasFuera: mesas.length - dentro.length, votosFuera: votos(mesas) - votos(dentro), votosDentro: votos(dentro), sinVotos: mesas.length > 0 && !votos(dentro) };

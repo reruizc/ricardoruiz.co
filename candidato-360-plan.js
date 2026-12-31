@@ -166,25 +166,137 @@
     }
   }
   let seleccion=-1
+  function cinta(box){
+    const rail=box.firstElementChild, toggle=box.lastElementChild
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+    let paused=false, frame, direction=1, last=0, next=performance.now()+1800, pos=0
+    function tick(now){
+      if(!box.isConnected)return
+      const limit=rail.scrollWidth-rail.clientWidth
+      if(limit<=1||reduced.matches||paused||rail.matches(':focus-within')||matchMedia('(hover:hover)').matches&&rail.matches(':hover')||now<next){
+        pos=rail.scrollLeft
+      }else{
+        pos+=direction*Math.min(now-last,50)*.034
+        if(pos>=limit||pos<=0){
+          pos=Math.max(0,Math.min(limit,pos))
+          direction=pos? -1:1
+          next=now+1450
+        }
+        rail.scrollLeft=pos
+      }
+      last=now
+      frame=requestAnimationFrame(tick)
+    }
+    function resize(){
+      toggle.hidden=true
+      toggle.hidden=reduced.matches||rail.scrollWidth<=rail.clientWidth+1
+      cancelAnimationFrame(frame)
+      if(!toggle.hidden&&!paused)frame=requestAnimationFrame(tick)
+    }
+    toggle.onclick=()=>{
+      paused=!paused
+      toggle.textContent=paused?'▶':'Ⅱ'
+      toggle.setAttribute('aria-label',paused?'Reanudar cinta':'Pausar cinta')
+      resize()
+    }
+    rail.onpointerdown=rail.onwheel=()=>{next=performance.now()+5000}
+    const ro=new ResizeObserver(resize)
+    ro.observe(box)
+    reduced.addEventListener('change',resize)
+    document.fonts.ready.then(()=>{if(box.isConnected)resize()})
+    return ()=>{ro.disconnect();reduced.removeEventListener('change',resize);cancelAnimationFrame(frame)}
+  }
+
+  async function montarBase(el,persona,campana,actualizar){
+    const fmt=n=>n.toLocaleString('es-CO')
+    const misma=c=>E360.corpRetencion(c)===campana.corp
+    const historia=(persona.history||[persona]).filter(c=>!c.listaCerrada&&candidateYear(c)&&c.dataUrl)
+      .sort((a,b)=>Number(misma(b))-Number(misma(a))||candidateYear(b)-candidateYear(a))
+    const origen=historia.find(misma)
+    if(!historia.length||campana.ruta==='same'&&!origen){
+      el.textContent='Sin historial individual comparable.'
+      actualizar(0);return
+    }
+    const alcance=await E360.alcanceDe({campana,mesasPropias:campana.ruta==='same'?(await fuenteCandidatura360(origen)).mesas:null,codigoMunicipio:C360Electorado.codigoMunicipio})
+    if(!alcance||campana.corp==='jal'&&alcance.tipo!=='localidad')throw Error('Territorio incompleto')
+    for(const c of historia){
+      const data=await fuenteCandidatura360(c)
+      if(!el.isConnected)return
+      const pesos={}, sitios={}
+      let total=0
+      for(const m of data.mesas){
+        if(!(+m.v>0)||!m.dep||!E360.enAlcance(m,alcance))continue
+        const k=E360.codigoPuesto(m)
+        pesos[k]=(pesos[k]||0)+Number(m.v)
+        sitios[k]=[m.pueNom||'Sin puesto identificado',m.munNom].filter(Boolean).join(' · ')
+        total+=Number(m.v)
+      }
+      if(!total)continue
+      const r=E360.retencionDe(c)
+      const partido=normalizedText(campana.partido||''), anterior=normalizedText(c.partido||'')
+      const continuidad=!partido||!anterior?null:partido===anterior
+      const [baja,central]=r.q
+      const tasa=(continuidad===null?(baja+central)/2:continuidad?central:baja)*(misma(c)?1:.5)
+      const inicial=Math.round(total*tasa)
+      const key=JSON.stringify(['base360-v1',endosoKey(),c.slug,alcance,campana.corp,partido,campana.avales])
+      let valor=inicial
+      try{
+        const guardado=JSON.parse(sessionStorage.getItem(key))
+        if(Number.isSafeInteger(guardado)&&guardado>=0&&guardado<=total)valor=guardado
+      }catch{}
+      el.innerHTML=`<details><summary></summary>
+        <p>Usamos una elección, dando prioridad al mismo cargo y luego a la más reciente con votos aquí.</p>
+        <p><b>${esc(c.corp)} · ${fmt(total)} votos en este territorio</b></p>
+        <p>Han pasado ${r.anos} años hasta 2027. Referencia de ${fmt(r.n)} casos ${r.propia?'del mismo cargo':'de varios cargos'} a ${r.medida} años. ${continuidad===null?'Sin partido confirmado, usamos el punto medio entre el primer cuartil y la mediana.':continuidad?'Con el mismo partido usamos la mediana.':'Con otra organización usamos el primer cuartil.'} ${misma(c)?'':'Por cambio de cargo reducimos la tasa a la mitad.'} Son supuestos de simulación. La coincidencia de votos por puesto no garantiza que vuelvan los mismos votantes.</p>
+        <p>Estimación inicial del ${(100*tasa).toLocaleString('es-CO',{maximumFractionDigits:2})} % · ${fmt(inicial)} votos</p>
+        <label>Modificar base <input type="number" required min="0" max="${total}" step="1"></label>
+        <button type="button">Aplicar</button> <button type="button">Restablecer</button>
+        <p class="sesion360">El ajuste dura esta sesión en esta pestaña.</p>
+        <p>Para evitar contar apoyos dos veces, el avance toma el mayor entre esta base y el total de apoyos registrados.</p>
+        <b>Base por puesto</b><p>Repartida según la votación histórica de cada puesto. ${CRM_VITRINA?'Vista previa de los tres principales.':''}</p>
+        <div class="zonas360" tabindex="0"></div></details>`
+      const input=el.querySelector('input'), [aplicar,reset]=el.querySelectorAll('button')
+      function pintar(n){
+        input.value=n
+        el.querySelector('summary').textContent='Base histórica · '+fmt(n)+' · Ajustar'
+        const reparto=n?distributeVotes(pesos,n):{}
+        const filas=Object.entries(reparto).filter(([,v])=>v).sort((a,b)=>b[1]-a[1])
+        el.querySelector('.zonas360').innerHTML=filas.slice(0,CRM_VITRINA?3:filas.length).map(([k,v])=>`<div><span>${esc(sitios[k])}</span><b>${fmt(v)}</b></div>`).join('')||'Sin votos asignados'
+        actualizar(n)
+      }
+      aplicar.onclick=()=>{
+        if(!input.reportValidity())return
+        pintar(input.valueAsNumber)
+        try{sessionStorage.setItem(key,input.value)}catch{el.querySelector('.sesion360').textContent='El ajuste se perderá al salir.'}
+      }
+      input.onkeydown=e=>{if(e.key==='Enter')aplicar.click()}
+      reset.onclick=()=>{input.value=inicial;aplicar.click()}
+      pintar(valor)
+      return
+    }
+    el.textContent='Sin votos históricos en este territorio.'
+    actualizar(0)
+  }
+
   function portada(){
     seleccion=-1
     const caja=$('crmPlan'),crm=$('crm');if(!caja||!crm)return
     estilos();FASE=null;guardarFase(null);crm.classList.add('plan-portada');crm.classList.remove('plan-fase','plan-cerrada')
     limpiarFiltro();caja.classList.remove('hidden')
-    caja.innerHTML=`<div class="plan-hola"><div class="kicker">Plan de campaña · 2027</div><h2></h2>
-    <button class="editar360" type="button">Editar mi nombre principal</button>
+    caja.innerHTML=`<div class="plan-hola">
+    <button class="editar360" type="button">Editar nombre</button><h2></h2>
     <form hidden><label>Nombre o apodo <input maxlength="32" autocomplete="off" placeholder="Tu primer nombre"></label>
     <button>Guardar</button> <button type="button">Cancelar</button><small>Se guarda en este navegador. Deja el campo vacío para usar tu primer nombre.</small></form></div>
-    <div class="ruta360"><div class="pasos360"><button type="button" aria-controls="general360"><small>◎</small>Panel general<span aria-hidden="true">↗</span></button>${FASES.map((f,i)=>`<button type="button" aria-controls="detalle360"><small>0${i+1}</small>${esc(f.nombre)}<span aria-hidden="true">↗</span></button>`).join('')}</div>
+    <div class="ruta360"><div class="cinta360"><div class="pasos360"><button type="button" aria-controls="general360"><small>◎</small>Panel general<span aria-hidden="true">↗</span></button>${FASES.map((f,i)=>`<button type="button" aria-controls="detalle360"><small>0${i+1}</small>${esc(f.nombre)}<span aria-hidden="true">↗</span></button>`).join('')}</div><button type="button" hidden aria-label="Pausar cinta">Ⅱ</button></div>
     <section id="general360"><div><small>Meta de votos</small><h3 id="meta360"></h3><div id="opciones360" role="group" aria-label="Escenario de votos"></div>
       <progress id="avance360" value="0" max="100" aria-label="Avance estimado"></progress>
-      <output id="estimado360" aria-live="polite"></output></div><div><h3>Mi base y mis aliados</h3><p>Marca los barrios y puestos donde has trabajado o suma a quienes apoyan tu campaña.</p><a href="candidato-360-endoso.html#base" target="_blank" rel="noopener">Añadir mis votos</a> <a href="candidato-360-endoso.html#aliados" target="_blank" rel="noopener">Añadir aliados</a></div></section>
+      <output id="estimado360" aria-live="polite"></output><div id="historica360"></div></div><div><h3>Mi base y mis aliados</h3><p>Marca los barrios y puestos donde has trabajado o suma a quienes apoyan tu campaña.</p><a href="candidato-360-endoso.html#base" target="_blank" rel="noopener">Añadir mis votos</a> <a href="candidato-360-endoso.html#aliados" target="_blank" rel="noopener">Añadir aliados</a></div></section>
     <section id="detalle360"><canvas width="800" height="800" aria-hidden="true"></canvas><div aria-live="polite"></div></section></div>`
     const form=caja.querySelector('form'),edit=caja.querySelector('.editar360'),input=form.querySelector('input')
     const name=$('crmName'),base=name.dataset.original||name.textContent
     function saludo(){
       const n=nombreCorto(base)
-      caja.querySelector('h2').textContent='¡Hola'+(n&&n!=='Candidatura'?', '+n:'')+'! Esta es tu hoja de ruta.'
+      caja.querySelector('h2').textContent='¡Hola'+(n&&n!=='Candidatura'?', '+n:'')+'! Esta es tu hoja de ruta'
       name.textContent=n
       if($('crmInitials'))$('crmInitials').textContent=initials(n)
     }
@@ -204,6 +316,7 @@
     const opciones=$('opciones360')
     opciones.innerHTML=META_ESCENARIOS.map(e=>`<button type="button" data-meta="${e.id}" style="--tono:${e.color}"><i></i>${e.label}</button>`).join('')
     opciones.onclick=e=>{const b=e.target.closest('button');if(b)elegirEscenario(b.dataset.meta)}
+    let historica=crmCandidate?null:0, pendiente=true
     function meta(){
       const texto=$('crmVoteNumber').textContent, meta=Number(texto.replace(/\D/g,''))
       $('meta360').textContent=texto
@@ -214,17 +327,26 @@
         if(escenarios)b.title=escenarios[b.dataset.meta].votos.toLocaleString('es-CO')+' votos'
       }
       const dato=$('crmEndosoDato').textContent
-      const votos=CRM_VITRINA&&avanceTemporal360!==null?avanceTemporal360:ENDOSO.aliados.length ? (dato==='…'||dato==='—'?null:Math.round(ENDOSO.lectura?.total||0)) : 0
+      const apoyos=CRM_VITRINA&&avanceTemporal360!==null?avanceTemporal360:ENDOSO.aliados.length ? (dato==='…'||dato==='—'?null:Math.round(ENDOSO.lectura?.total||0)) : 0
+      const votos=historica===null||apoyos===null?null:Math.max(historica,apoyos)
       const pct=meta&&votos!==null?votos*100/meta:0
       $('avance360').value=Math.min(100,pct)
-      $('estimado360').textContent=votos===null?(dato==='…'?'Calculando apoyos…':'Estimación no disponible'):
+      $('estimado360').textContent=historica===null&&pendiente?'Calculando base histórica…':votos===null?(dato==='…'?'Calculando apoyos…':'Estimación no disponible'):
         votos.toLocaleString('es-CO')+' votos estimados'+(meta?' · '+(pct>0&&pct<0.1?'<0,1':pct.toLocaleString('es-CO',{maximumFractionDigits:1}))+' % de la meta':'')
     }
     const observer=new MutationObserver(meta)
     for(const id of ['crmVoteNumber','crmEndosoDato'])observer.observe($(id),{childList:true,subtree:true,characterData:true})
     caja._stop?.()
     document.addEventListener('c360:avance',meta)
-    caja._stop=()=>{observer.disconnect();document.removeEventListener('c360:avance',meta)}
+    const parar=cinta(caja.querySelector('.cinta360'))
+    const destino=$('historica360')
+    if(crmCandidate) montarBase(destino,crmCandidate,CAMPANA_ACTUAL,v=>{historica=v;pendiente=false;meta()}).catch(()=>{
+      if(!destino.isConnected)return
+      pendiente=false
+      destino.textContent='No pudimos verificar la base histórica.'
+      meta()
+    })
+    caja._stop=()=>{parar();observer.disconnect();document.removeEventListener('c360:avance',meta)}
     meta()
     function elegir(i){
       seleccion=i
