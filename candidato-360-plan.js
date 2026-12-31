@@ -167,6 +167,7 @@
   }
   let seleccion=-1
   function portada(){
+    seleccion=-1
     const caja=$('crmPlan'),crm=$('crm');if(!caja||!crm)return
     estilos();FASE=null;guardarFase(null);crm.classList.add('plan-portada');crm.classList.remove('plan-fase','plan-cerrada')
     limpiarFiltro();caja.classList.remove('hidden')
@@ -175,7 +176,9 @@
     <form hidden><label>Nombre o apodo <input maxlength="32" autocomplete="off" placeholder="Tu primer nombre"></label>
     <button>Guardar</button> <button type="button">Cancelar</button><small>Se guarda en este navegador. Deja el campo vacío para usar tu primer nombre.</small></form></div>
     <div class="ruta360"><div class="pasos360"><button type="button" aria-controls="general360"><small>◎</small>Panel general<span aria-hidden="true">↗</span></button>${FASES.map((f,i)=>`<button type="button" aria-controls="detalle360"><small>0${i+1}</small>${esc(f.nombre)}<span aria-hidden="true">↗</span></button>`).join('')}</div>
-    <section id="general360"><div><small>Meta de votos</small><h3 id="meta360"></h3><a href="#crmMap">Ver el mapa ↓</a></div><div><h3>Mi base y mis aliados</h3><p>Marca los barrios y puestos donde has trabajado o suma a quienes apoyan tu campaña.</p><a href="candidato-360-endoso.html#base" target="_blank" rel="noopener">Añadir mis votos ↗</a> <a href="candidato-360-endoso.html#aliados" target="_blank" rel="noopener">Añadir aliados ↗</a></div></section>
+    <section id="general360"><div><small>Meta de votos</small><h3 id="meta360"></h3><div id="opciones360" role="group" aria-label="Escenario de votos"></div>
+      <progress id="avance360" value="0" max="100" aria-label="Avance estimado"></progress>
+      <output id="estimado360" aria-live="polite"></output></div><div><h3>Mi base y mis aliados</h3><p>Marca los barrios y puestos donde has trabajado o suma a quienes apoyan tu campaña.</p><a href="candidato-360-endoso.html#base" target="_blank" rel="noopener">Añadir mis votos</a> <a href="candidato-360-endoso.html#aliados" target="_blank" rel="noopener">Añadir aliados</a></div></section>
     <section id="detalle360"><canvas width="800" height="800" aria-hidden="true"></canvas><div aria-live="polite"></div></section></div>`
     const form=caja.querySelector('form'),edit=caja.querySelector('.editar360'),input=form.querySelector('input')
     const name=$('crmName'),base=name.dataset.original||name.textContent
@@ -198,10 +201,30 @@
     }
     const pintar=dibujar(caja.querySelector('canvas')),info=caja.querySelector('#detalle360 div'),buttons=caja.querySelectorAll('.pasos360 button')
     const general=$('general360'),detalle=$('detalle360')
-    const meta=()=>{$('meta360').textContent=$('crmVoteNumber')?.textContent||'Calculando…'}
+    const opciones=$('opciones360')
+    opciones.innerHTML=META_ESCENARIOS.map(e=>`<button type="button" data-meta="${e.id}" style="--tono:${e.color}"><i></i>${e.label}</button>`).join('')
+    opciones.onclick=e=>{const b=e.target.closest('button');if(b)elegirEscenario(b.dataset.meta)}
+    function meta(){
+      const texto=$('crmVoteNumber').textContent, meta=Number(texto.replace(/\D/g,''))
+      $('meta360').textContent=texto
+      const escenarios=meta && escenariosDe(META_ACTUAL?.detalle)
+      opciones.hidden=!escenarios
+      for(const b of opciones.children){
+        b.setAttribute('aria-pressed',String(b.dataset.meta===META_ESCENARIO))
+        if(escenarios)b.title=escenarios[b.dataset.meta].votos.toLocaleString('es-CO')+' votos'
+      }
+      const dato=$('crmEndosoDato').textContent
+      const votos=CRM_VITRINA&&avanceTemporal360!==null?avanceTemporal360:ENDOSO.aliados.length ? (dato==='…'||dato==='—'?null:Math.round(ENDOSO.lectura?.total||0)) : 0
+      const pct=meta&&votos!==null?votos*100/meta:0
+      $('avance360').value=Math.min(100,pct)
+      $('estimado360').textContent=votos===null?(dato==='…'?'Calculando apoyos…':'Estimación no disponible'):
+        votos.toLocaleString('es-CO')+' votos estimados'+(meta?' · '+(pct>0&&pct<0.1?'<0,1':pct.toLocaleString('es-CO',{maximumFractionDigits:1}))+' % de la meta':'')
+    }
     const observer=new MutationObserver(meta)
-    if($('crmVoteNumber'))observer.observe($('crmVoteNumber'),{childList:true,subtree:true,characterData:true})
-    caja._stop?.();caja._stop=()=>observer.disconnect()
+    for(const id of ['crmVoteNumber','crmEndosoDato'])observer.observe($(id),{childList:true,subtree:true,characterData:true})
+    caja._stop?.()
+    document.addEventListener('c360:avance',meta)
+    caja._stop=()=>{observer.disconnect();document.removeEventListener('c360:avance',meta)}
     meta()
     function elegir(i){
       seleccion=i
@@ -209,6 +232,7 @@
       general.hidden=i!==-1;detalle.hidden=i===-1
       crm.classList.toggle('general360',i===-1)
       if(i===-1){
+        proyectarPanelGeneral()
         requestAnimationFrame(()=>{window.dispatchEvent(new Event('resize'));window.reencuadrarMapas?.()})
         return
       }
@@ -253,14 +277,7 @@
   function guardarFase(id) {
     document.dispatchEvent(new Event('c360:fase'));
     try { id ? sessionStorage.setItem(claveFase(), id) : sessionStorage.removeItem(claveFase()); } catch {} }
-  let restaurada = false;
-  function mostrar() {
-    seleccion=-1;
-    let f = ''; try { f = sessionStorage.getItem(claveFase()) || ''; } catch {}
-    const vuelve = !restaurada && new URLSearchParams(location.search).get('abrir') === '1' && FASES.some(x => x.id === f);
-    restaurada = true;
-    if (vuelve) abrir(f); else portada();
-  }
+  function mostrar() { portada() }
 
   global.C360Plan = { mostrar, abrir, portada, FASES, get fase() { return FASE; } };
 })(window);

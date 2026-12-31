@@ -556,10 +556,15 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   }
 
   /* ── Calcular y pintar ─────────────────────────────────────────────── */
+  const canalAvance='BroadcastChannel' in window?new BroadcastChannel('c360-avance'):null;
+  function informarAvance(total){
+    if(!P.SESION.acceso)canalAvance?.postMessage({clave:ST.clave,total});
+  }
   async function calcular() {
     const turno = ++ST.turno;
     const lista = $('enLista');
     if (!ST.aliados.length) {
+      if(turno>1)informarAvance(0);
       ST.lectura = null;
       lista.innerHTML = '<p class="helper">Todavía no hay aliados. Búscalos por nombre arriba.</p>';
       pintarBase(null);
@@ -579,7 +584,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     } catch (e) { lista.innerHTML = '<p class="helper">No pudimos leer la votación de tus aliados. Intenta de nuevo.</p>'; return; }
     finally { window.Candi?.calculo?.(false); }
     if (turno !== ST.turno) return;   /* llegó otro cambio mientras calculaba */
-    ST.lectura = L;
+    ST.lectura = L; informarAvance(L.total);
     pintarFichas(L); pintarTotal(L); pintarEscalones(L); pintarMapa(L); pintarSolapes(L); pintarNuevos(L);
     $('enNota').innerHTML = nota(L);
   }

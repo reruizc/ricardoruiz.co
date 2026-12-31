@@ -989,9 +989,15 @@ function paintIndexProgress() {
   $('preloadBar').style.width = `${Math.min(96, 7 + (historicalSources / historicalTotal) * 89)}%`;
   const note = $('searchNote'); if (note) note.textContent = 'La información electoral se está preparando en segundo plano.';
 }
+// El registro completo sigue disponible para vínculos, comparaciones y apoyos.
+const titulares360 = new Set((window.Candidato360CargosActuales?.cargos||[])
+  .filter(x=>['alcaldia','gobernacion','congreso'].includes(x.tipo))
+  .map(x=>CandRegistry.personaKey(x.nombre)))
+const buscables360=[]
 function appendHistorical(list) {
   if (!list || !list.length) return;
   historicalIndex = historicalIndex.concat(list);
+  for(const c of list) if(!titulares360.has(CandRegistry.personaKey(c.nombre))) buscables360.push(c);
   if ($('candidateSearch')?.value.trim().length >= 2) searchCandidate($('candidateSearch').value);
 }
 async function prepareHistoricalIndex() {
@@ -1239,7 +1245,7 @@ function idxRefresca() {
   const bar = $('idx-bar'); if (!bar) return idxDetiene();
   const pct = Math.min(97, 4 + (historicalSources / historicalTotal) * 93);
   if (pct > idxPct) { idxPct = pct; bar.style.width = `${pct}%`; }   /* nunca retrocede */
-  const n = $('idx-count'); if (n) n.textContent = historicalIndex.length.toLocaleString('es-CO');
+  const n = $('idx-count'); if (n) n.textContent = buscables360.length.toLocaleString('es-CO');
   const st = $('idx-state'); if (st) st.textContent = historicalLocalDone ? 'Índice completo' : `Faltan ${Math.max(0, historicalTotal - historicalSources)} fuentes`;
   if (historicalLocalDone) { bar.style.width = '100%'; setTimeout(idxCierra, 700); }
 }
@@ -1362,12 +1368,12 @@ function searchCandidateImmediate(query) {
   document.querySelectorAll('#searchResults .result,#searchResults .empty,#searchResults .search-more').forEach(el => el.remove());
   if (q.length < 2) { if (note) note.textContent = 'Escribe al menos dos letras para buscar por nombre o apellido.'; return; }
   const queryAliases = { 'ROBERTO ORTIZ URENA': 'ROBERTO ORTIZ URUENA' };
-  const rank = CandRegistry.acRank(queryAliases[CandRegistry.normNombre(q)] || q, historicalIndex, 12), items = rank.items;
+  const rank = CandRegistry.acRank(queryAliases[CandRegistry.normNombre(q)] || q, buscables360, 12), items = rank.items;
   if (!items.length) { $('searchResults').insertAdjacentHTML('beforeend', `<div class="empty">${historicalBaseReady ? 'Aún no encontramos una coincidencia.' : 'El índice está llegando; prueba de nuevo en unos segundos.'}</div>`); return; }
   candidateProfiles.clear();
   const shown = new Set, profiles = items.map(candidateProfile).filter(p => { if (shown.has(p.id)) return false; shown.add(p.id); candidateProfiles.set(p.id, p); return true; });
   $('searchResults').insertAdjacentHTML('beforeend', profiles.map(c => `<div class="result" role="button" tabindex="0" data-profile="${escHtml(c.id)}" onclick="elegirResultado(this)" onkeydown="if(event.key==='Enter')elegirResultado(this)"><div class="result-main"><span class="avatar">${escHtml(initials(c.nombre))}</span><span><b>${escHtml(c.nombre)}</b><small>${escHtml(c.historyLabel || `${c.corp || 'Historial electoral'} · ${c.partido || 'Sin partido registrado'}`)}${c.votos ? ` · ${Number(c.votos).toLocaleString('es-CO')} votos` : ''}</small></span></div><span class="tag">${SESSION.acceso ? 'Continuar' : 'Activar'}</span></div>`).join(''));
-  if (note) note.textContent = historicalLocalDone ? `${historicalIndex.length.toLocaleString('es-CO')} candidaturas disponibles.` : 'Resultados parciales: seguimos incorporando concejos y JAL.';
+  if (note) note.textContent = historicalLocalDone ? `${buscables360.length.toLocaleString('es-CO')} candidaturas disponibles.` : 'Resultados parciales: seguimos incorporando concejos y JAL.';
   if (rank.total > items.length) $('searchResults').insertAdjacentHTML('beforeend', `<p class="search-note search-more">${items.length} de ${rank.total.toLocaleString('es-CO')} coincidencias · agrega un apellido para afinar.</p>`);
 }
 /* El clic en un resultado no cambia de pantalla de una: la tarjeta brinca
@@ -2680,7 +2686,8 @@ function elegirEscenario(id) {
   if (ENDOSO.aliados.length) pintarEndoso();   /* el % de la meta de la tarjeta 08 es del escenario elegido */
   if (FIRMAS_ACTUAL && $('crmFirmasCopy')) $('crmFirmasCopy').textContent = textoFirmas(FIRMAS_ACTUAL);
   /* El mapa proyectado reparte lo que diga el número: hay que repintarlo. */
-  if (crmMapMode === 'proyectado' && typeof refreshCRMMapMode === 'function') refreshCRMMapMode();
+  if ($('crm').classList.contains('general360') && MAPA_MUNICIPAL && !crmMapState) proyectarPanelGeneral();
+  else if (crmMapMode === 'proyectado' && typeof refreshCRMMapMode === 'function') refreshCRMMapMode();
 }
 /* Cómo se reparte la meta sobre el mapa, en una frase. Es la otra mitad de la
    pregunta «por qué proyectan esa votación»: de dónde sale el número y por qué
@@ -2881,6 +2888,7 @@ async function launchCRM(event) {
   CAMPANA_ACTUAL = campana;
 
   const revision = ++revisionCRM;
+  mapaListo360=0;META_ACTUAL=null;avanceTemporal360=null;
   $('crmBack').textContent = 'Cambiar corporación'; $('crmBack').onclick = () => showScreen('candidateRoute');
   $('crmName').dataset.original = crmCandidate.nombre; $('crmInitials').textContent = initials(nombreCorto(crmCandidate.nombre)); $('crmName').textContent = nombreCorto(crmCandidate.nombre);
   $('crmTarget').textContent = `Candidatura 2027 · ${corporation}${territory ? ` · ${territory}` : ''}`;
@@ -2902,7 +2910,7 @@ async function launchCRM(event) {
   pintarFirmas();
   pintarEndoso();
   estrategiaCargando();
-  loadHistoricalMap(crmCandidate);
+  prepararMonitor360(loadHistoricalMap(crmCandidate),revision);
   renderCRMProfilePhoto(crmCandidate);
   pintarPuntaje(crmCandidate);
   window.Candi?.calculo?.(true);
@@ -2912,6 +2920,7 @@ async function launchCRM(event) {
     const meta = await estimateVoteTarget(corpKey, territory);
     if (revision !== revisionCRM) return;
     pintarMeta(meta);
+    proyectarPanelGeneral();
   } finally { window.Candi?.calculo?.(false); }
   pintarContendientes();   /* después de la meta: la presión usa el escalón probable */
   if (SALTO_ACTUAL?.tipo?.unidad === 'municipio') ensureCRMMapToggles();
@@ -2922,6 +2931,7 @@ async function launchCRM(event) {
 async function abrirCRMNuevo() {
   const n = NUEVO; if (!n) return;
   const revision = ++revisionCRM;
+  mapaListo360=0;META_ACTUAL=null;avanceTemporal360=null;
   crmCandidate = null;
   const c = n.campana, lugar = [c.localidad, c.municipio, c.departamentoNombre].filter(Boolean).map(NOMBRE_BONITO).join(' · ');
   const indeciso = c.avales === 'indeciso', partido = indeciso ? '' : (n.partido || c.partido || '');
@@ -2956,13 +2966,15 @@ async function abrirCRMNuevo() {
   estrategiaCargando();
   SALTO_ACTUAL = null;
   crmMapMode = 'total';
-  renderTerritorioDeCampana({ ...c, partido: c.partido || n.partido || '' }).catch(e => console.warn('Territorio', e));
+  DESTINO_FUERA=null;EN_DESTINO=false;electionViewRecords=[];crmMapState=null;
+  prepararMonitor360(renderTerritorioDeCampana({ ...c, partido: c.partido || n.partido || '' }),revision);
   window.Candi?.calculo?.(true);
   try {
     const munCodigo = c.municipio ? await C360Electorado.codigoMunicipio(c.departamento, c.municipio).catch(() => '') : '';
     const meta = await VoteTarget.estimate({ corp: c.corp, territory: lugar, baseUrl: S3, partido: n.partido || '', departamento: c.departamento || '', bloque: bloqueVigente(), codigo: { dep: c.departamento, mun: munCodigo } });
     if (revision !== revisionCRM) return;
     pintarMeta(meta);
+    proyectarPanelGeneral();
   } finally { window.Candi?.calculo?.(false); }
   pintarContendientes();
 }
@@ -4779,6 +4791,60 @@ function campanaDestino() {
   const corp = $('otherCorporation').value || CAMPANA_ACTUAL?.corp || corporacionHistorica(crmCandidate) || 'concejo';
   return alcanceObjetivo() ? campanaActual(corp) : (CAMPANA_ACTUAL || campanaActual(corp));
 }
+let mapaListo360=0, proyectando360=0;
+function cargoMonitor360(){
+  const c=CAMPANA_ACTUAL||{}, corp=c.corp||corporacionHistorica(crmCandidate);
+  const lugar=CandRegistry.normNombre(c.municipio||[crmCandidate?.circunscripcion,crmCandidate?.corp].join(' '));
+  const distrito=/(^|[^A-Z])(BOGOTA|MEDELLIN|CALI|CARTAGENA|BARRANQUILLA|SANTA MARTA|BUENAVENTURA|RIOHACHA|MOMPOX|MOMPOS|TUMACO|BARRANCABERMEJA|TURBO)([^A-Z]|$)/.test(lugar);
+  if(corp==='concejo')return distrito?'Concejo Distrital':'Concejo Municipal';
+  if(corp==='alcaldia')return distrito?'Alcaldía Distrital':'Alcaldía Municipal';
+  return CRM_CORPORATIONS[corp]||'';
+}
+function prepararMonitor360(carga,revision){
+  const head=$('crmMapTitle').closest('.panel-head')
+  let titulo=$('territorio360')
+  if(!titulo){
+    titulo=document.createElement('div');titulo.id='territorio360'
+    head.before(titulo)
+  }
+  titulo.innerHTML='<h3>Tu territorio de campaña</h3><span>'+escHtml(cargoMonitor360())+'</span><b>Proyectado</b>'
+  titulo.parentElement.classList.add('espera360')
+  carga.then(()=>{if(revision===revisionCRM){mapaListo360=revision;proyectarPanelGeneral()}})
+    .catch(e=>{titulo.parentElement.classList.remove('espera360');console.warn('Territorio',e)})
+}
+async function proyectarPanelGeneral(){
+  if(!mapaListo360||mapaListo360!==revisionCRM||!META_ACTUAL||!$('crm').classList.contains('general360')||proyectando360===revisionCRM)return;
+  const revision=revisionCRM, panel=$('territorio360').parentElement
+  proyectando360=revision
+  panel.classList.add('espera360')
+  try{
+    if(!META_ACTUAL.target)return
+    if(DESTINO_FUERA&&!EN_DESTINO)await showElectionView('projected')
+    if(revision!==revisionCRM)return
+    if(MAPA_MUNICIPAL?.mesas?.length&&!crmMapState&&SALTO_ACTUAL?.tipo?.unidad!=='municipio'){
+      crmMapMode='proyectado'
+      const m=MAPA_MUNICIPAL
+      crmMapLayer?.setStyle({fillOpacity:.08})
+      await pintarPuestos(m.mesas,m.nombre,endosoMeta(),{censo:!!m.censo})
+      setMapLevel('puestos')
+      if(electionViewRecords.length>=2){electionViewActive='projected';renderElectionViewToggles()}
+      else document.querySelectorAll('#crmMapToggles [data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode==='proyectado'))
+    }else if(!DESTINO_FUERA&&electionViewRecords.length>=2){
+      if(electionViewActive!=='projected'||crmMapMode!=='proyectado')await showElectionView('projected')
+    }else{
+      crmMapMode='proyectado';refreshCRMMapMode()
+    }
+  }catch(e){console.warn('Proyección',e)}
+  finally{
+    if(revision===revisionCRM){
+      proyectando360=0
+      const disponible=META_ACTUAL?.target&&crmMapMode==='proyectado'&&(crmMapState||PROYECCION_DEPTAL||MAPA_MUNICIPAL?.mesas?.length)
+      $('territorio360').querySelector('b').textContent=disponible?'Proyectado':'Sin proyección disponible'
+      panel.classList.toggle('sinProyeccion360',!disponible)
+      panel.classList.remove('espera360')
+    }
+  }
+}
 async function loadHistoricalMap(candidate) {
   revisionTerritorio++; MAPA_MUNICIPAL = null;
   electionViewRecords = []; electionViewSnapshots = new Map(); electionViewActive = ''; $('crmMapToggles')?.remove(); crmMapState = null; recorteActivo = null; PROYECCION_DEPTAL = false;
@@ -5366,6 +5432,19 @@ async function endosoEvaluar() {
   const comunaDe = ENDOSO.aliados.some(E360.conZona) ? E360.comunaDesde(await C360Electorado.puestos().catch(() => null)) : null;
   return E360.evaluar(ENDOSO.aliados, { alcance, lugar: endosoLugar(alcance), enAlcance: mesaEnAlcance, areaDe: endosoArea, propio, corpCampana, comunaDe });
 }
+// En vista previa solo circula la suma temporal, nunca los nombres de aliados.
+let avanceTemporal360=null
+if('BroadcastChannel' in window){
+  const canal=new BroadcastChannel('c360-avance')
+  canal.onmessage=({data})=>{
+    if(!CRM_VITRINA||data?.clave!==endosoKey()||!Number.isFinite(data.total))return
+    avanceTemporal360=Math.max(0,Math.round(data.total))
+    document.dispatchEvent(new Event('c360:avance'))
+  }
+}
+window.addEventListener('storage',e=>{
+  if(!$('crm').classList.contains('hidden')&&e.key===endosoKey())pintarEndoso()
+})
 async function pintarEndoso() {
   const card = $('crmEndoso'); if (!card) return;
   endosoCargar();
