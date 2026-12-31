@@ -167,44 +167,52 @@
   }
   let seleccion=-1
   function cinta(box){
-    const rail=box.firstElementChild, toggle=box.lastElementChild
+    const rail=box.firstElementChild, originales=[...rail.children]
     const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-    let paused=false, frame, direction=1, last=0, next=performance.now()+1800, pos=0
+    const mouse=matchMedia('(hover:hover)')
+    let frame, ciclo, pos=0, last=0, manual=false
+    const copias=originales.map(b=>{
+      const copia=b.cloneNode(true)
+      copia.tabIndex=-1
+      copia.setAttribute('aria-hidden','true')
+      copia.onclick=()=>b.click()
+      return copia
+    })
+    function detener(){
+      manual=true
+      cancelAnimationFrame(frame)
+    }
+    rail.onpointerdown=rail.ontouchstart=rail.onfocusin=rail.onclick=detener
+    rail.onwheel=e=>{if(e.deltaX||e.shiftKey)detener()}
     function tick(now){
-      if(!box.isConnected)return
-      const limit=rail.scrollWidth-rail.clientWidth
-      if(limit<=1||reduced.matches||paused||rail.matches(':focus-within')||matchMedia('(hover:hover)').matches&&rail.matches(':hover')||now<next){
-        pos=rail.scrollLeft
-      }else{
-        pos+=direction*Math.min(now-last,50)*.034
-        if(pos>=limit||pos<=0){
-          pos=Math.max(0,Math.min(limit,pos))
-          direction=pos? -1:1
-          next=now+1450
+      if(manual||!box.isConnected)return
+      if(now>last){
+        if(!document.hidden&&!(mouse.matches&&rail.matches(':hover'))){
+          pos=(pos+Math.min(now-last,50)*.032)%ciclo
+          rail.scrollLeft=pos
         }
-        rail.scrollLeft=pos
+        last=now
       }
-      last=now
       frame=requestAnimationFrame(tick)
     }
     function resize(){
-      toggle.hidden=true
-      toggle.hidden=reduced.matches||rail.scrollWidth<=rail.clientWidth+1
+      if(!box.isConnected)return
       cancelAnimationFrame(frame)
-      if(!toggle.hidden&&!paused)frame=requestAnimationFrame(tick)
+      const x=rail.scrollLeft
+      copias.forEach(b=>b.remove())
+      if(reduced.matches||rail.scrollWidth<=rail.clientWidth||!rail.clientWidth)return
+      originales.forEach((b,i)=>copias[i].setAttribute('aria-pressed',b.getAttribute('aria-pressed')))
+      rail.append(...copias)
+      ciclo=copias[0].getBoundingClientRect().left-originales[0].getBoundingClientRect().left
+      rail.scrollLeft=manual?x:(pos=x%ciclo)
+      last=performance.now()+3000
+      if(!manual)frame=requestAnimationFrame(tick)
     }
-    toggle.onclick=()=>{
-      paused=!paused
-      toggle.textContent=paused?'▶':'Ⅱ'
-      toggle.setAttribute('aria-label',paused?'Reanudar cinta':'Pausar cinta')
-      resize()
-    }
-    rail.onpointerdown=rail.onwheel=()=>{next=performance.now()+5000}
     const ro=new ResizeObserver(resize)
     ro.observe(box)
     reduced.addEventListener('change',resize)
-    document.fonts.ready.then(()=>{if(box.isConnected)resize()})
-    return ()=>{ro.disconnect();reduced.removeEventListener('change',resize);cancelAnimationFrame(frame)}
+    document.fonts.ready.then(resize)
+    return ()=>{detener();ro.disconnect();reduced.removeEventListener('change',resize)}
   }
 
   async function montarBase(el,persona,campana,actualizar){
@@ -287,7 +295,7 @@
     <button class="editar360" type="button">Editar nombre</button><h2></h2>
     <form hidden><label>Nombre o apodo <input maxlength="32" autocomplete="off" placeholder="Tu primer nombre"></label>
     <button>Guardar</button> <button type="button">Cancelar</button><small>Se guarda en este navegador. Deja el campo vacío para usar tu primer nombre.</small></form></div>
-    <div class="ruta360"><div class="cinta360"><div class="pasos360"><button type="button" aria-controls="general360"><small>◎</small>Panel general<span aria-hidden="true">↗</span></button>${FASES.map((f,i)=>`<button type="button" aria-controls="detalle360"><small>0${i+1}</small>${esc(f.nombre)}<span aria-hidden="true">↗</span></button>`).join('')}</div><button type="button" hidden aria-label="Pausar cinta">Ⅱ</button></div>
+    <div class="ruta360"><div class="cinta360"><div class="pasos360"><button type="button" aria-controls="general360"><small>◎</small>Panel general<span aria-hidden="true">↗</span></button>${FASES.map((f,i)=>`<button type="button" aria-controls="detalle360"><small>0${i+1}</small>${esc(f.nombre)}<span aria-hidden="true">↗</span></button>`).join('')}</div></div>
     <section id="general360"><div><small>Meta de votos</small><h3 id="meta360"></h3><div id="opciones360" role="group" aria-label="Escenario de votos"></div>
       <progress id="avance360" value="0" max="100" aria-label="Avance estimado"></progress>
       <output id="estimado360" aria-live="polite"></output><div id="historica360"></div></div><div><h3>Mi base y mis aliados</h3><p>Marca los barrios y puestos donde has trabajado o suma a quienes apoyan tu campaña.</p><a href="candidato-360-endoso.html#base" target="_blank" rel="noopener">Añadir mis votos</a> <a href="candidato-360-endoso.html#aliados" target="_blank" rel="noopener">Añadir aliados</a></div></section>
@@ -350,7 +358,7 @@
     meta()
     function elegir(i){
       seleccion=i
-      buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j-1)))
+      caja.querySelectorAll('.pasos360 button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j%buttons.length-1)))
       general.hidden=i!==-1;detalle.hidden=i===-1
       crm.classList.toggle('general360',i===-1)
       if(i===-1){
