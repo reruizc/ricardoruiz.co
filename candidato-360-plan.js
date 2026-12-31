@@ -62,7 +62,11 @@
     if ($('c360PlanCss')) return;
     const s = document.createElement('style'); s.id = 'c360PlanCss';
     s.textContent = `
-#crm.plan-portada:not(.crm-en-estrategia)>*:not(.flow-top):not(#crmPlan){display:none!important}
+#crm.plan-portada:not(.crm-en-estrategia):not(.general360)>*:not(.flow-top):not(#crmPlan),
+#crm.plan-portada.general360:not(.crm-en-estrategia)>*:not(.flow-top):not(#crmPlan):not(article:has(#crmMap)):not(.crm-grid),
+#crm.plan-portada.general360>.crm-grid>*:not(.crm-vote-target){display:none!important}
+#crm.plan-portada.general360>.crm-grid{grid-template-columns:1fr}
+#crm.plan-portada.general360 .crm-vote-target{grid-column:1/-1}
 #crm.plan-fase{display:flex;flex-direction:column}
 #crm.plan-fase>.flow-top{order:0}#crm.plan-fase>#crmPlan{order:1}#crm.plan-fase>.dash-head{order:2}#crm.plan-fase>.crm-cabecera{order:2}
 #crm.plan-fase>.panel{order:3}#crm.plan-fase>.crm-grid{order:4;margin-bottom:14px}#crm.plan-fase>article.panel{order:5}#crm.plan-fase>.estr-vista{order:6}
@@ -118,37 +122,60 @@
       for(let y=4;y<400;y+=8)for(let x=4;x<400;x+=8)if(img[(400*y+x)*4+3])list.push([x,y])
       return list
     })
-    let frame,actual=[]
+    let frame,actual=[],previous=-1
     return index=>{
       cancelAnimationFrame(frame)
       const to=points[index],from=actual,start=performance.now()
+      const direction=index<previous?-1:1
+      previous=index
       function render(now){
         if(!canvas.isConnected)return
-        const t=reduce.matches?1:Math.min(1,Math.max(0,(now-start)/630)),l=t*t*(3-2*t)
-        ctx.clearRect(0,0,800,800);ctx.fillStyle='#193bc3';ctx.beginPath()
-        actual=[]
-        for(let i=0;i<Math.max(from.length,to.length);i++){
-          const [x,y]=from[i%from.length]||[200+165*Math.cos(i),200+165*Math.sin(i)]
-          const [u,v]=to[i%to.length],r=5.7*(i>=to.length?1-l:i>=from.length?l:1)
-          const a=x+(u-x)*l+Math.sin(i)*55*Math.sin(Math.PI*l),b=y+(v-y)*l
-          if(r>0){actual.push([a,b]);ctx.moveTo(a*2+r,b*2);ctx.arc(a*2,b*2,r,0,Math.PI*2)}
+        const t=reduce.matches?1:Math.min(1,Math.max(0,(now-start)/1080))
+        ctx.clearRect(0,0,800,800)
+        const pulse=Math.sin(t*Math.PI)**2
+        ctx.save()
+        ctx.translate(400,400)
+        ctx.rotate(direction*pulse*.15)
+        for(let layer=3;layer>=0;layer--){
+          ctx.save()
+          const lift=pulse*(3-layer)*26
+          ctx.translate(0,layer*16-lift-18)
+          ctx.transform(.91,.12+.15*pulse,-.18,.78-.14*pulse,0,0)
+          ctx.beginPath();ctx.roundRect(-322,-322,644,644,54)
+          ctx.fillStyle=['#fff9e8','#9cb4ff','#3657de','#132975'][layer]
+          ctx.shadowColor='#3c290529';ctx.shadowBlur=layer===3?26:10;ctx.shadowOffsetY=10
+          ctx.fill();ctx.shadowColor='transparent'
+          if(layer){ctx.restore();continue}
+          ctx.fillStyle='#1b3fd0';ctx.beginPath()
+          actual=[]
+          for(let i=0;i<Math.max(from.length,to.length);i++){
+            const [x,y]=from[i%from.length]||[200+165*Math.cos(i),200+165*Math.sin(i)]
+            const [u,v]=to[i%to.length]
+            const progress=Math.min(1,Math.max(0,(t-.23*(direction>0?u:400-u)/400-.09*v/400)/.68))
+            const l=progress**3*(10-15*progress+6*progress**2),wave=Math.sin(Math.PI*l)
+            const a=x+(u-x)*l+direction*wave*(y-200)*.46,b=y+(v-y)*l-wave*(36+22*Math.sin(i*.17))
+            const r=4.9*(i>=to.length?1-l:i>=from.length?l:1)*(1-.23*wave)
+            if(r>0){actual.push([a,b]);const X=(a-200)*1.51,Y=(b-200)*1.51;ctx.moveTo(X+r,Y);ctx.arc(X,Y,r,0,Math.PI*2)}
+          }
+          ctx.fill();ctx.restore()
         }
-        ctx.fill()
+        ctx.restore()
         if(t<1)frame=requestAnimationFrame(render)
       }
       frame=requestAnimationFrame(render)
     }
   }
-  let seleccion=0
+  let seleccion=-1
   function portada(){
     const caja=$('crmPlan'),crm=$('crm');if(!caja||!crm)return
-    estilos();FASE=null;crm.classList.add('plan-portada');crm.classList.remove('plan-fase','plan-cerrada')
+    estilos();FASE=null;guardarFase(null);crm.classList.add('plan-portada');crm.classList.remove('plan-fase','plan-cerrada')
     limpiarFiltro();caja.classList.remove('hidden')
     caja.innerHTML=`<div class="plan-hola"><div class="kicker">Plan de campaña · 2027</div><h2></h2>
     <button class="editar360" type="button">Editar mi nombre principal</button>
     <form hidden><label>Nombre o apodo <input maxlength="32" autocomplete="off" placeholder="Tu primer nombre"></label>
     <button>Guardar</button> <button type="button">Cancelar</button><small>Se guarda en este navegador. Deja el campo vacío para usar tu primer nombre.</small></form></div>
-    <div class="ruta360"><div class="pasos360">${FASES.map((f,i)=>`<button type="button" aria-controls="detalle360"><small>0${i+1}</small>${esc(f.nombre)}<span aria-hidden="true">↗</span></button>`).join('')}</div>
+    <div class="ruta360"><div class="pasos360"><button type="button" aria-controls="general360"><small>◎</small>Panel general<span aria-hidden="true">↗</span></button>${FASES.map((f,i)=>`<button type="button" aria-controls="detalle360"><small>0${i+1}</small>${esc(f.nombre)}<span aria-hidden="true">↗</span></button>`).join('')}</div>
+    <section id="general360"><div><small>Meta de votos</small><h3 id="meta360"></h3><a href="#crmMap">Ver el mapa ↓</a></div><div><h3>Mi base y mis aliados</h3><p>Marca los barrios y puestos donde has trabajado o suma a quienes apoyan tu campaña.</p><a href="candidato-360-endoso.html#base" target="_blank" rel="noopener">Añadir mis votos ↗</a> <a href="candidato-360-endoso.html#aliados" target="_blank" rel="noopener">Añadir aliados ↗</a></div></section>
     <section id="detalle360"><canvas width="800" height="800" aria-hidden="true"></canvas><div aria-live="polite"></div></section></div>`
     const form=caja.querySelector('form'),edit=caja.querySelector('.editar360'),input=form.querySelector('input')
     const name=$('crmName'),base=name.dataset.original||name.textContent
@@ -170,16 +197,28 @@
       saludo();cerrar()
     }
     const pintar=dibujar(caja.querySelector('canvas')),info=caja.querySelector('#detalle360 div'),buttons=caja.querySelectorAll('.pasos360 button')
+    const general=$('general360'),detalle=$('detalle360')
+    const meta=()=>{$('meta360').textContent=$('crmVoteNumber')?.textContent||'Calculando…'}
+    const observer=new MutationObserver(meta)
+    if($('crmVoteNumber'))observer.observe($('crmVoteNumber'),{childList:true,subtree:true,characterData:true})
+    caja._stop?.();caja._stop=()=>observer.disconnect()
+    meta()
     function elegir(i){
       seleccion=i
-      buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+      buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j-1)))
+      general.hidden=i!==-1;detalle.hidden=i===-1
+      crm.classList.toggle('general360',i===-1)
+      if(i===-1){
+        requestAnimationFrame(()=>{window.dispatchEvent(new Event('resize'));window.reencuadrarMapas?.()})
+        return
+      }
       pintar(i)
       const f=FASES[i]
       info.innerHTML=`<strong>${f.activa?'Abierta':'Próximamente'}</strong><h3>${esc(f.nombre)}</h3><small>${esc(f.cuando)}</small><p>${esc(f.que)}</p><button type="button">${f.activa?'Abrir herramientas':'Ver qué incluye'} →</button>`
       info.querySelector('button').onclick=()=>abrir(f.id)
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)info.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1}],{duration:300})
     }
-    buttons.forEach((b,i)=>b.onclick=()=>elegir(i))
+    buttons.forEach((b,i)=>b.onclick=()=>elegir(i-1))
     elegir(seleccion)
   }
 
@@ -190,6 +229,7 @@
   function abrir(id) {
     const f = FASES.find(x => x.id === id); if (!f) return;
     const caja = $('crmPlan'), crm = $('crm'); if (!caja || !crm) return;
+    caja._stop?.();crm.classList.remove('general360')
     estilos(); FASE = id; guardarFase(id);
     crm.classList.remove('plan-portada'); crm.classList.add('plan-fase'); crm.classList.toggle('plan-cerrada', !f.activa);
     limpiarFiltro();
@@ -215,6 +255,7 @@
     try { id ? sessionStorage.setItem(claveFase(), id) : sessionStorage.removeItem(claveFase()); } catch {} }
   let restaurada = false;
   function mostrar() {
+    seleccion=-1;
     let f = ''; try { f = sessionStorage.getItem(claveFase()) || ''; } catch {}
     const vuelve = !restaurada && new URLSearchParams(location.search).get('abrir') === '1' && FASES.some(x => x.id === f);
     restaurada = true;

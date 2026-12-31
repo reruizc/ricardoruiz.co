@@ -383,6 +383,22 @@
     }
     if (SESION.token && esAdmin()) { const local = leerVinculoLocal(); if (local) SESION.vinculo = local; }
     pintarNav(pagina);
+    // Solo el editor de aliados admite un borrador sin acceso activo.
+    if (pagina === 'candidato-360-endoso.html' && !SESION.acceso) {
+      let borrador;
+      try {
+        const dato=JSON.parse(localStorage.getItem('c360-pendiente'+(window.C360Cand?.sufijo()||''))||'null');
+        if (dato?.campana && ['nuevo','historial'].includes(dato.tipo) && Date.now()-dato.ts<30*864e5) borrador=dato;
+      } catch {}
+      SESION.vinculo=borrador||SESION.vinculo;
+      if (!SESION.vinculo) {
+        muro('Primero elige el territorio de tu campaña.', '<a class="wall-btn primary" href="candidato-360.html">Crear mi candidatura</a>');
+        return false;
+      }
+      const cab=$('panelCandidatura');
+      if(cab) cab.textContent='Vista previa · '+(territorio().texto||'Tu campaña');
+      return true;
+    }
     const next = encodeURIComponent(pagina);
     if (!SESION.token) return muro('Este panel trabaja sobre <b>tu</b> candidatura, así que primero hay que saber quién eres.', `<a class="wall-btn primary" href="login.html?next=${next}">Iniciar sesión</a><a class="wall-btn" href="register.html?next=${next}">Crear cuenta</a>`), false;
     /* Prueba o cortesía vencida: su propio mensaje, con la fecha. */

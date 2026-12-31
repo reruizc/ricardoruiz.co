@@ -92,7 +92,15 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
 .en-lecturas li{padding:6px 0;border-top:1px dashed var(--line)}
 </style>
 <link rel="stylesheet" href="barra-rr.css?v=11">
-</head>
+<style>
+#borrador360:not([hidden]){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;background:#ffda44;padding:18px 22px;margin:14px 0;border-radius:18px}
+#plan360{width:min(92vw,480px);padding:30px;background:#fffaf7;color:#111526;border:none;border-radius:24px}
+#plan360::backdrop{background:#10152388}
+#plan360 h2{font-size:32px;line-height:1.05;margin:0}
+#plan360 p{margin:18px 0;line-height:1.5}
+#plan360 form{display:flex;flex-wrap:wrap;gap:12px}
+#enBuscarTitulo,#enLiderForm,#enBase{scroll-margin-top:85px}
+</style></head>
 <body data-candi-vista="endoso"><!-- tema-claro v1 -->
 <nav class="topbar"><div class="nav-left"><a href="candidato-360.html?abrir=1" class="nav-planes">Tablero</a><div class="nav-auth" id="navAuth"></div></div><div class="nav-right"><a class="brand" href="index.html"><span class="mark"><i></i><i></i><i></i><i></i></span><b>Ricardo<span>.</span>Ruiz</b></a></div></nav>
 <main class="app-shell"><div class="panel-shell">
@@ -105,11 +113,18 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   <div id="panelMuro" class="hidden"></div>
   <div id="panelCuerpo" class="c360-endoso">
 
+    <aside id="borrador360" hidden>
+      <div><b>Vista previa</b><br>Prueba tu base y añade aliados. Los cambios se pierden al salir o recargar.</div>
+      <button type="button" class="solid" id="guardar360">Guardar cambios</button>
+    </aside>
+    <dialog id="plan360" aria-labelledby="tituloPlan360"><h2 id="tituloPlan360">Guarda tu base y tus aliados</h2>
+    <p>Necesitas un plan activo de Candidato 360 para guardar los cambios en este navegador. Puedes seguir probando sin perder lo que acabas de escribir.</p>
+    <form method="dialog"><button class="ghost">Seguir probando</button> <a class="solid" target="_blank" rel="noopener" href="candidato-360.html?comprar=1">Ver planes ↗</a></form></dialog>
     <section class="panel" id="enAliadosSec">
       <span class="panel-num">01 · Tu base y tus aliados</span>
       <div id="enBase" class="en-base">
         <h4>Tu propia base: ¿a quién le has conseguido votos?</h4>
-        <p class="helper" id="enBaseCopy">Si no has sido candidato, tu punto de partida no está en ningún tarjetón: está en lo que moviste para otros. Marca los puestos donde trabajas y di a quién apoyaste —un concejal, el alcalde, una representante—. En esos puestos medimos cuánto sacó de más cada uno contra el resto de tu comuna, y eso es tu base. Ver la votación de cada uno, puesto por puesto, no te cuesta otra suscripción.</p>
+        <p class="helper" id="enBaseCopy">Incluye también el trabajo que hiciste en otras campañas. Marca los puestos donde trabajas y di a quién apoyaste —un concejal, el alcalde, una representante—. En esos puestos medimos cuánto sacó de más cada uno contra el resto de tu comuna, y eso es tu base. Ver la votación de cada uno, puesto por puesto, no te cuesta otra suscripción.</p>
         <div id="enBaseFila"></div>
         <div class="en-acciones" id="enBaseAcciones"><button type="button" class="solid" id="enNuevaBase">Medir mi propia base</button></div>
       </div>
@@ -200,7 +215,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
 <script src="partidos-bloques.js?v=20261102"></script>
 <script src="candidato-360-electorado.js?v=20261229"></script>
 <script src="candidato-360-endoso.js?v=20261229"></script>
-<script src="candidato-360-cand.js?v=20261230r1"></script><script src="candidato-360-data/prensa-local.js?v=20261229"></script><script src="candidato-360-panel.js?v=20261230r1"></script>
+<script src="candidato-360-cand.js?v=20261230r1"></script><script src="candidato-360-data/prensa-local.js?v=20261229"></script><script src="candidato-360-panel.js?v=20261231r4"></script>
 <!-- Candi: la guía de la página. Lee la vista de <body data-candi-vista>. -->
 <script src="assets/candidato-360/candi/candi-atletica.js?v=4"></script>
 <script src="assets/candidato-360/candi/candi-hueso.js?v=2"></script>
@@ -220,7 +235,10 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   /* ── La lista, en el navegador ─────────────────────────────────────────
      La misma llave que la tarjeta 08 del CRM: lo que se suma acá aparece
      allá. */
-  function guardar() { E.guardar(ST.clave, ST.aliados); }
+  function guardar() {
+    if (P.SESION.acceso) E.guardar(ST.clave, ST.aliados);
+    else $('guardar360').textContent='Guardar cambios ('+ST.aliados.length+')';
+  }
 
   const CORP_TXT = { jal: 'un edil', concejo: 'un concejal', alcaldia: 'un candidato a alcaldía', asamblea: 'un diputado', gobernacion: 'un candidato a gobernación', camara: 'un representante', senado: 'un senador' };
   /* De dónde sale la tasa de cada aliado, dicho con sus números. */
@@ -391,6 +409,10 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     if (!textosLider) textosLider = Object.fromEntries(TEXTOS_FORM.map(id => [id, $(id).innerHTML]));
     const textos = modo === 'base' ? TEXTOS_BASE : textosLider;
     TEXTOS_FORM.forEach(id => { $(id).innerHTML = textos[id]; });
+    if(!P.SESION.acceso){
+      $('enLiderPrivado').textContent='Solo para esta vista previa. Guardar requiere un plan activo.';
+      $('enLiderGuardar').textContent='Guardar cambios';
+    }
     $('enLiderNombreCaja').classList.toggle('hidden', modo === 'base');
     /* Pegado a lo que se está editando: la base, arriba; el líder, junto a su botón. */
     const form = $('enLiderForm');
@@ -508,6 +530,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     guardar(); cerrarLider();
     await calcular();
     $('enBase').scrollIntoView({ behavior: 'instant', block: 'start' });
+    if(!P.SESION.acceso)return;
     window.Candi?.decir?.('Listo: tu base quedó guardada solo en este navegador. Ojo con la cifra: mide lo que rindieron de más quienes apoyaste en tus puestos, no lo que tú dices que mueves.');
   }
   async function guardarLider() {
@@ -528,6 +551,7 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
     guardar(); cerrarLider();
     await calcular();
     /* La tranquilidad va en el momento en que importa: justo al guardar. */
+    if(!P.SESION.acceso)return;
     window.Candi?.decir?.(`Listo: ${nombre} quedó guardado solo en este navegador. No lo subimos a ningún servidor ni lo vemos nosotros. Si borras los datos del navegador o cambias de computador, tendrás que volver a sumarlo.`);
   }
 
@@ -829,11 +853,16 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   if (!(await P.arrancar('candidato-360-endoso.html'))) return;
 
   /* ── El territorio y la lista ──────────────────────────────────────── */
+  if(!P.SESION.acceso){
+    $('borrador360').hidden=false;
+    $('guardar360').onclick=()=>$('plan360').showModal();
+    $('enCsv').hidden=true;
+  }
   const v = ST.v = P.SESION.vinculo;
   /* Lo mismo que arma el plan del Día D: la lista, sus mesas, el territorio y
      la corporación salen de una sola función del motor. */
   const ctx = await E.prepararDesdeVinculo(v, P.SESION.user?.email, EL);
-  Object.assign(ST, { clave: ctx.clave, aliados: ctx.aliados, propio: ctx.propio, alcance: ctx.alcance, corp: ctx.corpCampana });
+  Object.assign(ST, { clave: ctx.clave, aliados: P.SESION.acceso ? ctx.aliados : [], propio: ctx.propio, alcance: ctx.alcance, corp: ctx.corpCampana });
   if (ctx.georef) ST.georef = ctx.georef;
   /* Los cuatro escalones de la meta los deja el CRM en este navegador; si no
      están, la cifra guardada en la campaña. */
@@ -847,7 +876,13 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   $('enNuevoLider').addEventListener('click', () => abrirLider(null));
   $('enNuevaBase').addEventListener('click', () => abrirLider(null, 'base'));
   $('enLiderCancelar').addEventListener('click', cerrarLider);
-  $('enLiderGuardar').addEventListener('click', guardarLider);
+  if (!P.SESION.acceso) {
+    const probar=document.createElement('button');
+    probar.className='ghost';probar.type='button';probar.textContent='Añadir a la vista previa';
+    probar.onclick=guardarLider;
+    $('enLiderGuardar').before(probar);
+  }
+  $('enLiderGuardar').addEventListener('click', ()=>P.SESION.acceso?guardarLider():$('plan360').showModal());
   $('enLiderSin').addEventListener('change', sinBarrio);
   $('enLiderBarrio').addEventListener('change', e => {
     const b = barriosLider[e.target.value]; e.target.value = ''; if (!b || !ST.lider) return;
@@ -862,6 +897,8 @@ table.en-tabla{border-collapse:collapse;width:100%;min-width:560px;font-size:13p
   });
   $('enBuscar').addEventListener('input', e => { clearTimeout(temporizador); temporizador = setTimeout(() => buscar(e.target.value), 90); });
   calcular();
+  if(location.hash==='#base'&&!ST.aliados.some(a=>a.tipo==='base')) abrirLider(null,'base');
+  if(location.hash==='#aliados') $('enBuscarTitulo').scrollIntoView({block:'start'});
 
   /* El índice se apila a medida que llega cada fuente; concejos y JAL, que
      pesan más, van detrás sin frenar la búsqueda de lo demás. */

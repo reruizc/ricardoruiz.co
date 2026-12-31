@@ -64,7 +64,7 @@
     new: {
       titulo: 'Candidatura nueva',
       texto: 'Sin historial propio, el punto de partida es el territorio: tomamos los resultados de 2023 en el lugar al que aspiras y sobre eso se calcula la meta. Puedes dejar el partido pendiente y elegir por ahora tu familia política.',
-      saludo: 'Son seis pasos cortos y nada es definitivo: el partido, el territorio y el objetivo se pueden cambiar después desde el CRM. Lo único que sí importa acertar es la corporación, porque de ahí sale la escala de todo lo demás.',
+      saludo: 'Son siete pasos cortos y nada es definitivo: el partido, el territorio y el objetivo se pueden cambiar después desde el CRM. Lo único que sí importa acertar es la corporación, porque de ahí sale la escala de todo lo demás.',
       chips: ['¿Por qué me piden las redes?', '¿Puedo seguir sin partido?']
     },
     crm: {
@@ -223,7 +223,7 @@
     } else if (vista === 'new') {
       p.corp = valor('election');
       const modo = valor('partyMode');
-      p.aval = modo === 'indeciso' ? 'indeciso' : 'partido';
+      p.aval = ['firmas','indeciso'].includes(modo) ? modo : 'partido';
       p.partido = modo === 'new' ? valor('partyName') : valor('party');
       p.lugar = [textoSel('locality'), textoSel('municipality'), textoSel('department')].join(' ');
     } else {

@@ -758,7 +758,7 @@ const TEXTO_EQUIPO = {
   '#historicalSkip': 'Escribir el nombre',
   '#candidateRoute .paso[data-paso="ruta"] > label': '¿A qué corporación se va a lanzar?',
   '#avalOpciones [data-aval="indeciso"] strong': 'No se ha decidido',
-  '#avalOpciones [data-aval="indeciso"] small': 'Queda más de un año: elige su familia política ahora y el partido después.',
+  '#avalOpciones [data-aval="indeciso"] small': 'Puede definir su partido más adelante.',
   '#espectroField > label': '¿Dónde se ubica en el espectro político?',
   'label[for="campaignParty"]': '¿Con qué partido o movimiento se va a lanzar?',
   '#new .flow-copy h2': 'Construyamos su punto cero.',
@@ -776,7 +776,7 @@ const TEXTO_EQUIPO = {
   '.new-wizard-step[data-step="3"] > p': 'Ubica el territorio en el que va a competir.',
   '#partyEspectro > label': '¿Dónde se siente mejor ideológicamente?',
   '#partyEspectro .helper': 'Queda más de un año: con su familia política se calcula todo (la meta, el mapa, el electorado) y el partido se pone después, desde el CRM.',
-  '.new-wizard-step[data-step="5"] > p': 'Con esto cerraremos su punto de partida.',
+  '.new-wizard-step[data-step="6"] > p': 'Con esto cerraremos su punto de partida.',
 };
 const textoPropio = new Map();
 function aplicarRol() {
@@ -1478,20 +1478,21 @@ const PASO_COPY = {
   ruta: ['Definamos tu próxima corporación.', 'Si cambias de corporación, ubica la candidatura: el territorio no tiene por qué ser el mismo de tu elección anterior.'],
   corporacion: ['¿A cuál te lanzas?', 'Las cinco corporaciones territoriales que se eligen en octubre de 2027.'],
   lugar: ['¿Dónde será la candidatura?', 'El territorio decide contra qué votación se mide tu meta y qué mapa abre el CRM.'],
-  partido: ['¿Con qué partido te lanzas?', 'No tiene por qué ser el de tu última elección: la mitad de las candidaturas territoriales cambia de aval de una elección a la siguiente.'],
+  partido: ['¿Cómo te vas a lanzar?', 'Elige una opción para continuar.'],
 };
 const PASO_COPY_EQUIPO = {
   ruta: ['Definamos su próxima corporación.', 'Si cambia de corporación, ubica la candidatura: el territorio no tiene por qué ser el mismo de su elección anterior.'],
   corporacion: ['¿A cuál se lanza?', PASO_COPY.corporacion[1]],
   lugar: [PASO_COPY.lugar[0], 'El territorio decide contra qué votación se mide la meta y qué mapa abre el CRM.'],
-  partido: ['¿Con qué partido se lanza?', 'No tiene por qué ser el de su última elección: la mitad de las candidaturas territoriales cambia de aval de una elección a la siguiente.'],
+  partido: ['¿Cómo se va a lanzar?', 'Elige una opción para continuar.'],
 };
 const pasoCopy = paso => { const t = esEquipo() ? PASO_COPY_EQUIPO : PASO_COPY; return t[paso] || t.ruta; };
 let pasoRuta = 'ruta';
 function rutaEsOtra() { return document.querySelector('input[name="corporationRoute"]:checked')?.value === 'other'; }
-function pasosDeLaRuta() { return rutaEsOtra() ? ['ruta', 'corporacion', 'lugar', 'partido'] : ['ruta', 'partido']; }
+function pasosDeLaRuta() { return rutaEsOtra() ? ['ruta', 'corporacion', 'lugar', 'partido', 'detalleAval'] : ['ruta', 'partido', 'detalleAval']; }
 function territorioListo(corp) { return corp ? campaignTerritory(corp) !== null : false; }
 function irAPaso(nombre, { animar = false } = {}) {
+  if(nombre==='detalleAval' && !document.querySelector('input[name="avalRuta"]:checked')) nombre='partido';
   const pasos = pasosDeLaRuta();
   pasoRuta = pasos.includes(nombre) ? nombre : 'ruta';
   document.querySelectorAll('#candidateRoute .paso').forEach(el => {
@@ -1503,11 +1504,12 @@ function irAPaso(nombre, { animar = false } = {}) {
      territorial nunca se le preguntó «¿la misma corporación?». */
   const sinPreguntaDeRuta = document.querySelector('.route-option[data-route="same"]')?.classList.contains('hidden');
   $('pasoAtras').classList.toggle('hidden', pasos.indexOf(pasoRuta) <= (sinPreguntaDeRuta ? 1 : 0));
-  $('abrirCRM').classList.toggle('hidden', pasoRuta !== 'partido');
+  $('abrirCRM').classList.toggle('hidden', pasoRuta !== 'detalleAval');
+  $('continuarAval').classList.toggle('hidden', pasoRuta !== 'partido');
   $('continuarLugar').classList.toggle('hidden', pasoRuta !== 'lugar');
-  if (pasoRuta === 'partido') prepararPasoPartido();
+  if (['partido','detalleAval'].includes(pasoRuta)) prepararPasoPartido();
   if (pasoRuta === 'lugar') { mapaDeptoRuta(); refrescarContinuar(); } else ocultarMapaDepto();
-  const [titulo, copy] = pasoCopy(pasoRuta);
+  const [titulo, copy] = pasoRuta === 'detalleAval' ? detalleAvalCopy(avalVigente()) : pasoCopy(pasoRuta);
   $('rutaTitulo').textContent = titulo; $('rutaCopy').textContent = copy;
   if (!$('candidateRoute').classList.contains('hidden')) registrarVista();
   if (animar) document.querySelector('#candidateRoute .search-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1955,6 +1957,11 @@ function marcarEspectro(bloque) {
 }
 /* La pregunta del aval solo aplica a los cargos uninominales: a un concejo o a
    una asamblea se llega por lista, y una lista siempre tiene organización. */
+function detalleAvalCopy(modo) {
+  if (!sinPartido(modo)) return [esEquipo()?'¿Con qué partido se lanza?':'¿Con qué partido te lanzas?', 'Selecciona la organización política que dará el aval.'];
+  return [esEquipo()?'¿Dónde se ubica en el espectro político?':'¿Dónde te ubicas en el espectro político?',
+    modo==='firmas'?'Usaremos esta referencia para identificar dónde recoger firmas.':'Usaremos esta referencia para estimar la meta de votos mientras se define el partido.'];
+}
 function elegirAval({ animar = false } = {}) {
   const aval = avalVigente(), firmas = aval === 'firmas', indeciso = aval === 'indeciso', espectro = sinPartido(aval);
   if (animar) salto(document.querySelector(`input[name="avalRuta"]:checked`)?.closest('.route-option'));
@@ -1962,9 +1969,6 @@ function elegirAval({ animar = false } = {}) {
   revelar($('campaignPartyField'), avalElegidoPartido(), animar);
   revelar($('vitrinaPartidos'), avalElegidoPartido() && vitrinaTienePartidos(), animar);
   if (espectro) pintarEspectro(); else refrescarPartidoCampana();
-  if (pasoRuta === 'partido' && firmas) { $('rutaTitulo').textContent = esEquipo() ? '¿Dónde se ubica?' : '¿Dónde te ubicas?'; $('rutaCopy').textContent = 'Por firmas no hay partido cuya huella seguir. Con el espectro buscamos dónde votan los partidos de ' + (esEquipo() ? 'su' : 'tu') + ' familia: ahí es donde las firmas se recogen más rápido.'; }
-  else if (pasoRuta === 'partido' && indeciso) { $('rutaTitulo').textContent = esEquipo() ? '¿Dónde se siente mejor ideológicamente?' : '¿Dónde te sientes mejor ideológicamente?'; $('rutaCopy').textContent = esEquipo() ? 'Todavía no tiene partido y queda más de un año de campaña. Con su familia política se calcula todo (la meta, el mapa proyectado, el electorado) y el partido se pone cuando lo tenga, desde el CRM.' : 'Todavía no tienes partido y queda más de un año de campaña. Con tu familia política se calcula todo —la meta, el mapa proyectado, el electorado— y el partido se pone cuando lo tengas, desde el CRM.'; }
-  else if (pasoRuta === 'partido') { const [t, c] = pasoCopy('partido'); $('rutaTitulo').textContent = t; $('rutaCopy').textContent = c; }
   refrescarContinuarPartido();
 }
 function revelar(el, visible, animar) {
@@ -1979,6 +1983,7 @@ function refrescarContinuarPartido() {
   /* Sin ninguna opción marcada no se sigue: suponer «con partido» fue lo que
      dejaba ver la rejilla antes de tiempo. */
   const marcado = document.querySelector('input[name="avalRuta"]:checked');
+  $('continuarAval').disabled = !marcado;
   boton.disabled = !marcado || (avalElegidoPartido() && !$('campaignParty').value.trim()) || (sinPartido(avalVigente()) && !espectroVigente());
 }
 /* «Ya tengo partido político»: desde el CRM se vuelve al paso del partido con
@@ -1991,14 +1996,14 @@ async function definirPartido() {
   if (!crmCandidate && NUEVO) {
     await precargarNuevo(NUEVO);
     $('partyMode').value = 'existing'; toggleParty();
-    window.showNewWizardStep?.(4);
+    window.showNewWizardStep?.(5);
     showScreen('new');
     $('party')?.focus({ preventScroll: true });
     return;
   }
   showScreen('candidateRoute');
   const r = document.querySelector('input[name="avalRuta"][value="partido"]'); if (r) r.checked = true;
-  irAPaso('partido', { animar: true });
+  irAPaso('detalleAval', { animar: true });
   $('campaignParty')?.focus({ preventScroll: true });
 }
 async function precargarNuevo(n) {
@@ -2196,14 +2201,14 @@ function textoRedesCRM(n) {
 /* Tres respuestas: un partido que existe, uno por constituir, o ninguno
    todavía —y entonces el espectro, con el que se calcula todo mientras tanto—. */
 function toggleParty() {
-  const modo = $('partyMode').value, isNew = modo === 'new', indeciso = modo === 'indeciso';
+  const modo = $('partyMode').value, isNew = modo === 'new', indeciso = sinPartido(modo);
   $('partyExisting').classList.toggle('hidden', isNew || indeciso); $('partyNew').classList.toggle('hidden', !isNew); $('partyEspectro')?.classList.toggle('hidden', !indeciso);
   $('party').required = !isNew && !indeciso; $('partyName').required = isNew;
   if (indeciso) pintarEspectroEn($('espectroNuevo'));
 }
 /* Una pregunta a la vez. Los campos se MUEVEN, no se recrean, para conservar
    validaciones y datos ya cargados. */
-const NEW_STEPS_TOTAL = 6;
+const NEW_STEPS_TOTAL = 7;
 function montarWizardNuevo() {
   const form = document.querySelector('#new form'); if (!form) return;
   const findField = id => $(id)?.closest('.field');
@@ -2219,7 +2224,8 @@ function montarWizardNuevo() {
        original lo borra el `formGrid.remove()` de abajo y el wizard pierde la
        confirmación que sí tiene la ruta. */
     { title: '¿Dónde será la candidatura?', copy: 'Ubica el territorio en el que vas a competir.', fields: [fields.department, fields.municipality, fields.locality, fields.mapa], lugar: true },
-    { title: '¿Con qué partido o movimiento?', copy: 'Puedes vincular una organización existente o preparar una nueva.', fields: [fields.partyMode, fields.partyExisting, fields.partyNew, fields.partyEspectro] },
+    { title: '¿Cómo será la candidatura?', copy: 'Elige una opción para continuar.', fields: [fields.partyMode] },
+    { title: 'Partido o movimiento', copy: '', fields: [fields.partyExisting, fields.partyNew, fields.partyEspectro] },
     { title: '¿Cuál es el primer objetivo?', copy: 'Con esto cerraremos tu punto de partida.', fields: [fields.goal], final: true }
   ];
   const electionSelect = fields.election.querySelector('#election'); fields.election.id = 'electionField'; electionSelect.value = '';
@@ -2247,6 +2253,21 @@ function montarWizardNuevo() {
     wizard.querySelectorAll('.new-wizard-step').forEach((s, p) => s.classList.toggle('active', p === index));
     const stepLabel = document.querySelector('#new .flow-top .step'); if (stepLabel) stepLabel.textContent = `Paso ${index + 1} de ${NEW_STEPS_TOTAL} · Candidatura nueva`;
     if (!$('new').classList.contains('hidden')) registrarVista();
+    if (index===4) {
+      const mode=$('partyMode');
+      let firmas=mode.querySelector('[value="firmas"]');
+      if(!firmas){firmas=new Option('Por firmas','firmas');mode.add(firmas,2)}
+      firmas.hidden=firmas.disabled=!CORP_UNINOMINAL.includes(electionSelect.value);
+      if(firmas.disabled && mode.value==='firmas')mode.value='existing';
+      toggleParty();
+    }
+    if (index===5) {
+      toggleParty();
+      const step=wizard.querySelector('[data-step="5"]'), modo=$('partyMode').value;
+      const [title,copy]=modo==='new'?['¿Cómo se llama el movimiento?', 'Escribe el nombre de la nueva organización.']:detalleAvalCopy(modo);
+      step.querySelector('h3').textContent=title;
+      step.querySelector('p').textContent=copy;
+    }
     if (steps[index].lugar) mapaDeptoNuevo();
   }
   function advanceNewWizard(index) {
@@ -2255,7 +2276,7 @@ function montarWizardNuevo() {
     const required = steps[index].fields.flatMap(f => f ? [...f.querySelectorAll('input,select')] : []).filter(input => input.required && !input.closest('.hidden'));
     const invalid = required.find(input => !input.checkValidity()); if (invalid) { invalid.reportValidity(); return; }
     /* Sin partido, el espectro no es opcional: es con lo que se calcula todo. */
-    if (steps[index].fields.includes(fields.partyEspectro) && $('partyMode').value === 'indeciso' && !espectroNuevoVigente()) { $('espectroNuevo').classList.add('shake'); setTimeout(() => $('espectroNuevo').classList.remove('shake'), 500); return; }
+    if (steps[index].fields.includes(fields.partyEspectro) && sinPartido($('partyMode').value) && !espectroNuevoVigente()) { $('espectroNuevo').classList.add('shake'); setTimeout(() => $('espectroNuevo').classList.remove('shake'), 500); return; }
     showNewWizardStep(index + 1);
   }
   window.showNewWizardStep = showNewWizardStep;
@@ -2267,12 +2288,12 @@ async function createNew(e) {
   /* Sin acceso: vista previa, sin guardar nada (ver aplicarGateNuevo). */
   const vitrina = !PRUEBAS && !SESSION.acceso;
   const dep = $('department'), depNombre = dep.options[dep.selectedIndex]?.text || '';
-  const modo = $('partyMode').value, indeciso = modo === 'indeciso';
-  if (indeciso && !espectroNuevoVigente()) { window.showNewWizardStep?.(4); return; }
+  const modo = $('partyMode').value, indeciso = sinPartido(modo);
+  if (indeciso && !espectroNuevoVigente()) { window.showNewWizardStep?.(5); return; }
   const nuevo = { nombre: $('newName').value.trim(), publico: $('publicFigure').checked, nombrePublico: $('publicName').value.trim(), partido: indeciso ? '' : modo === 'new' ? $('partyName').value.trim() : $('party').value, partidoNuevo: modo === 'new', objetivo: $('goal').value, tieneRedes: TIENE_REDES, redesUsa: redesElegidas() };
   /* El partido va también en la campaña: es lo que /c360/campana sabe guardar
      cuando quien no se había decidido lo define desde el CRM. */
-  const campana = { corp: $('election').value, ruta: 'other', avales: indeciso ? 'indeciso' : 'partido', espectro: indeciso ? espectroNuevoVigente() : '', partido: nuevo.partido, departamento: dep.value, departamentoNombre: depNombre, municipio: MUNICIPAL_ELECTIONS.includes($('election').value) ? $('municipality').value : '', localidad: $('election').value === 'jal' ? $('locality').value : '' };
+  const campana = { corp: $('election').value, ruta: 'other', avales: indeciso ? modo : 'partido', espectro: indeciso ? espectroNuevoVigente() : '', partido: nuevo.partido, departamento: dep.value, departamentoNombre: depNombre, municipio: MUNICIPAL_ELECTIONS.includes($('election').value) ? $('municipality').value : '', localidad: $('election').value === 'jal' ? $('locality').value : '' };
   if (!nuevo.nombre || !campana.corp || !campana.departamento) return;
   if (vitrina) guardarPendiente({ tipo: 'nuevo', nuevo, campana });   /* vista previa: solo en este navegador */
   else if (PRUEBAS) vinculoLocal({ tipo: 'nuevo', nuevo, campana });
@@ -2820,7 +2841,7 @@ function candadoDetalle() {
 document.addEventListener('click', e => {
   if (!CRM_VITRINA) return;
   const el = e.target.closest('#crm .crm-grid .module:not(.crm-vote-target) :is(button, a, input)');
-  if (!el || el.classList.contains('enlace-boton') || el.classList.contains('meta-i') || el.closest('.estr-ayuda, .estr-ayuda-pop')) return;
+  if (!el || el.id==='crmEndosoBtn' || el.classList.contains('enlace-boton') || el.classList.contains('meta-i') || el.closest('.estr-ayuda, .estr-ayuda-pop')) return;
   e.preventDefault(); e.stopPropagation();
   const modulo = el.closest('.module')?.querySelector('.panel-num')?.textContent.replace(/^\d+\s*·\s*/, '') || 'Este módulo';
   abrirPaywall(`${modulo} se abre con el acceso a Candidato 360.`);
@@ -2829,6 +2850,11 @@ document.addEventListener('click', e => {
 async function launchCRM(event) {
   event?.preventDefault();
   if (!crmCandidate) return;
+  if (event && pasoRuta !== 'detalleAval') {
+    if (pasoRuta === 'partido' && !$('continuarAval').disabled) irAPaso('detalleAval',{animar:true});
+    return;
+  }
+  if (event && sinPartido(avalVigente()) && !espectroVigente()) return;
   if (event && avalElegidoPartido() && !$('campaignParty').value.trim()) {
     $('campaignParty').focus();
     return;
@@ -5311,7 +5337,7 @@ function endosoKey() { return E360.clave(SESSION.user?.email, endosoCand()); }
 /* La meta del escenario elegido (la tarjeta 02), no siempre la probable. */
 function endosoMeta() { return escenariosDe(META_ACTUAL?.detalle)?.[META_ESCENARIO]?.votos || Number(META_ACTUAL?.target || 0); }
 function endosoCargar() { ENDOSO.aliados = E360.cargar(endosoKey()); }
-function endosoGuardar() { E360.guardar(endosoKey(), ENDOSO.aliados); }
+function endosoGuardar() { if(SESSION.acceso) E360.guardar(endosoKey(), ENDOSO.aliados); }
 /* El territorio contra el que se recorta: lo que esté puesto en el formulario
    (la campaña que se está editando) y, si no, lo que resuelve el motor con la
    campaña guardada o con su última candidatura — la misma cuenta del panel. */
